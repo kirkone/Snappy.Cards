@@ -70,4 +70,14 @@ describe("vCard generation", () => {
         actual: getVCardUrl(input).slice(0, 5),
         expected: "blob:",
     });
+
+    assert({
+        given: "a value containing line breaks",
+        should: "replace them so no additional vCard property can be injected",
+        actual: encodeVCardFields({
+            ...input,
+            github: O.some("octopus\r\nX-INJECTED:evil"),
+        }).github,
+        expected: O.some("X-GITHUB:octopus X-INJECTED:evil\n"),
+    });
 });

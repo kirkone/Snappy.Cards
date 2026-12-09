@@ -36,8 +36,11 @@ type VCardFields = {
     telegram: O.Option<string>;
 };
 
+// A line break inside a value would start a new vCard property (vCard injection)
+const removeLineBreaks = (value: string) => value.replace(/[\r\n]+/g, " ");
+
 const vCardParamEncoder = (prefix: string) => O.map<string, string>(
-    param => `${prefix}${param}\n`
+    param => `${prefix}${removeLineBreaks(param)}\n`
 );
 
 const vCardImageEncoder = O.map<Base64Data, string>(
@@ -45,7 +48,31 @@ const vCardImageEncoder = O.map<Base64Data, string>(
 );
 
 type VCardInput =
-    & Pick<AppData, "name" | "phone" | "mail" | "web" | "job" | "twitter" | "facebook" | "youtube" | "instagram" | "twitch" | "github" | "linkedIn" | "xing" | "paypal" | "patreon" | "pinterest" | "npm" | "soundcloud" | "snapchat" | "steam" | "cpan" | "signal" | "telegram">
+    & Pick<AppData,
+        | "name"
+        | "phone"
+        | "mail"
+        | "web"
+        | "job"
+        | "twitter"
+        | "facebook"
+        | "youtube"
+        | "instagram"
+        | "twitch"
+        | "github"
+        | "linkedIn"
+        | "xing"
+        | "paypal"
+        | "patreon"
+        | "pinterest"
+        | "npm"
+        | "soundcloud"
+        | "snapchat"
+        | "steam"
+        | "cpan"
+        | "signal"
+        | "telegram"
+    >
     & { avatarBase64: O.Option<Base64Data>; };
 
 export const encodeVCardFields = (params: VCardInput): VCardFields => ({
