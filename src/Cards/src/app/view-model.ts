@@ -138,14 +138,16 @@ export const isEmptyCard = (card: Card): boolean =>
     O.isNone(card.avatar) &&
     card.entries.length === 0;
 
-/** File name for the vCard download: letters, digits, spaces, dots and dashes only. */
-export const vCardFileName = (name: O.Option<string>): string =>
+/** File name for a download about a card: letters, digits, spaces, dots and dashes only. */
+export const cardFileName = (name: O.Option<string>, extension: string): string =>
     `${pipe(
         name,
         O.map((n) => n.replace(/[^\p{L}\p{N} .-]/gu, "").trim()),
         O.filter((n) => n.length > 0),
         O.getOrElse(() => "SnappyCard"),
-    )}.vcf`;
+    )}.${extension}`;
+
+export const vCardFileName = (name: O.Option<string>): string => cardFileName(name, "vcf");
 
 /** The theme as CSS custom properties; without one the stylesheet's defaults apply. */
 export const themeStyle = (theme: O.Option<Theme>): Readonly<Record<string, number>> =>
@@ -194,6 +196,33 @@ export const qrCode = (text: string): QrCode => {
     });
 
     return { size: qr.size, path: squares.join("") };
+};
+
+/** Modules of empty space around a downloaded QR code, as the standard asks for */
+const QR_QUIET_ZONE = 4;
+
+/** A QR code as a standalone SVG file: black on white, with its quiet zone. */
+export const qrSvg = (text: string): string => {
+    const { size, path } = qrCode(text);
+    const total = size + 2 * QR_QUIET_ZONE;
+    const box = `${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${total} ${total}`;
+
+    return [
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" shape-rendering="crispEdges">`,
+        `<rect x="${-QR_QUIET_ZONE}" y="${-QR_QUIET_ZONE}" width="${total}" height="${total}" fill="#fff"/>`,
+        `<path d="${path}" fill="#000"/>`,
+        "</svg>",
+    ].join("");
+};
+
+/**
+ * Pixel size of a QR code PNG of at least `minimum` pixels, with the same whole number
+ * of pixels for every module, so no edge is blurred.
+ */
+export const qrPngSize = (text: string, minimum: number): number => {
+    const modules = qrCode(text).size + 2 * QR_QUIET_ZONE;
+
+    return modules * Math.ceil(minimum / modules);
 };
 
 export type PhotoData = Readonly<{ type: string; base64: string }>;

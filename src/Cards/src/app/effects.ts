@@ -38,17 +38,49 @@ const fetchPhoto = async (card: Card) => {
     }
 };
 
-export const downloadVCard = async (card: Card): Promise<void> => {
-    const vCard = toVCard(card, await fetchPhoto(card));
-    const url = URL.createObjectURL(new Blob([vCard], { type: "text/vcard;charset=utf-8" }));
-    const link = Object.assign(document.createElement("a"), {
-        href: url,
-        download: vCardFileName(card.name),
-    });
+/** Saves a file through a temporary link. */
+export const downloadBlob = (blob: Blob, fileName: string): void => {
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement("a"), { href: url, download: fileName });
 
     link.click();
     // Give the browser time to start the download before the URL goes away
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+};
+
+export const downloadVCard = async (card: Card): Promise<void> => {
+    const vCard = toVCard(card, await fetchPhoto(card));
+
+    downloadBlob(new Blob([vCard], { type: "text/vcard;charset=utf-8" }), vCardFileName(card.name));
+};
+
+/** Draws an SVG onto a square canvas of the given size and returns it as PNG. */
+export const svgToPng = async (svg: string, size: number): Promise<Blob> => {
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    try {
+        const image = new Image(size, size);
+        image.src = url;
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), {
+            width: size,
+            height: size,
+        });
+        const context = canvas.getContext("2d");
+        if (!context) {
+            throw new Error("Canvas is not available");
+        }
+        context.imageSmoothingEnabled = false;
+        context.drawImage(image, 0, 0, size, size);
+
+        return await new Promise<Blob>((resolve, reject) =>
+            canvas.toBlob(
+                (blob) => (blob ? resolve(blob) : reject(new Error("PNG could not be created"))),
+                "image/png",
+            ),
+        );
+    } finally {
+        URL.revokeObjectURL(url);
+    }
 };
 
 type ShareNavigator = Readonly<{
