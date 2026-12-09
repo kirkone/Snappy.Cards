@@ -245,7 +245,8 @@ button {
     padding: 0 calc(var(--space-l) + var(--space-m));
     min-height: 7rem;
     background-color: rgb(var(--light) / 0.1);
-    color: rgb(var(--light) / 0.1);
+    /* A watermark, but readable in light and dark mode (#1) */
+    color: rgb(var(--text) / 0.3);
     font-size: 5rem;
     font-weight: 900;
     line-height: 1.4;

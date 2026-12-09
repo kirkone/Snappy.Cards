@@ -9,7 +9,7 @@ import { downloadVCard, loadCard, share } from "./effects";
 import { backgroundOf } from "./images";
 import { Menu, type PageId, pageIds } from "./menu";
 import { QrPage } from "./qr-page";
-import { SharePage } from "./share-page";
+import { SharePage, shareIcon } from "./share-page";
 import { isApple, shareMode, windowTitle } from "./view-model";
 
 const errorMessage = (error: ExpandError): string =>
@@ -145,13 +145,7 @@ export const App = () => {
             )}
             <Menu
                 active={active}
-                shareIcon={
-                    mode === "clipboard"
-                        ? "file-copy-line"
-                        : apple
-                          ? "share-box-line"
-                          : "share-fill"
-                }
+                shareIcon={shareIcon(mode, apple)}
                 onSelect={(id) =>
                     pages.current[id]?.scrollIntoView({ block: "center", inline: "center" })
                 }

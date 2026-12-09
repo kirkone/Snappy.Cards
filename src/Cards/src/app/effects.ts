@@ -5,7 +5,7 @@ import { type ExpandError, expandParams } from "../model/compression";
 import { decodeCard, paramsFromLocation } from "../model/url-codec";
 import { toVCard } from "../model/vcard";
 import { avatarOf } from "./images";
-import { photoFromDataUrl, vCardFileName } from "./view-model";
+import { photoFromDataUrl, type ShareMode, vCardFileName } from "./view-model";
 
 // The only places that talk to the browser: reading the location, sharing,
 // fetching the avatar and saving a file.
@@ -51,13 +51,50 @@ export const downloadVCard = async (card: Card): Promise<void> => {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
-export const share = (mode: "share" | "clipboard" | "none", url: string): Promise<void> => {
-    switch (mode) {
-        case "share":
-            return navigator.share({ url });
-        case "clipboard":
-            return navigator.clipboard.writeText(url);
-        case "none":
-            return Promise.resolve();
-    }
-};
+type ShareNavigator = Readonly<{
+    share?: (data: ShareData) => Promise<void>;
+    clipboard?: Pick<Clipboard, "writeText">;
+}>;
+
+const isAbort = (error: unknown): boolean =>
+    error instanceof DOMException && error.name === "AbortError";
+
+/**
+ * Shares the link, or copies it. Some browsers offer the share sheet and then
+ * fail to open it (#82); the link is copied instead. Closing the sheet on
+ * purpose is not a failure and copies nothing.
+ */
+export const shareWith =
+    (nav: ShareNavigator) =>
+    async (mode: ShareMode, url: string): Promise<ShareMode> => {
+        const copy = async (): Promise<ShareMode> => {
+            if (!nav.clipboard) {
+                throw new Error("Neither sharing nor the clipboard is available");
+            }
+            await nav.clipboard.writeText(url);
+
+            return "clipboard";
+        };
+
+        switch (mode) {
+            case "share":
+                try {
+                    await nav.share?.({ url });
+
+                    return "share";
+                } catch (error) {
+                    if (isAbort(error)) {
+                        throw error;
+                    }
+
+                    return copy();
+                }
+            case "clipboard":
+                return copy();
+            case "none":
+                return "none";
+        }
+    };
+
+export const share = (mode: ShareMode, url: string): Promise<ShareMode> =>
+    shareWith(navigator)(mode, url);
