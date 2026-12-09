@@ -26,6 +26,7 @@ jobs:
           npm -v
           npm ci --no-fund
           npm run-script check:cards
+          npm run-script test:cards
           npm run-script build:cards
 
       - name: Upload artifact 📦
