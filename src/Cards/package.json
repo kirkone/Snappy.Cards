@@ -1,7 +1,7 @@
 {
-  "name": "about.cards",
+  "name": "snappy-cards-app",
   "version": "1.0.0",
-  "description": "A web site to show a business card.",
+  "description": "The Snappy Cards web app that shows a business card.",
   "main": "index.html",
   "license": "MIT",
   "type": "module",
@@ -18,7 +18,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/kirkone/About.git"
+    "url": "git+https://github.com/kirkone/Snappy.Cards.git"
   },
   "scripts": {
     "start": "vite --host",
