@@ -1,0 +1,207 @@
+/*
+ * Editor: the form on the left, the card as it will look on the right.
+ * On small screens the preview stays on top while the form scrolls below it.
+ */
+
+.editor {
+    --form-bg: oklch(0.2 0.01 265);
+    --form-field: oklch(0.27 0.012 265);
+    --form-line: oklch(0.4 0.015 265);
+    --form-text: oklch(0.95 0 0);
+    --form-muted: oklch(0.75 0.01 265);
+    --form-accent: oklch(0.75 0.12 265);
+
+    display: grid;
+    grid-template-columns: minmax(32rem, 46rem) 1fr;
+    height: 100dvh;
+    background: #000;
+
+    @media (width < 800px) {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        overflow: auto;
+    }
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.link-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--form-field);
+    border-radius: 1rem;
+}
+
+.link {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 1.3rem;
+    overflow-wrap: anywhere;
+    color: var(--form-muted);
+}
+
+.link-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2rem;
+
+    button,
+    a {
+        color: var(--form-accent);
+    }
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.entry-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    list-style: none;
+}
+
+.entry-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 1px solid var(--form-line);
+
+    input {
+        grid-column: 1 / -1;
+    }
+}
+
+.row-actions {
+    display: flex;
+
+    button {
+        padding: 0.5rem;
+        font-size: 2rem;
+    }
+}
+
+.slider {
+    display: grid;
+    grid-template-columns: 11rem 1fr 3.5rem;
+    align-items: center;
+    gap: 1rem;
+
+    output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.link-button {
+    align-self: flex-start;
+    color: var(--form-accent);
+}
+
+/* The preview is a small copy of the card page, with its own theme */
+.preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    overflow: auto;
+    color: var(--color-text);
+    background: radial-gradient(
+        circle at top -30% left -10%,
+        oklch(from var(--color-primary) l c h / 35%),
+        #000
+    );
+
+    .backdrop {
+        position: absolute;
+    }
+
+    @media (width < 800px) {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        height: 50svh;
+    }
+}
+
+/* Generic form controls last, so the more specific rules above do not depend on order */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2rem;
+    overflow: auto;
+    color: var(--form-text);
+    background: var(--form-bg);
+    accent-color: var(--form-accent);
+
+    @media (width < 800px) {
+        order: 1;
+        overflow: visible;
+    }
+
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 600;
+    }
+
+    fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+        padding: 1.5rem;
+        border: 1px solid var(--form-line);
+        border-radius: 1rem;
+    }
+
+    legend {
+        padding: 0 0.5rem;
+        font-weight: 600;
+    }
+
+    input:not([type="checkbox"], [type="range"]),
+    select {
+        width: 100%;
+        min-width: 0;
+        padding: 0.6rem 0.8rem;
+        font: inherit;
+        color: inherit;
+        background: var(--form-field);
+        border: 1px solid var(--form-line);
+        border-radius: 0.6rem;
+
+        &:focus-visible {
+            outline: 2px solid var(--form-accent);
+            outline-offset: 1px;
+        }
+    }
+
+    small {
+        color: var(--form-muted);
+        font-size: 1.3rem;
+    }
+
+    button,
+    .link-actions a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+
+        &:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+    }
+}

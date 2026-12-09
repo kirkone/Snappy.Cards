@@ -1,0 +1,396 @@
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { CardPage } from "../app/card-page";
+import { loadCard } from "../app/effects";
+import { Icon } from "../app/icon";
+import { backgroundOf } from "../app/images";
+import { themeStyle } from "../app/view-model";
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
+import type { EntryType, Theme } from "../model/card";
+import { freeIcons } from "../model/free-icons";
+import { platformKeys, platforms } from "../model/platforms";
+import { encodeCard } from "../model/url-codec";
+import {
+    addEntry,
+    cardLink,
+    DEFAULT_THEME,
+    type Draft,
+    type DraftEntry,
+    emptyDraft,
+    fromCard,
+    moveEntry,
+    removeEntry,
+    toCard,
+    typeFromValue,
+    typeValue,
+    updateEntry,
+} from "./draft";
+
+/** Where the cards live: the folder above the editor */
+const CARD_BASE = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+
+type Change = (update: (draft: Draft) => Draft) => void;
+
+/**
+ * Only the keyboard changes, the input stays `type="text"`: an url input would reject
+ * "example.com", which the card accepts.
+ */
+type InputMode = "text" | "tel" | "email" | "url" | "numeric";
+
+const onInput =
+    (set: (value: string) => void) =>
+    (event: Event): void =>
+        set((event.currentTarget as HTMLInputElement | HTMLSelectElement).value);
+
+// ============================================================================
+// Fields
+// ============================================================================
+
+type TextFieldProps = Readonly<{
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    hint?: string;
+    inputMode?: InputMode;
+}>;
+
+const TextField = ({
+    label,
+    value,
+    onChange,
+    placeholder,
+    hint,
+    inputMode = "text",
+}: TextFieldProps) => (
+    <label class="field">
+        <span>{label}</span>
+        <input
+            inputMode={inputMode}
+            value={value}
+            placeholder={placeholder}
+            onInput={onInput(onChange)}
+        />
+        {hint ? <small>{hint}</small> : null}
+    </label>
+);
+
+const TypeOptions = ({ current }: { current?: EntryType }) => (
+    <>
+        <optgroup label="Contact and profiles">
+            {platformKeys.map((key) => (
+                <option key={key} value={platforms[key].param}>
+                    {platforms[key].label}
+                </option>
+            ))}
+        </optgroup>
+        <optgroup label="Free fields">
+            {Object.keys(freeIcons).map((name) => (
+                <option key={name} value={`x-${name}`}>
+                    {name}
+                </option>
+            ))}
+            {/* An icon the editor does not offer, from an older or hand-made link */}
+            {current?.kind === "free" && !Object.hasOwn(freeIcons, current.icon) ? (
+                <option value={`x-${current.icon}`}>{current.icon}</option>
+            ) : null}
+        </optgroup>
+    </>
+);
+
+const valueInput = (type: EntryType): Readonly<{ inputMode: InputMode; placeholder: string }> => {
+    if (type.kind === "free") {
+        return { inputMode: "text", placeholder: "Text or link" };
+    }
+    switch (platforms[type.platform].kind) {
+        case "phone":
+            return { inputMode: "tel", placeholder: "+49 123 4567890" };
+        case "mail":
+            return { inputMode: "email", placeholder: "me@example.com" };
+        case "web":
+            return { inputMode: "url", placeholder: "example.com" };
+        case "profile":
+            return { inputMode: "text", placeholder: "Username" };
+    }
+};
+
+// ============================================================================
+// Sections
+// ============================================================================
+
+type EntryRowProps = Readonly<{
+    entry: DraftEntry;
+    index: number;
+    count: number;
+    change: Change;
+}>;
+
+const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
+    const input = valueInput(entry.type);
+    const update = (patch: Partial<Omit<DraftEntry, "id">>) =>
+        change((d) => updateEntry(d, entry.id, patch));
+
+    return (
+        <li class="entry-row">
+            <select
+                aria-label="Kind of entry"
+                value={typeValue(entry.type)}
+                onChange={onInput((value) =>
+                    pipe(
+                        typeFromValue(value),
+                        O.match({ onNone: () => undefined, onSome: (type) => update({ type }) }),
+                    ),
+                )}
+            >
+                <TypeOptions current={entry.type} />
+            </select>
+            <div class="row-actions">
+                <button
+                    type="button"
+                    aria-label="Move up"
+                    disabled={index === 0}
+                    onClick={() => change((d) => moveEntry(d, entry.id, -1))}
+                >
+                    <Icon id="arrow-up-s-line" />
+                </button>
+                <button
+                    type="button"
+                    aria-label="Move down"
+                    disabled={index === count - 1}
+                    onClick={() => change((d) => moveEntry(d, entry.id, 1))}
+                >
+                    <Icon id="arrow-down-s-line" />
+                </button>
+                <button
+                    type="button"
+                    aria-label="Remove"
+                    onClick={() => change((d) => removeEntry(d, entry.id))}
+                >
+                    <Icon id="close-line" />
+                </button>
+            </div>
+            <input
+                aria-label="Value"
+                inputMode={input.inputMode}
+                placeholder={input.placeholder}
+                value={entry.value}
+                onInput={onInput((value) => update({ value }))}
+            />
+            <input
+                aria-label="Display text"
+                placeholder="Display text (optional)"
+                value={entry.label}
+                onInput={onInput((label) => update({ label }))}
+            />
+        </li>
+    );
+};
+
+const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
+    <fieldset>
+        <legend>Entries</legend>
+        <ol class="entry-rows">
+            {entries.map((entry, index) => (
+                <EntryRow
+                    key={entry.id}
+                    entry={entry}
+                    index={index}
+                    count={entries.length}
+                    change={change}
+                />
+            ))}
+        </ol>
+        <select
+            aria-label="Add an entry"
+            value=""
+            onChange={(event) => {
+                const select = event.currentTarget;
+                pipe(
+                    typeFromValue(select.value),
+                    O.match({
+                        onNone: () => undefined,
+                        onSome: (type) => change((d) => addEntry(d, type)),
+                    }),
+                );
+                select.value = "";
+            }}
+        >
+            <option value="" disabled>
+                + Add an entry
+            </option>
+            <TypeOptions />
+        </select>
+    </fieldset>
+);
+
+const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
+    ["hue", "Hue", 360],
+    ["chroma", "Colorfulness", 100],
+    ["lightness", "Lightness", 100],
+    ["alpha", "Opacity", 100],
+    ["blur", "Blur", 100],
+];
+
+const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
+    <fieldset>
+        <legend>Look</legend>
+        {themeSliders.map(([key, label, max]) => (
+            <label key={key} class="slider">
+                <span>{label}</span>
+                <input
+                    type="range"
+                    min={0}
+                    max={max}
+                    value={draft.theme[key]}
+                    onInput={onInput((value) =>
+                        change((d) => ({ ...d, theme: { ...d.theme, [key]: Number(value) } })),
+                    )}
+                />
+                <output>{draft.theme[key]}</output>
+            </label>
+        ))}
+        <button
+            type="button"
+            class="link-button"
+            onClick={() => change((d) => ({ ...d, theme: DEFAULT_THEME }))}
+        >
+            Reset to the default look
+        </button>
+        <TextField
+            label="Visible entries"
+            inputMode="numeric"
+            value={draft.maxDetails}
+            placeholder="all"
+            hint="More entries are folded away behind a button."
+            onChange={(maxDetails) => change((d) => ({ ...d, maxDetails }))}
+        />
+    </fieldset>
+);
+
+type CopyState = "idle" | "copied" | "failed";
+
+const LinkBox = ({
+    link,
+    short,
+    onShort,
+}: {
+    link: string;
+    short: boolean;
+    onShort: () => void;
+}) => {
+    const [copy, setCopy] = useState<CopyState>("idle");
+    useEffect(() => setCopy("idle"), [link]);
+
+    return (
+        <section class="link-box" aria-label="Your link">
+            <output class="link">{link}</output>
+            <div class="link-actions">
+                <button
+                    type="button"
+                    onClick={() =>
+                        navigator.clipboard.writeText(link).then(
+                            () => setCopy("copied"),
+                            () => setCopy("failed"),
+                        )
+                    }
+                >
+                    <Icon id="file-copy-line" />
+                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy link"}
+                </button>
+                <a href={link} target="_blank" rel="noopener">
+                    <Icon id="external-link-line" />
+                    Open card
+                </a>
+                <label class="toggle">
+                    <input type="checkbox" checked={short} onChange={onShort} />
+                    Short link
+                </label>
+            </div>
+        </section>
+    );
+};
+
+// ============================================================================
+// Editor
+// ============================================================================
+
+export const Editor = () => {
+    const [draft, setDraft] = useState<Draft>(emptyDraft);
+    const [short, setShort] = useState(false);
+    const [link, setLink] = useState(CARD_BASE);
+    const [expanded, setExpanded] = useState(false);
+    const card = useMemo(() => toCard(draft), [draft]);
+
+    // Start from the card in the editor's own link, e.g. "Edit this card"
+    useEffect(() => {
+        void loadCard(window.location).then((result) => {
+            if (result._tag === "Ok") {
+                setDraft(fromCard(result.value));
+            }
+        });
+    }, []);
+
+    useEffect(() => {
+        let current = true;
+        void cardLink(CARD_BASE, card, short).then((value) => current && setLink(value));
+        // Keep the editor's link up to date, so a reload or bookmark keeps the work
+        history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
+
+        return () => {
+            current = false;
+        };
+    }, [card, short]);
+
+    const background = pipe(card.background, O.flatMap(backgroundOf));
+    const text = (key: "name" | "job" | "sub") => (value: string) =>
+        setDraft((d) => ({ ...d, [key]: value }));
+
+    return (
+        <div class="editor">
+            <form class="form" onSubmit={(event) => event.preventDefault()}>
+                <h1>Make your card</h1>
+                <LinkBox link={link} short={short} onShort={() => setShort((s) => !s)} />
+                <fieldset>
+                    <legend>About you</legend>
+                    <TextField label="Name" value={draft.name} onChange={text("name")} />
+                    <TextField label="Job" value={draft.job} onChange={text("job")} />
+                    <TextField
+                        label="Footer"
+                        value={draft.sub}
+                        hint="A short line at the bottom of the card."
+                        onChange={text("sub")}
+                    />
+                </fieldset>
+                <fieldset>
+                    <legend>Images</legend>
+                    <TextField
+                        label="Avatar"
+                        value={draft.avatar}
+                        placeholder="snappy:0001 or https://…"
+                        onChange={(avatar) => setDraft((d) => ({ ...d, avatar }))}
+                    />
+                    <TextField
+                        label="Background"
+                        value={draft.background}
+                        placeholder="snappy:0001 or https://…"
+                        onChange={(background) => setDraft((d) => ({ ...d, background }))}
+                    />
+                </fieldset>
+                <Entries entries={draft.entries} change={setDraft} />
+                <Look draft={draft} change={setDraft} />
+            </form>
+            <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
+                {O.isSome(background) ? (
+                    <img
+                        class="backdrop"
+                        src={background.value.src}
+                        srcset={O.toUndefined(background.value.srcset)}
+                        sizes="100vw"
+                        alt=""
+                    />
+                ) : null}
+                <CardPage card={card} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />
+            </section>
+        </div>
+    );
+};

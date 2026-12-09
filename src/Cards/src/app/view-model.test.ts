@@ -6,6 +6,7 @@ import { NEUTRAL_ICON } from "../model/free-icons";
 import {
     avatarUrl,
     backgroundSource,
+    editorLink,
     entryLink,
     findSnappyImage,
     isApple,
@@ -221,5 +222,12 @@ describe("themeStyle", () => {
 
     test("leaves the defaults of the stylesheet without a theme", () => {
         expect(themeStyle(O.none)).toEqual({});
+    });
+});
+
+describe("editorLink", () => {
+    test("opens the editor empty or with the parameters of a card", () => {
+        expect(editorLink("/", "")).toBe("/editor/");
+        expect(editorLink("/cards/", "name=Max&c=1.x")).toBe("/cards/editor/#name=Max&c=1.x");
     });
 });

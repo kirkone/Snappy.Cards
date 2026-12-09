@@ -159,6 +159,10 @@ export const themeStyle = (theme: O.Option<Theme>): Readonly<Record<string, numb
           }
         : {};
 
+/** The editor next to the card, optionally starting from the given parameters. */
+export const editorLink = (base: string, params: string): string =>
+    params === "" ? `${base}editor/` : `${base}editor/#${params}`;
+
 export type ShareMode = "share" | "clipboard" | "none";
 
 type ShareNavigator = Readonly<{

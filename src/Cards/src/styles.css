@@ -93,7 +93,8 @@ button {
  * Colors
  * ========================================================================= */
 
-.app {
+.app,
+.preview {
     /* Chroma 100 is 0.4, about the most a screen can show */
     --color-primary: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
     --color-shadow: oklch(from var(--color-primary) calc(l * 0.5) calc(c * 0.2) h);
@@ -377,10 +378,11 @@ button {
     }
 }
 
-.footer.actions button {
+.footer.actions :is(button, a) {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    text-decoration: none;
 
     .icon {
         font-size: 1.8rem;
