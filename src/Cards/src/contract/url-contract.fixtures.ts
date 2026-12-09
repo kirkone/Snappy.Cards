@@ -2,18 +2,17 @@
  * URL contract of Snappy Cards (see issue #99).
  *
  * Describes how a URL is turned into a card and a vCard, independent of the
- * implementation. The current app is tested against these cases, and the
- * rewrite has to pass them as well, except for cases marked as `changesIn`.
+ * implementation. The cases were first recorded against the old app (#100).
+ * Where the rewrite intentionally behaves differently, `changedIn` names the issue
+ * and `before` describes the old behavior.
  *
  * This file must stay free of imports so it can be reused as is.
  */
 
 // Percent-encoded slashes (%2F) glue letters onto words
-// cspell:ignore Fexample Fbackground
+// cspell:ignore Fexample Fbackground Aevil
 
-export type ImageRef =
-    | Readonly<{ snappy: string; }>
-    | Readonly<{ url: string; }>;
+export type ImageRef = Readonly<{ snappy: string }> | Readonly<{ url: string }>;
 
 export type Detail =
     | "phone"
@@ -45,7 +44,15 @@ export type ExpectedCard = Readonly<{
     avatar?: ImageRef;
     background?: ImageRef;
     maxDetails?: number;
-    details: Partial<Record<Detail, string>>;
+    /** Contact entries in the order they are shown */
+    entries: ReadonlyArray<readonly [Detail, string]>;
+}>;
+
+type Change = Readonly<{
+    /** Issue that intentionally changed this behavior in the rewrite */
+    changedIn: string;
+    /** What the old app did */
+    before: string;
 }>;
 
 export type UrlContractCase = Readonly<{
@@ -55,21 +62,21 @@ export type UrlContractCase = Readonly<{
     /** Fragment including the leading `#`, or empty */
     hash: string;
     card: ExpectedCard;
-    /** Issue that intentionally changes this behavior in the rewrite */
-    changesIn?: string;
+    change?: Change;
 }>;
 
 export const urlContractCases: ReadonlyArray<UrlContractCase> = [
     {
-        description: "all parameters in the fragment",
+        description: "all parameters in the fragment, entries in URL order",
         search: "",
-        hash: "#name=Grace%20Hopper&job=Rear%20Admiral&sub=Navy%20Reserve"
-            + "&phone=%2B49%20123%204567890&mail=grace%40example.com&web=example.com"
-            + "&x=raven&fb=mirror&yt=cinema&in=snapshot&twc=broadcast&gh=octopus"
-            + "&li=ladder&xi=compass&pp=wallet&pa=patron&pi=collage&npm=parcel"
-            + "&sc=thunder&sn=phantom&st=vapor&mc=camel&sgn=beacon&tel=courier"
-            + "&avatar=snappy%3A018.jpeg&background=https%3A%2F%2Fexample.com%2Fbackground.jpg"
-            + "&cfgMaxDetails=5",
+        hash:
+            "#name=Grace%20Hopper&job=Rear%20Admiral&sub=Navy%20Reserve" +
+            "&phone=%2B49%20123%204567890&mail=grace%40example.com&web=example.com" +
+            "&x=raven&fb=mirror&yt=cinema&in=snapshot&twc=broadcast&gh=octopus" +
+            "&li=ladder&xi=compass&pp=wallet&pa=patron&pi=collage&npm=parcel" +
+            "&sc=thunder&sn=phantom&st=vapor&mc=camel&sgn=beacon&tel=courier" +
+            "&avatar=snappy%3A018.jpeg&background=https%3A%2F%2Fexample.com%2Fbackground.jpg" +
+            "&cfgMaxDetails=5",
         card: {
             name: "Grace Hopper",
             job: "Rear Admiral",
@@ -77,29 +84,45 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
             avatar: { snappy: "018.jpeg" },
             background: { url: "https://example.com/background.jpg" },
             maxDetails: 5,
-            details: {
-                phone: "+49 123 4567890",
-                mail: "grace@example.com",
-                web: "example.com",
-                twitter: "raven",
-                facebook: "mirror",
-                youtube: "cinema",
-                instagram: "snapshot",
-                twitch: "broadcast",
-                github: "octopus",
-                linkedIn: "ladder",
-                xing: "compass",
-                paypal: "wallet",
-                patreon: "patron",
-                pinterest: "collage",
-                npm: "parcel",
-                soundcloud: "thunder",
-                snapchat: "phantom",
-                steam: "vapor",
-                cpan: "camel",
-                signal: "beacon",
-                telegram: "courier",
-            },
+            entries: [
+                ["phone", "+49 123 4567890"],
+                ["mail", "grace@example.com"],
+                ["web", "example.com"],
+                ["twitter", "raven"],
+                ["facebook", "mirror"],
+                ["youtube", "cinema"],
+                ["instagram", "snapshot"],
+                ["twitch", "broadcast"],
+                ["github", "octopus"],
+                ["linkedIn", "ladder"],
+                ["xing", "compass"],
+                ["paypal", "wallet"],
+                ["patreon", "patron"],
+                ["pinterest", "collage"],
+                ["npm", "parcel"],
+                ["soundcloud", "thunder"],
+                ["snapchat", "phantom"],
+                ["steam", "vapor"],
+                ["cpan", "camel"],
+                ["signal", "beacon"],
+                ["telegram", "courier"],
+            ],
+        },
+    },
+    {
+        description: "entries keep the order of the URL",
+        search: "",
+        hash: "#gh=octopus&phone=123&mail=grace%40example.com",
+        card: {
+            entries: [
+                ["github", "octopus"],
+                ["phone", "123"],
+                ["mail", "grace@example.com"],
+            ],
+        },
+        change: {
+            changedIn: "#81",
+            before: "entries were shown in a fixed order: phone, mail, web, then the platforms",
         },
     },
     {
@@ -109,14 +132,14 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         card: {
             name: "Max Mustermann",
             avatar: { snappy: "018.jpeg" },
-            details: { mail: "no@mail.de" },
+            entries: [["mail", "no@mail.de"]],
         },
     },
     {
         description: "an unencoded plus sign is read as a space",
         search: "",
         hash: "#phone=+49 123",
-        card: { details: { phone: " 49 123" } },
+        card: { entries: [["phone", " 49 123"]] },
     },
     {
         description: "parameters in the query string",
@@ -124,123 +147,162 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         hash: "",
         card: {
             name: "Katherine Johnson",
-            details: { mail: "katherine@example.com" },
+            entries: [["mail", "katherine@example.com"]],
         },
     },
     {
-        description: "query string and fragment: the query string wins, the fragment is ignored completely",
+        description:
+            "query string and fragment: the query string wins, the fragment is ignored completely",
         search: "?name=From%20Query",
         hash: "#name=From%20Fragment&job=Only%20In%20Fragment",
-        card: { name: "From Query", details: {} },
+        card: { name: "From Query", entries: [] },
     },
     {
         description: "deprecated twt is read as twitter",
         search: "",
         hash: "#twt=sparrow",
-        card: { details: { twitter: "sparrow" } },
+        card: { entries: [["twitter", "sparrow"]] },
     },
     {
         description: "x wins over the deprecated twt",
         search: "",
         hash: "#twt=sparrow&x=raven",
-        card: { details: { twitter: "raven" } },
+        card: { entries: [["twitter", "raven"]] },
     },
     {
         description: "empty values are ignored",
         search: "",
         hash: "#name=&job=Engineer&sub=",
-        card: { job: "Engineer", details: {} },
+        card: { job: "Engineer", entries: [] },
     },
     {
         description: "unknown parameters are ignored",
         search: "",
         hash: "#color=red&name=Ada",
-        card: { name: "Ada", details: {} },
+        card: { name: "Ada", entries: [] },
     },
     {
         description: "image values that are neither snappy: nor http are ignored",
         search: "",
         hash: "#avatar=picture.jpg&background=ftp%3A%2F%2Fexample.com%2Fbackground.jpg",
-        card: { details: {} },
+        card: { entries: [] },
     },
     {
-        description: "a repeated parameter: the last one wins",
+        description: "a repeated parameter adds an entry for each value",
         search: "",
         hash: "#gh=first&gh=second",
-        card: { details: { github: "second" } },
-        changesIn: "#51",
+        card: {
+            entries: [
+                ["github", "first"],
+                ["github", "second"],
+            ],
+        },
+        change: { changedIn: "#51", before: "only the last value was kept" },
     },
     {
         description: "cfgMaxDetails accepts 1",
         search: "",
         hash: "#cfgMaxDetails=1",
-        card: { maxDetails: 1, details: {} },
+        card: { maxDetails: 1, entries: [] },
     },
     {
         description: "cfgMaxDetails accepts 128",
         search: "",
         hash: "#cfgMaxDetails=128",
-        card: { maxDetails: 128, details: {} },
+        card: { maxDetails: 128, entries: [] },
     },
     {
-        description: "cfgMaxDetails ignores 0",
+        description: "cfgMaxDetails accepts 0 to hide all entries",
         search: "",
         hash: "#cfgMaxDetails=0",
-        card: { details: {} },
-        changesIn: "#95",
+        card: { maxDetails: 0, entries: [] },
+        change: { changedIn: "#95", before: "0 was ignored, so all entries were shown" },
     },
     {
         description: "cfgMaxDetails ignores values above 128",
         search: "",
         hash: "#cfgMaxDetails=129",
-        card: { details: {} },
+        card: { entries: [] },
     },
     {
         description: "cfgMaxDetails ignores values that are not numbers",
         search: "",
         hash: "#cfgMaxDetails=many",
-        card: { details: {} },
+        card: { entries: [] },
     },
     {
         description: "no parameters at all",
         search: "",
         hash: "",
-        card: { details: {} },
+        card: { entries: [] },
     },
 ];
 
 export type VCardContractCase = Readonly<{
     description: string;
     hash: string;
-    /** vCard text, lines separated by `\n` */
-    vCard: string;
-    changesIn?: string;
+    /** vCard lines; the vCard separates them with CRLF */
+    vCardLines: ReadonlyArray<string>;
+    change?: Change;
 }>;
 
 export const vCardContractCases: ReadonlyArray<VCardContractCase> = [
     {
         description: "contact fields without an avatar",
-        hash: "#name=Grace%20Hopper&job=Rear%20Admiral&phone=%2B49%20123%204567890"
-            + "&mail=grace%40example.com&web=example.com",
-        vCard: [
+        hash:
+            "#name=Grace%20Hopper&job=Rear%20Admiral&phone=%2B49%20123%204567890" +
+            "&mail=grace%40example.com&web=example.com",
+        vCardLines: [
             "BEGIN:VCARD",
             "VERSION:3.0",
+            "N:Hopper;Grace;;;",
+            "FN:Grace Hopper",
             "TITLE:Rear Admiral",
-            "EMAIL;TYPE=PREF,INTERNET:grace@example.com",
-            "N:Grace Hopper",
-            "TEL;TYPE=PREF:+49 123 4567890",
-            "URL:example.com",
+            "TEL;TYPE=CELL:+49 123 4567890",
+            "EMAIL;TYPE=INTERNET:grace@example.com",
+            "URL:https://example.com",
             "END:VCARD",
-        ].join("\n"),
-        changesIn: "#36",
+        ],
+        change: {
+            changedIn: "#36",
+            before:
+                "the full name was written to N (iOS showed it as last name), there was no FN, " +
+                "fields were sorted alphabetically and lines ended with LF",
+        },
+    },
+    {
+        description: "platform handles become social profiles",
+        hash: "#name=Ada&gh=octopus&x=raven",
+        vCardLines: [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            "N:;Ada;;;",
+            "FN:Ada",
+            "X-SOCIALPROFILE;TYPE=github:https://github.com/octopus",
+            "X-SOCIALPROFILE;TYPE=twitter:https://x.com/raven",
+            "END:VCARD",
+        ],
+        change: { changedIn: "#37", before: "platform handles were left out of the vCard" },
+    },
+    {
+        description: "special characters are escaped and line breaks cannot add properties",
+        hash: "#name=Grace%20Hopper&job=Admiral%3B%20Navy%2C%20Retired%0D%0AX-INJECTED%3Aevil",
+        vCardLines: [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            "N:Hopper;Grace;;;",
+            "FN:Grace Hopper",
+            "TITLE:Admiral\\; Navy\\, Retired\\nX-INJECTED:evil",
+            "END:VCARD",
+        ],
+        change: {
+            changedIn: "#98",
+            before: "values were written unescaped, so a line break started a new property",
+        },
     },
     {
         description: "no contact fields",
         hash: "",
-        vCard: [
-            "BEGIN:VCARD",
-            "VERSION:3.0",
-            "END:VCARD",
-        ].join("\n"),
+        vCardLines: ["BEGIN:VCARD", "VERSION:3.0", "N:;;;;", "FN:", "END:VCARD"],
     },
 ];

@@ -1,24 +1,15 @@
-import { debug, program } from "@fun-ts/elmish";
-import { init, sub, update, view } from "./components/app";
+import { render } from "preact";
 
-import { pipe } from "fp-ts/function";
-import { withPreactSynchronous } from "@fun-ts/elmish-preact";
-
-const appElement = document.getElementById("app");
-
-if (!appElement) {
-    // eslint-disable-next-line functional/no-throw-statements
-    throw new Error("App element not found.");
-}
-
-pipe(
-    program.makeProgram({
-        init,
-        update,
-        view,
-    }),
-    program.withSubscription(sub),
-    debug.withConsoleDebug,
-    withPreactSynchronous(appElement),
-    program.run,
+// Placeholder until the card UI is rebuilt in phase 2 of #99.
+const App = () => (
+    <main>
+        <h1>Snappy Cards</h1>
+        <p>This version is being rebuilt. See issue #99.</p>
+    </main>
 );
+
+const root = document.getElementById("app");
+
+if (root !== null) {
+    render(<App />, root);
+}
