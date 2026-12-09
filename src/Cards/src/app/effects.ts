@@ -4,7 +4,8 @@ import type { Card } from "../model/card";
 import { type ExpandError, expandParams } from "../model/compression";
 import { decodeCard, paramsFromLocation } from "../model/url-codec";
 import { toVCard } from "../model/vcard";
-import { imageUrl, photoFromDataUrl, vCardFileName } from "./view-model";
+import { avatarOf } from "./images";
+import { photoFromDataUrl, vCardFileName } from "./view-model";
 
 // The only places that talk to the browser: reading the location, sharing,
 // fetching the avatar and saving a file.
@@ -24,11 +25,12 @@ const readAsDataUrl = (blob: Blob): Promise<string> =>
 
 /** The avatar as vCard photo; a missing or blocked image just leaves the photo out. */
 const fetchPhoto = async (card: Card) => {
-    if (O.isNone(card.avatar)) {
+    const url = O.flatMap(avatarOf)(card.avatar);
+    if (O.isNone(url)) {
         return O.none;
     }
     try {
-        const response = await fetch(imageUrl(import.meta.env.BASE_URL)(card.avatar.value));
+        const response = await fetch(url.value);
 
         return response.ok ? photoFromDataUrl(await readAsDataUrl(await response.blob())) : O.none;
     } catch {

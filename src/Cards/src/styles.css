@@ -78,9 +78,21 @@ button {
     overflow: auto;
     scroll-snap-type: both mandatory;
     scroll-behavior: smooth;
-    background:
-        var(--background, none) center / cover no-repeat fixed,
-        radial-gradient(at top, var(--dark-tint), var(--light-shade));
+    background: radial-gradient(at top, var(--dark-tint), var(--light-shade));
+}
+
+/* The background image stays in place while the pages scroll over it */
+.backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.page {
+    position: relative;
 }
 
 @media (hover: none) {

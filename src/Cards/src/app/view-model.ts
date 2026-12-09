@@ -6,17 +6,54 @@ import qrcodegen from "../vendor/qrcodegen/qrcodegen";
 
 // Pure functions behind the views. Everything here is tested without a browser.
 
-export const wallpaperUrl = (base: string, id: string): string =>
-    `${base}images/wallpapers/${encodeURIComponent(id)}`;
+export type SnappyImage = Readonly<{ id: string; widths: ReadonlyArray<number> }>;
 
-export const imageUrl =
-    (base: string) =>
-    (image: ImageRef): string =>
-        image.kind === "snappy" ? wallpaperUrl(base, image.id) : image.url;
+/**
+ * Finds a built-in image. `snappy:0018.jpeg` is the documented form; the old
+ * 3-digit ids like `snappy:018.jpeg` point to the same images and keep working.
+ */
+export const findSnappyImage =
+    (images: ReadonlyArray<SnappyImage>) =>
+    (id: string): O.Option<SnappyImage> =>
+        pipe(
+            O.fromNullable(/^(\d{3,4})(\.jpe?g)?$/i.exec(id)?.[1]),
+            O.map((digits) => digits.padStart(4, "0")),
+            O.flatMap((key) => O.fromNullable(images.find((image) => image.id === key))),
+        );
 
-/** A CSS `url()` value; quotes and backslashes cannot end the string early. */
-export const cssUrl = (url: string): string =>
-    `url("${url.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
+const snappyFolder = (base: string, image: SnappyImage): string =>
+    `${base}images/snappy/${image.id}/`;
+
+/** Avatar URL; also the source of the vCard photo, so built-in avatars are JPEG. */
+export const avatarUrl =
+    (base: string, images: ReadonlyArray<SnappyImage>) =>
+    (image: ImageRef): O.Option<string> =>
+        image.kind === "url"
+            ? O.some(image.url)
+            : pipe(
+                  findSnappyImage(images)(image.id),
+                  O.map((found) => `${snappyFolder(base, found)}avatar.jpeg`),
+              );
+
+export type BackgroundSource = Readonly<{ src: string; srcset: O.Option<string> }>;
+
+/** Background image; built-in images come in several widths for `srcset`. */
+export const backgroundSource =
+    (base: string, images: ReadonlyArray<SnappyImage>) =>
+    (image: ImageRef): O.Option<BackgroundSource> =>
+        image.kind === "url"
+            ? O.some({ src: image.url, srcset: O.none })
+            : pipe(
+                  findSnappyImage(images)(image.id),
+                  O.map((found) => {
+                      const url = (width: number) => `${snappyFolder(base, found)}${width}.avif`;
+
+                      return {
+                          src: url(found.widths[0] ?? 1024),
+                          srcset: O.some(found.widths.map((w) => `${url(w)} ${w}w`).join(", ")),
+                      };
+                  }),
+              );
 
 export const windowTitle = (card: Pick<Card, "name" | "job">): string => {
     if (O.isSome(card.name) && O.isSome(card.job)) {

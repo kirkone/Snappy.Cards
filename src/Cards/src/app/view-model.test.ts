@@ -3,9 +3,10 @@ import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
 import type { Card, Entry } from "../model/card";
 import {
-    cssUrl,
+    avatarUrl,
+    backgroundSource,
     entryLink,
-    imageUrl,
+    findSnappyImage,
     isApple,
     isEmptyCard,
     photoFromDataUrl,
@@ -33,23 +34,52 @@ const entries: ReadonlyArray<Entry> = [
 ];
 
 describe("images", () => {
-    test("built-in images come from the wallpaper folder", () => {
-        expect(imageUrl("/")({ kind: "snappy", id: "0001.jpeg" })).toBe(
-            "/images/wallpapers/0001.jpeg",
+    const images = [
+        { id: "0018", widths: [1024] },
+        { id: "1023", widths: [1024, 2048] },
+    ];
+    const snappy = (id: string) => ({ kind: "snappy", id }) as const;
+
+    test.each(["0018.jpeg", "018.jpeg", "0018", "0018.jpg"])("%s is a built-in image", (id) => {
+        expect(findSnappyImage(images)(id)).toEqual(O.some(images[0]));
+    });
+
+    test.each(["9999.jpeg", "../0018.jpeg", "18.jpeg", "0018.png", ""])(
+        "%s is not a built-in image",
+        (id) => {
+            expect(findSnappyImage(images)(id)).toEqual(O.none);
+        },
+    );
+
+    test("built-in avatars are JPEG, so they can be the vCard photo", () => {
+        expect(avatarUrl("/base/", images)(snappy("018.jpeg"))).toEqual(
+            O.some("/base/images/snappy/0018/avatar.jpeg"),
         );
-        expect(imageUrl("/base/")({ kind: "snappy", id: "../x" })).toBe(
-            "/base/images/wallpapers/..%2Fx",
+    });
+
+    test("built-in backgrounds offer every width that exists", () => {
+        expect(backgroundSource("/", images)(snappy("1023.jpeg"))).toEqual(
+            O.some({
+                src: "/images/snappy/1023/1024.avif",
+                srcset: O.some(
+                    "/images/snappy/1023/1024.avif 1024w, /images/snappy/1023/2048.avif 2048w",
+                ),
+            }),
         );
     });
 
     test("other images keep their URL", () => {
-        expect(imageUrl("/")({ kind: "url", url: "https://example.com/a.jpg" })).toBe(
-            "https://example.com/a.jpg",
+        const url = { kind: "url", url: "https://example.com/a.jpg" } as const;
+
+        expect(avatarUrl("/", images)(url)).toEqual(O.some("https://example.com/a.jpg"));
+        expect(backgroundSource("/", images)(url)).toEqual(
+            O.some({ src: "https://example.com/a.jpg", srcset: O.none }),
         );
     });
 
-    test("CSS URLs cannot break out of the string", () => {
-        expect(cssUrl('https://e.com/a")b\\c')).toBe('url("https://e.com/a\\")b\\\\c")');
+    test("unknown built-in images are left out", () => {
+        expect(avatarUrl("/", images)(snappy("9999.jpeg"))).toEqual(O.none);
+        expect(backgroundSource("/", images)(snappy("9999.jpeg"))).toEqual(O.none);
     });
 });
 
