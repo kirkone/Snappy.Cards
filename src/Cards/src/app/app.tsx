@@ -6,10 +6,11 @@ import type { Card } from "../model/card";
 import type { ExpandError } from "../model/compression";
 import { CardPage } from "./card-page";
 import { downloadVCard, loadCard, share } from "./effects";
+import { backgroundOf } from "./images";
 import { Menu, type PageId, pageIds } from "./menu";
 import { QrPage } from "./qr-page";
 import { SharePage } from "./share-page";
-import { cssUrl, imageUrl, isApple, shareMode, windowTitle } from "./view-model";
+import { isApple, shareMode, windowTitle } from "./view-model";
 
 const errorMessage = (error: ExpandError): string =>
     error.type === "UnknownVersion"
@@ -77,7 +78,7 @@ export const App = () => {
     const background = pipe(
         loaded,
         O.flatMap((c) => c.background),
-        O.map((image) => cssUrl(imageUrl(import.meta.env.BASE_URL)(image))),
+        O.flatMap(backgroundOf),
     );
 
     const page = (id: PageId, content: preact.ComponentChild) => (
@@ -93,7 +94,16 @@ export const App = () => {
     );
 
     return (
-        <div class="app" style={O.isSome(background) ? { "--background": background.value } : {}}>
+        <div class="app">
+            {O.isSome(background) ? (
+                <img
+                    class="backdrop"
+                    src={background.value.src}
+                    srcset={O.toUndefined(background.value.srcset)}
+                    sizes="100vmax"
+                    alt=""
+                />
+            ) : null}
             {page(
                 "card",
                 pipe(

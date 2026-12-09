@@ -1,0 +1,12 @@
+{
+    "name": "snappy-cards-images",
+    "private": true,
+    "type": "module",
+    "description": "Converts the original images once into the sizes the app serves",
+    "scripts": {
+        "convert": "node convert.mjs"
+    },
+    "dependencies": {
+        "sharp": "0.35.6"
+    }
+}

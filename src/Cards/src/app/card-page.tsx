@@ -2,7 +2,8 @@ import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { Card } from "../model/card";
 import { Icon } from "./icon";
-import { entryLink, imageUrl, isEmptyCard, visibleEntries } from "./view-model";
+import { avatarOf } from "./images";
+import { entryLink, isEmptyCard, visibleEntries } from "./view-model";
 
 type CardPageProps = Readonly<{
     card: Card;
@@ -47,9 +48,9 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
 
     return (
         <article class="glass card">
-            {optional(card.avatar, (avatar) => (
+            {optional(O.flatMap(avatarOf)(card.avatar), (src) => (
                 <div class="avatar">
-                    <img src={imageUrl(import.meta.env.BASE_URL)(avatar)} alt={name} />
+                    <img src={src} alt={name} />
                 </div>
             ))}
             <address class="details">
