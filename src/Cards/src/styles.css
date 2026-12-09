@@ -1,27 +1,40 @@
-:root {
-    --primary: 164 164 164;
-    --dark: 0 0 0;
-    --dark-tint: #080808;
-    --light: 255 255 255;
-    --light-shade: #5a5a64;
-    --shadow: 0 10 20;
-    --text: 0 0 0;
-    --space-s: 0.5rem;
-    --space-m: 1rem;
-    --space-l: 2rem;
+/*
+ * Snappy Cards
+ *
+ * The whole look comes from five numbers (`theme=h.c.l.a.b` in the URL): hue,
+ * chroma and lightness of the glass color in OKLCH, its opacity and the blur.
+ * Everything else, text color included, is derived from them.
+ */
 
-    color-scheme: light dark;
+/* Typed, so a broken value falls back to the default instead of breaking the look */
+@property --h {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 265;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --primary: 64 64 64;
-        --dark: 255 255 255;
-        --dark-tint: #5a5a64;
-        --light: 0 0 0;
-        --light-shade: #080808;
-        --text: 255 255 255;
-    }
+@property --c {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 10;
+}
+
+@property --l {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 30;
+}
+
+@property --a {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 20;
+}
+
+@property --b {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 20;
 }
 
 *,
@@ -36,8 +49,11 @@ html,
 body,
 #app {
     height: 100%;
-    overflow: hidden;
+    overflow: clip;
     overscroll-behavior: none;
+}
+
+html {
     font-size: 10px;
 }
 
@@ -45,12 +61,11 @@ body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     font-weight: 300;
     font-size: 1.6rem;
-    color: rgb(var(--text));
+    background: #000;
 }
 
 a {
     color: inherit;
-    text-decoration: none;
 }
 
 button {
@@ -68,17 +83,60 @@ button {
     flex: none;
 }
 
-/* App: the pages side by side, each one snaps into view */
+.ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ============================================================================
+ * Colors
+ * ========================================================================= */
 
 .app {
-    height: 100%;
-    min-width: 30rem;
+    /* Chroma 100 is 0.4, about the most a screen can show */
+    --color-primary: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+    --color-shadow: oklch(from var(--color-primary) calc(l * 0.5) calc(c * 0.2) h);
+    --color-card: oklch(from var(--color-primary) l c h / calc(var(--a) / 100));
+    --color-border: oklch(from var(--color-primary) l c h / calc(var(--a) / 133));
+    /*
+     * White on dark glass, black on light glass. Not contrast-color(): the glass is
+     * see-through, so it cannot judge better, and this works in older browsers too.
+     */
+    --color-text: oklch(from var(--color-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0 / 0.8);
+    --blur: calc(var(--b) * 1px);
+    --shadow:
+        0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.1),
+        5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.1),
+        14.6px 16.9px 24.3px -1.4px oklch(from var(--color-shadow) l c h / 0.1),
+        32.9px 38.2px 54.8px -2.1px oklch(from var(--color-shadow) l c h / 0.09),
+        67.2px 77.9px 111.9px -2.7px oklch(from var(--color-shadow) l c h / 0.09);
+    --shadow-inset:
+        inset 0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.2),
+        inset 5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.15);
+}
+
+/* ============================================================================
+ * Layout: the pages side by side, each one snaps into view
+ * ========================================================================= */
+
+.app {
+    height: 100dvh;
     display: flex;
-    gap: 10rem;
     overflow: auto;
     scroll-snap-type: both mandatory;
     scroll-behavior: smooth;
-    background: radial-gradient(at top, var(--dark-tint), var(--light-shade));
+    color: var(--color-text);
+    background: radial-gradient(
+        circle at top -30% left -10%,
+        oklch(from var(--color-primary) l c h / 35%),
+        #000
+    );
+
+    /* Touch devices swipe up and down */
+    @media (hover: none) {
+        flex-direction: column;
+    }
 }
 
 /* The background image stays in place while the pages scroll over it */
@@ -93,138 +151,190 @@ button {
 
 .page {
     position: relative;
-}
-
-@media (hover: none) {
-    .app {
-        flex-direction: column;
-    }
-}
-
-.page {
     flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     width: 100%;
     height: 100%;
-    min-width: 20rem;
-    padding: 0 var(--space-l) 6rem;
+    padding: 6rem 2rem;
     scroll-snap-align: center;
     scroll-snap-stop: always;
-    /* Clicks on the empty page area reach the page behind */
-    pointer-events: none;
 }
-
-.page > * {
-    pointer-events: auto;
-}
-
-/* Glass surface */
 
 .glass {
-    flex: 1;
-    max-width: 48rem;
-    padding: var(--space-l);
-    border-radius: var(--space-l);
-    background-color: rgb(var(--primary) / 0.45);
-    backdrop-filter: blur(var(--space-l));
-    box-shadow:
-        0.6px 0.7px 1px rgb(var(--shadow) / 0.1),
-        5.9px 6.8px 9.8px -0.7px rgb(var(--shadow) / 0.1),
-        14.6px 16.9px 24.3px -1.4px rgb(var(--shadow) / 0.1),
-        32.9px 38.2px 54.8px -2.1px rgb(var(--shadow) / 0.09),
-        67.2px 77.9px 111.9px -2.7px rgb(var(--shadow) / 0.09);
-    transition:
-        background-color 1s,
-        box-shadow 1s;
-}
+    position: relative;
+    width: min(100%, 48rem);
+    padding: 2rem;
+    overflow: hidden;
+    background-color: var(--color-card);
+    backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--color-border);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+    transition: opacity 0.6s;
 
-.glass:hover {
-    background-color: rgb(var(--primary) / 0.65);
-}
-
-@supports not (backdrop-filter: none) {
-    .glass {
-        background-color: rgb(var(--primary));
+    @starting-style {
+        opacity: 0;
     }
 }
 
-/* Card */
-
-.card {
+/* A strip along the bottom of a glass surface */
+.footer {
     display: flex;
     flex-wrap: wrap;
-    overflow: hidden;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    margin: 2rem -2rem -2rem;
+    padding: 0.5rem 2rem;
+    background-color: var(--color-card);
+    line-height: 2;
+    text-align: center;
+}
+
+/* ============================================================================
+ * Menu: floats at the top, at the bottom on touch devices
+ * ========================================================================= */
+
+.menu {
+    position: fixed;
+    top: -2rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1;
+    display: flex;
+    gap: 2rem;
+    padding: 2rem 2rem 1rem;
+    color: var(--color-text);
+    background-color: var(--color-card);
+    backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--color-border);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+
+    button {
+        display: flex;
+        padding: 0.5rem;
+        font-size: 2rem;
+        opacity: 0.6;
+        transition: opacity 0.25s;
+
+        &:hover,
+        &[aria-current="true"] {
+            opacity: 1;
+        }
+    }
+
+    @media (hover: none) {
+        top: auto;
+        bottom: -2rem;
+        padding: 1rem 2rem 3rem;
+    }
+}
+
+/* ============================================================================
+ * Card
+ * ========================================================================= */
+
+.card {
+    container-type: inline-size;
+}
+
+.card-body {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    /* Narrow cards, also in the editor preview: avatar on top */
+    @container (width < 36rem) {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }
 
 .avatar {
-    margin: auto;
-    padding: var(--space-m);
-}
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 12rem;
+    height: 12rem;
+    margin: 1rem;
 
-.avatar img {
-    display: block;
-    width: 120px;
-    height: 120px;
-    margin: var(--space-m);
-    border-radius: 50%;
-    object-fit: cover;
-    box-shadow: 0 0 0 var(--space-m) rgb(var(--dark) / 0.1);
+    /* A soft glow of the same picture behind it */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--avatar) center / cover;
+        border-radius: 50%;
+        filter: blur(5px);
+        opacity: 0.75;
+    }
+
+    img {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+    }
 }
 
 .details {
     flex: 1;
-    max-width: 100%;
-    padding: var(--space-m) var(--space-m) var(--space-l);
+    min-width: 0;
+    padding: 1rem;
     font-style: normal;
-}
-
-.ellipsis {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .name {
     font-size: 2.5rem;
     font-weight: 600;
     line-height: 1;
-    padding-bottom: var(--space-s);
+    padding-bottom: 0.5rem;
 }
 
 .job {
     font-size: 2rem;
-    padding-bottom: var(--space-m);
-}
-
-.name:last-child {
-    padding-bottom: var(--space-l);
+    line-height: 2;
+    padding-bottom: 0.5rem;
 }
 
 .entries {
     list-style: none;
 }
 
-.entry a,
-.entry button,
-.entry .text {
-    display: flex;
-    align-items: center;
-    gap: 0.5em;
-    line-height: 2;
-    max-width: 100%;
-}
+.entry {
+    a,
+    .text {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        max-width: 100%;
+        line-height: 2;
+        text-decoration: none;
+    }
 
-.entry.appear {
-    animation: appear 0.25s ease both;
-    animation-delay: calc(var(--index) * 0.1s);
+    .icon {
+        font-size: 2rem;
+    }
+
+    a:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+    }
+
+    &.appear {
+        animation: appear 0.25s ease both;
+        animation-delay: calc(var(--index) * 0.05s);
+    }
 }
 
 @keyframes appear {
     from {
         opacity: 0;
-        transform: translateY(1em);
+        transform: translateY(1rem);
     }
 }
 
@@ -232,94 +342,81 @@ button {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5em;
+    gap: 0.5rem;
     width: 100%;
-    margin-top: var(--space-m);
+    margin-top: 1rem;
     line-height: 2;
-    border: 1px solid rgb(var(--text) / 0.2);
-    border-radius: var(--space-s);
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
 }
 
 .sub {
-    flex: 1 0 100%;
-    margin: 0 calc(-1 * var(--space-l)) calc(-1 * var(--space-l));
-    padding: 0 calc(var(--space-l) + var(--space-m));
-    min-height: 7rem;
-    background-color: rgb(var(--light) / 0.1);
-    /* A watermark, but readable in light and dark mode (#1) */
-    color: rgb(var(--text) / 0.3);
-    font-size: 5rem;
-    font-weight: 900;
-    line-height: 1.4;
-    text-align: center;
+    font-size: 2rem;
 }
 
-/* QR code */
+/* ============================================================================
+ * QR code
+ * ========================================================================= */
+
+.qr-card {
+    width: min(100%, 40rem);
+}
 
 .qr {
-    flex: none;
-    width: min(100%, 40rem);
-    padding: var(--space-m);
-    border-radius: var(--space-s);
-    /* Always dark on light: many scanners cannot read inverted codes */
-    background-color: rgb(255 255 255 / 0.75);
-    color: #000;
-    animation: fade-in 1s;
-    transition: background-color 1s;
-}
-
-.qr:hover {
+    /* Always dark on white: many scanners cannot read inverted codes */
     background-color: #fff;
-}
+    color: #000;
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-inset);
 
-.qr svg {
-    display: block;
-    width: 100%;
-    fill: currentcolor;
-}
-
-@keyframes fade-in {
-    from {
-        opacity: 0;
+    svg {
+        display: block;
+        width: 100%;
+        fill: currentcolor;
     }
 }
 
-.share .entry:nth-child(2) {
-    margin-bottom: var(--space-l);
+.footer.actions button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .icon {
+        font-size: 1.8rem;
+    }
+
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+    }
 }
 
 .status {
+    flex-basis: 100%;
     font-size: 1.4rem;
-    opacity: 0.8;
 }
 
-/* Menu */
+/* ============================================================================
+ * Info
+ * ========================================================================= */
 
-.menu {
-    position: fixed;
-    bottom: 0;
-    left: 50%;
-    translate: -50% 0;
-    display: flex;
-    gap: var(--space-m);
-    padding: var(--space-m);
-    border-radius: var(--space-m) var(--space-m) 0 0;
-    background-color: rgb(var(--primary) / 0.45);
-    backdrop-filter: blur(var(--space-l));
-}
+.info {
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 600;
+        line-height: 1;
+        padding-bottom: 1rem;
+    }
 
-.menu button {
-    display: flex;
-    padding: var(--space-s);
-    font-size: 2.4rem;
-    border-radius: var(--space-s);
-    opacity: 0.6;
-    transition: opacity 0.25s;
-}
+    p {
+        line-height: 1.5;
+        text-wrap: pretty;
 
-.menu button[aria-current="true"] {
-    opacity: 1;
-    background-color: rgb(var(--light) / 0.2);
+        & + p {
+            margin-top: 1rem;
+        }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -327,13 +424,11 @@ button {
         scroll-behavior: auto;
     }
 
-    .entry.appear,
-    .qr {
+    .entry.appear {
         animation: none;
     }
 
     .glass,
-    .qr,
     .menu button {
         transition: none;
     }

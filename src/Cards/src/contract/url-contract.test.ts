@@ -39,6 +39,16 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
     ...optional("avatar", pipe(card.avatar, O.map(toImageRef))),
     ...optional("background", pipe(card.background, O.map(toImageRef))),
     ...optional("maxDetails", card.maxDetails),
+    ...optional(
+        "theme",
+        pipe(
+            card.theme,
+            O.map(
+                ({ hue, chroma, lightness, alpha, blur }) =>
+                    [hue, chroma, lightness, alpha, blur] as const,
+            ),
+        ),
+    ),
     entries: card.entries.map(toExpectedEntry),
 });
 

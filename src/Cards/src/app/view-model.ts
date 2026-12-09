@@ -1,6 +1,6 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, Entry, ImageRef } from "../model/card";
+import type { Card, Entry, ImageRef, Theme } from "../model/card";
 import { freeIconId } from "../model/free-icons";
 import { platformHref, platforms } from "../model/platforms";
 import { isHttpUrl } from "../model/url-codec";
@@ -146,6 +146,18 @@ export const vCardFileName = (name: O.Option<string>): string =>
         O.filter((n) => n.length > 0),
         O.getOrElse(() => "SnappyCard"),
     )}.vcf`;
+
+/** The theme as CSS custom properties; without one the stylesheet's defaults apply. */
+export const themeStyle = (theme: O.Option<Theme>): Readonly<Record<string, number>> =>
+    O.isSome(theme)
+        ? {
+              "--h": theme.value.hue,
+              "--c": theme.value.chroma,
+              "--l": theme.value.lightness,
+              "--a": theme.value.alpha,
+              "--b": theme.value.blur,
+          }
+        : {};
 
 export type ShareMode = "share" | "clipboard" | "none";
 

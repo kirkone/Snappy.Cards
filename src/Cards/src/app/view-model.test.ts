@@ -13,6 +13,7 @@ import {
     photoFromDataUrl,
     qrCode,
     shareMode,
+    themeStyle,
     vCardFileName,
     visibleEntries,
     windowTitle,
@@ -25,6 +26,7 @@ const emptyCard: Card = {
     avatar: O.none,
     background: O.none,
     maxDetails: O.none,
+    theme: O.none,
     entries: [],
 };
 
@@ -208,4 +210,16 @@ test("photo from a data URL", () => {
         O.some({ type: "jpeg", base64: "QUJD" }),
     );
     expect(photoFromDataUrl("data:text/plain;base64,QUJD")).toEqual(O.none);
+});
+
+describe("themeStyle", () => {
+    test("sets the five custom properties of a theme", () => {
+        expect(
+            themeStyle(O.some({ hue: 265, chroma: 10, lightness: 30, alpha: 20, blur: 25 })),
+        ).toEqual({ "--h": 265, "--c": 10, "--l": 30, "--a": 20, "--b": 25 });
+    });
+
+    test("leaves the defaults of the stylesheet without a theme", () => {
+        expect(themeStyle(O.none)).toEqual({});
+    });
 });

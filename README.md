@@ -180,6 +180,20 @@ toggling the visibility of the remaining detail lines will be shown.
 
 Default is to display all detail lines.
 
+### theme
+
+The look of the card as five whole numbers separated by dots:
+`theme=<hue>.<chroma>.<lightness>.<alpha>.<blur>`
+
+- **hue** 0 - 360: the color of the glass (OKLCH hue)
+- **chroma** 0 - 100: how colorful the glass is
+- **lightness** 0 - 100: how light the glass is; the text switches between light and dark on its own
+- **alpha** 0 - 100: how opaque the glass is
+- **blur** 0 - 100: how much the background behind the glass is blurred
+
+Example: `theme=60.30.90.55.30` gives a light, warm glass.
+Default is `265.10.30.20.20`. A theme with a missing or out of range value is ignored.
+
 ## Authors
 
 -   **Kirsten Kluge** - _Initial work_ - [kirkone](https://github.com/kirkone)

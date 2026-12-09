@@ -7,7 +7,7 @@
 
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, Entry, EntryType, ImageRef } from "./card";
+import type { Card, Entry, EntryType, ImageRef, Theme } from "./card";
 import {
     type PlatformKey,
     platformByDeprecatedParam,
@@ -29,6 +29,7 @@ export const headerParams = {
     avatar: "avatar",
     background: "background",
     maxDetails: "cfgMaxDetails",
+    theme: "theme",
 } as const;
 
 // ============================================================================
@@ -79,6 +80,23 @@ export const parseMaxDetails = (value: string): O.Option<number> =>
         O.map(Number),
         O.filter((n) => n <= MAX_DETAILS_LIMIT),
     );
+
+const THEME_LIMITS = [360, 100, 100, 100, 100] as const;
+
+/** `h.c.l.a.b`: five whole numbers within their limits, otherwise no theme at all. */
+export const parseTheme = (value: string): O.Option<Theme> => {
+    const parts = value.split(".");
+    const numbers = parts.map((part) => (/^[0-9]{1,3}$/.test(part) ? Number(part) : Number.NaN));
+    const valid =
+        numbers.length === THEME_LIMITS.length &&
+        numbers.every((n, i) => Number.isInteger(n) && n <= (THEME_LIMITS[i] ?? 0));
+    const [hue = 0, chroma = 0, lightness = 0, alpha = 0, blur = 0] = numbers;
+
+    return valid ? O.some({ hue, chroma, lightness, alpha, blur }) : O.none;
+};
+
+const themeToParam = ({ hue, chroma, lightness, alpha, blur }: Theme): string =>
+    [hue, chroma, lightness, alpha, blur].join(".");
 
 /**
  * Splits `value|label` at the first pipe (#96). An empty label is ignored; an
@@ -149,6 +167,7 @@ export const decodeCard = (params: string): Card => {
         avatar: pipe(value(headerParams.avatar), O.flatMap(parseImage)),
         background: pipe(value(headerParams.background), O.flatMap(parseImage)),
         maxDetails: pipe(value(headerParams.maxDetails), O.flatMap(parseMaxDetails)),
+        theme: pipe(value(headerParams.theme), O.flatMap(parseTheme)),
         entries: toEntries(pairs),
     };
 };
@@ -183,6 +202,7 @@ export const encodeCard = (card: Card): string =>
         ...optionalPair(headerParams.avatar)(pipe(card.avatar, O.map(imageToParam))),
         ...optionalPair(headerParams.background)(pipe(card.background, O.map(imageToParam))),
         ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
+        ...optionalPair(headerParams.theme)(pipe(card.theme, O.map(themeToParam))),
         ...card.entries.map(
             ({ type, value, label }) => [entryParam(type), withLabel(value, label)] as const,
         ),
