@@ -22,6 +22,18 @@ export type Entry = Readonly<{
     label: O.Option<string>;
 }>;
 
+/**
+ * Look of the card: color and glass, all whole numbers.
+ * `hue` 0-360 (hue in OKLCH), the others 0-100. `theme=h.c.l.a.b` in the URL.
+ */
+export type Theme = Readonly<{
+    hue: number;
+    chroma: number;
+    lightness: number;
+    alpha: number;
+    blur: number;
+}>;
+
 export type Card = Readonly<{
     name: O.Option<string>;
     job: O.Option<string>;
@@ -31,6 +43,8 @@ export type Card = Readonly<{
     background: O.Option<ImageRef>;
     /** How many entries are visible before the rest is collapsed; `0` hides all (#95) */
     maxDetails: O.Option<number>;
+    /** Without a theme the card uses the default look */
+    theme: O.Option<Theme>;
     entries: ReadonlyArray<Entry>;
 }>;
 

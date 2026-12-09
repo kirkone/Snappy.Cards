@@ -48,63 +48,67 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
 
     return (
         <article class="glass card">
-            {optional(O.flatMap(avatarOf)(card.avatar), (src) => (
-                <div class="avatar">
-                    <img src={src} alt={name} />
-                </div>
-            ))}
-            <address class="details">
-                {optional(card.name, (n) => (
-                    <h1 class="name ellipsis">{n}</h1>
+            <div class="card-body">
+                {optional(O.flatMap(avatarOf)(card.avatar), (src) => (
+                    <div class="avatar" style={{ "--avatar": `url("${src}")` }}>
+                        <img src={src} alt={name} />
+                    </div>
                 ))}
-                {optional(card.job, (j) => (
-                    <p class="job ellipsis">{j}</p>
-                ))}
-                <ul class="entries">
-                    {visible.map((entry, index) => {
-                        const link = entryLink(entry);
+                <address class="details">
+                    {optional(card.name, (n) => (
+                        <h1 class="name ellipsis">{n}</h1>
+                    ))}
+                    {optional(card.job, (j) => (
+                        <p class="job ellipsis">{j}</p>
+                    ))}
+                    <ul class="entries">
+                        {visible.map((entry, index) => {
+                            const link = entryLink(entry);
 
-                        return (
-                            <li
-                                key={index}
-                                class={`entry ${expanded ? "appear" : ""}`}
-                                style={{ "--index": index }}
-                            >
-                                {O.isSome(link.href) ? (
-                                    <a
-                                        href={link.href.value}
-                                        aria-label={`${link.label}: ${link.caption}`}
-                                        {...(link.external
-                                            ? { target: "_blank", rel: "noopener noreferrer" }
-                                            : {})}
-                                    >
-                                        <Icon id={link.icon} />
-                                        <span class="ellipsis">{link.caption}</span>
-                                    </a>
-                                ) : (
-                                    <span class="text">
-                                        <Icon id={link.icon} />
-                                        <span class="ellipsis">{link.caption}</span>
-                                    </span>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-                {collapsible ? (
-                    <button
-                        type="button"
-                        class="expand"
-                        aria-expanded={expanded}
-                        onClick={onToggle}
-                    >
-                        <Icon id={expanded ? "arrow-up-s-line" : "arrow-down-s-line"} />
-                        {expanded ? "collapse" : `${hidden} more`}
-                    </button>
-                ) : null}
-            </address>
+                            return (
+                                <li
+                                    key={index}
+                                    class={`entry ${expanded ? "appear" : ""}`}
+                                    style={{ "--index": index }}
+                                >
+                                    {O.isSome(link.href) ? (
+                                        <a
+                                            href={link.href.value}
+                                            aria-label={`${link.label}: ${link.caption}`}
+                                            {...(link.external
+                                                ? { target: "_blank", rel: "noopener noreferrer" }
+                                                : {})}
+                                        >
+                                            <Icon id={link.icon} />
+                                            <span class="ellipsis">{link.caption}</span>
+                                        </a>
+                                    ) : (
+                                        <span class="text">
+                                            <Icon id={link.icon} />
+                                            <span class="ellipsis">{link.caption}</span>
+                                        </span>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {collapsible ? (
+                        <button
+                            type="button"
+                            class="expand"
+                            aria-expanded={expanded}
+                            onClick={onToggle}
+                        >
+                            <Icon id={expanded ? "arrow-up-s-line" : "arrow-down-s-line"} />
+                            {expanded ? "collapse" : `${hidden} more`}
+                        </button>
+                    ) : null}
+                </address>
+            </div>
             {optional(card.sub, (s) => (
-                <div class="sub ellipsis">{s}</div>
+                <div class="footer sub">
+                    <span class="ellipsis">{s}</span>
+                </div>
             ))}
         </article>
     );

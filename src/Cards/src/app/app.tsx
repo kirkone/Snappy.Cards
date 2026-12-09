@@ -7,10 +7,10 @@ import type { ExpandError } from "../model/compression";
 import { CardPage } from "./card-page";
 import { downloadVCard, loadCard, share } from "./effects";
 import { backgroundOf } from "./images";
+import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds } from "./menu";
 import { QrPage } from "./qr-page";
-import { SharePage, shareIcon } from "./share-page";
-import { isApple, shareMode, windowTitle } from "./view-model";
+import { isApple, shareMode, themeStyle, windowTitle } from "./view-model";
 
 const errorMessage = (error: ExpandError): string =>
     error.type === "UnknownVersion"
@@ -94,7 +94,7 @@ export const App = () => {
     );
 
     return (
-        <div class="app">
+        <div class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
             {O.isSome(background) ? (
                 <img
                     class="backdrop"
@@ -125,10 +125,10 @@ export const App = () => {
                     }),
                 ),
             )}
-            {page("qr", <QrPage url={url} />)}
             {page(
-                "share",
-                <SharePage
+                "qr",
+                <QrPage
+                    url={url}
                     mode={mode}
                     apple={apple}
                     onShare={() => share(mode, url)}
@@ -143,9 +143,9 @@ export const App = () => {
                     }
                 />,
             )}
+            {page("info", <InfoPage />)}
             <Menu
                 active={active}
-                shareIcon={shareIcon(mode, apple)}
                 onSelect={(id) =>
                     pages.current[id]?.scrollIntoView({ block: "center", inline: "center" })
                 }

@@ -52,6 +52,8 @@ export type ExpectedCard = Readonly<{
     avatar?: ImageRef;
     background?: ImageRef;
     maxDetails?: number;
+    /** `[hue, chroma, lightness, alpha, blur]` */
+    theme?: readonly [number, number, number, number, number];
     /** Contact entries in the order they are shown */
     entries: ReadonlyArray<ExpectedEntry>;
 }>;
@@ -292,6 +294,32 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
             "free field names other than lower case letters, digits and dashes are ignored",
         search: "",
         hash: "#x-=a&x-Cake=b&x-cake-=c&x-a_b=d&x-ä=e",
+        card: { entries: [] },
+    },
+    {
+        description: "theme sets the color and the glass of the card",
+        search: "",
+        hash: "#theme=265.10.30.20.20",
+        card: { theme: [265, 10, 30, 20, 20], entries: [] },
+        change: { changedIn: "#15, #60", before: "the look could not be changed" },
+    },
+    {
+        description: "theme accepts the limits 360 and 100",
+        search: "",
+        hash: "#theme=360.100.100.100.0",
+        card: { theme: [360, 100, 100, 100, 0], entries: [] },
+        change: { changedIn: "#15, #60", before: "the look could not be changed" },
+    },
+    {
+        description: "a theme with a wrong number of values or a value out of range is ignored",
+        search: "",
+        hash: "#theme=265.10.30.20&theme=361.0.0.0.0",
+        card: { entries: [] },
+    },
+    {
+        description: "theme values must be whole numbers",
+        search: "",
+        hash: "#theme=265.10.30.20.2e1",
         card: { entries: [] },
     },
     {
