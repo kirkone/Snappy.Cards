@@ -8,9 +8,9 @@
     "build:cards": "npm run build --workspace=src/Cards",
     "check:cards": "npm run check --workspace=src/Cards",
     "preview:cards": "npm run preview --workspace=src/Cards",
-    "story:cards": "npm run storybook --workspace=src/Cards",
     "test:cards": "npm run test --workspace=src/Cards",
-    "use:git-commit-message": "git config commit.template commit-message-template"
+    "use:git-commit-message": "git config commit.template commit-message-template",
+    "format:cards": "npm run format --workspace=src/Cards"
   },
   "repository": {
     "type": "git",
@@ -24,10 +24,5 @@
   "homepage": "https://snappy.cards",
   "workspaces": [
     "src/Cards"
-  ],
-  "devDependencies": {},
-  "overrides": {
-    "vite": "6.2.5",
-    "typescript": "5.8.3"
-  }
+  ]
 }
