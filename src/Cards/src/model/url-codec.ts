@@ -1,0 +1,142 @@
+/**
+ * Reads a card from URL parameters and writes it back.
+ *
+ * Both directions use the platform registry, so they cannot drift apart:
+ * `decodeCard(encodeCard(card))` gives back the same card.
+ */
+
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
+import type { Card, Entry, ImageRef } from "./card";
+import {
+    type PlatformKey,
+    platformByDeprecatedParam,
+    platformByParam,
+    platforms,
+} from "./platforms";
+
+type Pair = readonly [key: string, value: string];
+
+const MAX_DETAILS_LIMIT = 128;
+const SNAPPY_PREFIX = "snappy:";
+
+export const headerParams = {
+    name: "name",
+    job: "job",
+    sub: "sub",
+    avatar: "avatar",
+    background: "background",
+    maxDetails: "cfgMaxDetails",
+} as const;
+
+// ============================================================================
+// Location
+// ============================================================================
+
+/**
+ * Picks the parameter string of a location. Parameters in the query string win;
+ * the fragment is only read when the query string is empty.
+ */
+export const paramsFromLocation = ({
+    search,
+    hash,
+}: Readonly<{ search: string; hash: string }>): string =>
+    search.length > 1 ? search.slice(1) : hash.replace(/^#/, "");
+
+// ============================================================================
+// Decode
+// ============================================================================
+
+const toPairs = (params: string): ReadonlyArray<Pair> =>
+    Array.from(new URLSearchParams(params)).filter(([, value]) => value !== "");
+
+/** The last non-empty value of a parameter */
+const lastValue =
+    (key: string) =>
+    (pairs: ReadonlyArray<Pair>): O.Option<string> =>
+        pipe(
+            pairs.findLast(([k]) => k === key),
+            O.fromNullable,
+            O.map(([, value]) => value),
+        );
+
+const isHttpUrl = (value: string): boolean =>
+    URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
+
+export const parseImage = (value: string): O.Option<ImageRef> =>
+    value.startsWith(SNAPPY_PREFIX) && value.length > SNAPPY_PREFIX.length
+        ? O.some({ kind: "snappy", id: value.slice(SNAPPY_PREFIX.length) })
+        : isHttpUrl(value)
+          ? O.some({ kind: "url", url: value })
+          : O.none;
+
+export const parseMaxDetails = (value: string): O.Option<number> =>
+    pipe(
+        value,
+        O.fromPredicate((v: string) => /^\d{1,3}$/.test(v)),
+        O.map(Number),
+        O.filter((n) => n <= MAX_DETAILS_LIMIT),
+    );
+
+/**
+ * Entries in URL order. A deprecated parameter (like `twt`) is only used when the
+ * current parameter of the same platform (`x`) does not occur.
+ */
+const toEntries = (pairs: ReadonlyArray<Pair>): ReadonlyArray<Entry> => {
+    const withCurrentParam: ReadonlySet<PlatformKey> = new Set(
+        O.compact(pairs.map(([key]) => O.fromNullable(platformByParam.get(key)))),
+    );
+
+    return pairs.flatMap(([key, value]): ReadonlyArray<Entry> => {
+        const platform = platformByParam.get(key) ?? platformByDeprecatedParam.get(key);
+        const isDeprecated = !platformByParam.has(key);
+
+        return platform === undefined || (isDeprecated && withCurrentParam.has(platform))
+            ? []
+            : [{ platform, value }];
+    });
+};
+
+export const decodeCard = (params: string): Card => {
+    const pairs = toPairs(params);
+    const value = (key: string) => lastValue(key)(pairs);
+
+    return {
+        name: value(headerParams.name),
+        job: value(headerParams.job),
+        sub: value(headerParams.sub),
+        avatar: pipe(value(headerParams.avatar), O.flatMap(parseImage)),
+        background: pipe(value(headerParams.background), O.flatMap(parseImage)),
+        maxDetails: pipe(value(headerParams.maxDetails), O.flatMap(parseMaxDetails)),
+        entries: toEntries(pairs),
+    };
+};
+
+// ============================================================================
+// Encode
+// ============================================================================
+
+/** Percent-encodes a value, but keeps characters that are safe and readable in a URL. */
+const encodeValue = (value: string): string =>
+    encodeURIComponent(value).replaceAll("%3A", ":").replaceAll("%2F", "/").replaceAll("%40", "@");
+
+const imageToParam = (image: ImageRef): string =>
+    image.kind === "snappy" ? `${SNAPPY_PREFIX}${image.id}` : image.url;
+
+const optionalPair =
+    (key: string) =>
+    (value: O.Option<string>): ReadonlyArray<Pair> =>
+        pipe(value, O.match({ onNone: () => [], onSome: (v) => [[key, v] as const] }));
+
+export const encodeCard = (card: Card): string =>
+    [
+        ...optionalPair(headerParams.name)(card.name),
+        ...optionalPair(headerParams.job)(card.job),
+        ...optionalPair(headerParams.sub)(card.sub),
+        ...optionalPair(headerParams.avatar)(pipe(card.avatar, O.map(imageToParam))),
+        ...optionalPair(headerParams.background)(pipe(card.background, O.map(imageToParam))),
+        ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
+        ...card.entries.map(({ platform, value }) => [platforms[platform].param, value] as const),
+    ]
+        .map(([key, value]) => `${key}=${encodeValue(value)}`)
+        .join("&");

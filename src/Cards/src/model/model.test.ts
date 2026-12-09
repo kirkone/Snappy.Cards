@@ -1,0 +1,187 @@
+// cspell:ignore httpfoo Igdghgtgpi QUJD
+import { describe, expect, test } from "vitest";
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
+import * as R from "../fp/result";
+import type { Card } from "./card";
+import { compressParams, expandParams } from "./compression";
+import { platformHref, platformKeys, platforms } from "./platforms";
+import { decodeCard, encodeCard, parseImage } from "./url-codec";
+import { foldLine, toVCard } from "./vcard";
+
+const emptyCard: Card = {
+    name: O.none,
+    job: O.none,
+    sub: O.none,
+    avatar: O.none,
+    background: O.none,
+    maxDetails: O.none,
+    entries: [],
+};
+
+describe("platforms", () => {
+    test("every URL parameter, including deprecated ones, belongs to exactly one platform", () => {
+        const params = platformKeys.flatMap((key) => {
+            const definition: { param: string; deprecatedParams?: ReadonlyArray<string> } =
+                platforms[key];
+
+            return [definition.param, ...(definition.deprecatedParams ?? [])];
+        });
+
+        expect(new Set(params).size).toBe(params.length);
+    });
+
+    test("parameters do not collide with the card's own parameters", () => {
+        const own = ["name", "job", "sub", "avatar", "background", "cfgMaxDetails", "c"];
+
+        expect(platformKeys.filter((key) => own.includes(platforms[key].param))).toEqual([]);
+    });
+
+    test.each(platformKeys)("%s links to a URL a browser can open", (key) => {
+        expect(platformHref(key, "handle")).toMatch(/^(https:\/\/|tel:|mailto:)/);
+    });
+
+    test("handles are encoded in links", () => {
+        expect(platformHref("github", "a b/c")).toBe("https://github.com/a%20b%2Fc");
+    });
+
+    test("web keeps an existing protocol and adds https otherwise", () => {
+        expect(platformHref("web", "http://example.com")).toBe("http://example.com");
+        expect(platformHref("web", "example.com")).toBe("https://example.com");
+    });
+
+    test("phone links contain only digits and plus", () => {
+        expect(platformHref("phone", "+49 (123) 456-789")).toBe("tel:+49123456789");
+    });
+});
+
+describe("url codec", () => {
+    const card: Card = {
+        ...emptyCard,
+        name: O.some("Grace Hopper"),
+        avatar: O.some({ kind: "snappy", id: "0018.jpeg" }),
+        background: O.some({ kind: "url", url: "https://example.com/a b.jpg" }),
+        maxDetails: O.some(0),
+        entries: [
+            { platform: "phone", value: "+49 123" },
+            { platform: "mail", value: "grace@example.com" },
+            { platform: "twitter", value: "raven" },
+        ],
+    };
+
+    test("writes readable parameters", () => {
+        expect(encodeCard(card)).toBe(
+            "name=Grace%20Hopper&avatar=snappy:0018.jpeg" +
+                "&background=https://example.com/a%20b.jpg&cfgMaxDetails=0" +
+                "&phone=%2B49%20123&mail=grace@example.com&x=raven",
+        );
+    });
+
+    test("reads what it writes", () => {
+        expect(decodeCard(encodeCard(card))).toEqual(card);
+    });
+
+    test("an empty card has no parameters", () => {
+        expect(encodeCard(emptyCard)).toBe("");
+    });
+
+    test("the last non-empty value of a card parameter wins", () => {
+        expect(decodeCard("name=First&name=Second&name=").name).toEqual(O.some("Second"));
+    });
+
+    test("images", () => {
+        expect(parseImage("snappy:0001.jpeg")).toEqual(O.some({ kind: "snappy", id: "0001.jpeg" }));
+        expect(parseImage("snappy:")).toEqual(O.none);
+        expect(parseImage("http://example.com/a.jpg")).toEqual(
+            O.some({ kind: "url", url: "http://example.com/a.jpg" }),
+        );
+        expect(parseImage("httpfoo")).toEqual(O.none);
+        expect(parseImage("javascript:alert(1)")).toEqual(O.none);
+    });
+});
+
+describe("compression", () => {
+    const params = encodeCard({
+        ...emptyCard,
+        name: O.some("Zoë Ångström 🙂"),
+        job: O.some("Engineer"),
+        entries: Array.from({ length: 10 }, (_, i) => ({
+            platform: "github" as const,
+            value: `account-number-${i}`,
+        })),
+    });
+
+    test("reads what it writes, including non-ASCII characters", async () => {
+        expect(await expandParams(await compressParams(params))).toEqual(R.ok(params));
+    });
+
+    test("makes long links shorter", async () => {
+        expect((await compressParams(params)).length).toBeLessThan(params.length);
+    });
+
+    test("uses a version and URL-safe characters", async () => {
+        expect(await compressParams(params)).toMatch(/^c=1\.[\w-]+$/);
+    });
+
+    test("passes plain parameters through unchanged", async () => {
+        expect(await expandParams("name=Ada")).toEqual(R.ok("name=Ada"));
+    });
+
+    test("rejects unknown versions", async () => {
+        expect(await expandParams("c=9.abc")).toEqual(
+            R.err({ type: "UnknownVersion", version: "9" }),
+        );
+    });
+
+    test("rejects broken data", async () => {
+        expect(await expandParams("c=1.not-deflate")).toEqual(R.err({ type: "InvalidData" }));
+    });
+
+    test("ignores the old lz format", async () => {
+        expect(await expandParams("data=N4IgdghgtgpiBcIBiBXAdgUwI4")).toEqual(
+            R.ok("data=N4IgdghgtgpiBcIBiBXAdgUwI4"),
+        );
+    });
+});
+
+describe("vCard", () => {
+    test("folds long lines at 75 octets", () => {
+        const folded = foldLine(`PHOTO;ENCODING=b;TYPE=JPEG:${"A".repeat(200)}`);
+        const lines = folded.split("\r\n");
+
+        expect(lines.length).toBeGreaterThan(1);
+        expect(lines.every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
+        expect(lines.slice(1).every((line) => line.startsWith(" "))).toBe(true);
+        expect(lines.map((line, i) => (i === 0 ? line : line.slice(1))).join("")).toBe(
+            `PHOTO;ENCODING=b;TYPE=JPEG:${"A".repeat(200)}`,
+        );
+    });
+
+    test("never splits a multi-byte character", () => {
+        const line = `FN:${"ä".repeat(60)}`;
+        const parts = foldLine(line)
+            .split("\r\n")
+            .map((part, i) => (i === 0 ? part : part.slice(1)));
+
+        expect(parts.join("")).toBe(line);
+        expect(parts.every((part) => new TextEncoder().encode(part).length <= 75)).toBe(true);
+    });
+
+    test("adds the photo", () => {
+        const vCard = toVCard(emptyCard, O.some({ type: "jpeg", base64: "QUJD" }));
+
+        expect(vCard).toContain("\r\nPHOTO;ENCODING=b;TYPE=JPEG:QUJD\r\n");
+    });
+
+    test("repeated entries become repeated properties", () => {
+        const vCard = toVCard({
+            ...emptyCard,
+            entries: [
+                { platform: "phone", value: "1" },
+                { platform: "phone", value: "2" },
+            ],
+        });
+
+        expect(pipe(vCard.match(/^TEL/gm), (m) => m?.length)).toBe(2);
+    });
+});
