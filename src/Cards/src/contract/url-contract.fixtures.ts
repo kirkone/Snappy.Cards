@@ -37,6 +37,14 @@ export type Detail =
     | "signal"
     | "telegram";
 
+/** A free field (#52): `x-` and the icon name */
+export type FreeField = `x-${string}`;
+
+/** `[type, value]`, or `[type, value, display text]` (#96) */
+export type ExpectedEntry =
+    | readonly [Detail | FreeField, string]
+    | readonly [Detail | FreeField, string, string];
+
 export type ExpectedCard = Readonly<{
     name?: string;
     job?: string;
@@ -45,7 +53,7 @@ export type ExpectedCard = Readonly<{
     background?: ImageRef;
     maxDetails?: number;
     /** Contact entries in the order they are shown */
-    entries: ReadonlyArray<readonly [Detail, string]>;
+    entries: ReadonlyArray<ExpectedEntry>;
 }>;
 
 type Change = Readonly<{
@@ -231,6 +239,62 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         card: { entries: [] },
     },
     {
+        description: "a pipe adds a display text to an entry",
+        search: "",
+        hash: "#web=blog.example.com|My%20blog&gh=octopus%7CCode&mail=a@example.com",
+        card: {
+            entries: [
+                ["web", "blog.example.com", "My blog"],
+                ["github", "octopus", "Code"],
+                ["mail", "a@example.com"],
+            ],
+        },
+        change: { changedIn: "#96", before: "the pipe and the text were part of the value" },
+    },
+    {
+        description: "only the first pipe splits; an empty display text is ignored",
+        search: "",
+        hash: "#web=example.com|a|b&gh=octopus|",
+        card: {
+            entries: [
+                ["web", "example.com", "a|b"],
+                ["github", "octopus"],
+            ],
+        },
+        change: { changedIn: "#96", before: "the pipe and the text were part of the value" },
+    },
+    {
+        description: "an entry with a display text but no value is ignored",
+        search: "",
+        hash: "#web=|My%20blog",
+        card: { entries: [] },
+        change: { changedIn: "#96", before: "the value was |My blog" },
+    },
+    {
+        description: "x-<icon> adds free fields in URL order",
+        search: "",
+        hash:
+            "#phone=1&x-cake=12%20March&x-book=https://example.com/book|My%20book" +
+            "&x-unknown-icon=Text&x=raven",
+        card: {
+            entries: [
+                ["phone", "1"],
+                ["x-cake", "12 March"],
+                ["x-book", "https://example.com/book", "My book"],
+                ["x-unknown-icon", "Text"],
+                ["twitter", "raven"],
+            ],
+        },
+        change: { changedIn: "#52", before: "free fields were ignored" },
+    },
+    {
+        description:
+            "free field names other than lower case letters, digits and dashes are ignored",
+        search: "",
+        hash: "#x-=a&x-Cake=b&x-cake-=c&x-a_b=d&x-ä=e",
+        card: { entries: [] },
+    },
+    {
         description: "no parameters at all",
         search: "",
         hash: "",
@@ -299,6 +363,21 @@ export const vCardContractCases: ReadonlyArray<VCardContractCase> = [
             changedIn: "#98",
             before: "values were written unescaped, so a line break started a new property",
         },
+    },
+    {
+        description: "display texts are left out, free links become URLs and free text the note",
+        hash: "#name=Ada&web=example.com|Blog&x-book=https://example.com/book|Book&x-cake=12%20March&x-map-pin=Berlin",
+        vCardLines: [
+            "BEGIN:VCARD",
+            "VERSION:3.0",
+            "N:;Ada;;;",
+            "FN:Ada",
+            "URL:https://example.com",
+            "URL:https://example.com/book",
+            "NOTE:12 March\\nBerlin",
+            "END:VCARD",
+        ],
+        change: { changedIn: "#52, #96", before: "display texts and free fields did not exist" },
     },
     {
         description: "no contact fields",

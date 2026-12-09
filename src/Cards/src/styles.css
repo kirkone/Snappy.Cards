@@ -207,7 +207,8 @@ button {
 }
 
 .entry a,
-.entry button {
+.entry button,
+.entry .text {
     display: flex;
     align-items: center;
     gap: 0.5em;
