@@ -1,5 +1,5 @@
 {
-    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
     "vcs": {
         "enabled": true,
         "clientKind": "git",
@@ -12,7 +12,7 @@
     "formatter": {
         "indentStyle": "space",
         "indentWidth": 4,
-        "lineEnding": "crlf",
+        "lineEnding": "auto",
         "lineWidth": 100
     },
     "javascript": {
