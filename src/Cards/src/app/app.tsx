@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
+import type * as R from "../fp/result";
+import type { Card } from "../model/card";
+import type { ExpandError } from "../model/compression";
+import { CardPage } from "./card-page";
+import { downloadVCard, loadCard, share } from "./effects";
+import { Menu, type PageId, pageIds } from "./menu";
+import { QrPage } from "./qr-page";
+import { SharePage } from "./share-page";
+import { cssUrl, imageUrl, isApple, shareMode, windowTitle } from "./view-model";
+
+const errorMessage = (error: ExpandError): string =>
+    error.type === "UnknownVersion"
+        ? "This link was made by a newer version of Snappy Cards. Try reloading the page."
+        : "This link is damaged. Ask for a new one.";
+
+/** Tracks which page is in view while the user scrolls or swipes. */
+const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null>>>) => {
+    const [active, setActive] = useState<PageId>("card");
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    const page = pageIds.find((id) => pages[id] === entry.target);
+                    if (entry.isIntersecting && page) {
+                        setActive(page);
+                    }
+                }
+            },
+            { threshold: 0.6 },
+        );
+        for (const id of pageIds) {
+            const element = pages[id];
+            if (element) {
+                observer.observe(element);
+            }
+        }
+
+        return () => observer.disconnect();
+    }, [pages]);
+
+    return active;
+};
+
+export const App = () => {
+    const [card, setCard] = useState<O.Option<R.Result<Card, ExpandError>>>(O.none);
+    const [expanded, setExpanded] = useState(false);
+    const pages = useRef<Partial<Record<PageId, HTMLElement | null>>>({});
+    const active = useActivePage(pages.current);
+
+    useEffect(() => {
+        const load = () => void loadCard(window.location).then((result) => setCard(O.some(result)));
+        load();
+        window.addEventListener("hashchange", load);
+
+        return () => window.removeEventListener("hashchange", load);
+    }, []);
+
+    const loaded = pipe(
+        card,
+        O.flatMap((result) => (result._tag === "Ok" ? O.some(result.value) : O.none)),
+    );
+
+    useEffect(() => {
+        document.title = pipe(
+            loaded,
+            O.match({ onNone: () => "Snappy Cards", onSome: windowTitle }),
+        );
+    });
+
+    const url = window.location.href;
+    const mode = shareMode(navigator, url);
+    const apple = isApple(navigator.userAgent);
+    const background = pipe(
+        loaded,
+        O.flatMap((c) => c.background),
+        O.map((image) => cssUrl(imageUrl(import.meta.env.BASE_URL)(image))),
+    );
+
+    const page = (id: PageId, content: preact.ComponentChild) => (
+        <section
+            class="page"
+            id={id}
+            ref={(element) => {
+                pages.current[id] = element;
+            }}
+        >
+            {content}
+        </section>
+    );
+
+    return (
+        <div class="app" style={O.isSome(background) ? { "--background": background.value } : {}}>
+            {page(
+                "card",
+                pipe(
+                    card,
+                    O.match({
+                        onNone: () => null,
+                        onSome: (result) =>
+                            result._tag === "Ok" ? (
+                                <CardPage
+                                    card={result.value}
+                                    expanded={expanded}
+                                    onToggle={() => setExpanded((e) => !e)}
+                                />
+                            ) : (
+                                <div class="glass" role="alert">
+                                    {errorMessage(result.error)}
+                                </div>
+                            ),
+                    }),
+                ),
+            )}
+            {page("qr", <QrPage url={url} />)}
+            {page(
+                "share",
+                <SharePage
+                    mode={mode}
+                    apple={apple}
+                    onShare={() => share(mode, url)}
+                    onDownload={() =>
+                        pipe(
+                            loaded,
+                            O.match({
+                                onNone: () => Promise.reject(new Error("No card")),
+                                onSome: downloadVCard,
+                            }),
+                        )
+                    }
+                />,
+            )}
+            <Menu
+                active={active}
+                shareIcon={
+                    mode === "clipboard"
+                        ? "file-copy-line"
+                        : apple
+                          ? "share-box-line"
+                          : "share-fill"
+                }
+                onSelect={(id) =>
+                    pages.current[id]?.scrollIntoView({ block: "center", inline: "center" })
+                }
+            />
+        </div>
+    );
+};

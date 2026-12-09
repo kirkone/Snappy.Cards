@@ -1,15 +1,9 @@
 import { render } from "preact";
-
-// Placeholder until the card UI is rebuilt in phase 2 of #99.
-const App = () => (
-    <main>
-        <h1>Snappy Cards</h1>
-        <p>This version is being rebuilt. See issue #99.</p>
-    </main>
-);
+import { App } from "./app/app";
+import "./styles.css";
 
 const root = document.getElementById("app");
 
-if (root !== null) {
+if (root) {
     render(<App />, root);
 }
