@@ -12,6 +12,10 @@ export default defineConfig({
     build: {
         outDir: "../../build",
         emptyOutDir: true,
+        rolldownOptions: {
+            // The card and the editor are separate pages; paths are relative to this folder
+            input: ["index.html", "editor/index.html"],
+        },
     },
     server: {
         port: 3000,

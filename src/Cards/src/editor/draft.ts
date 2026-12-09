@@ -1,0 +1,186 @@
+/**
+ * The editor's form state and how it turns into a card and a link.
+ *
+ * The form works with plain strings, so half-typed values are kept as they are.
+ * `toCard` decides what ends up in the link: empty fields and entries are left out.
+ */
+
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
+import type { Card, EntryType, ImageRef, Theme } from "../model/card";
+import { compressParams } from "../model/compression";
+import { freeIcons } from "../model/free-icons";
+import { platformByParam } from "../model/platforms";
+import { encodeCard, entryParam, parseImage, parseMaxDetails } from "../model/url-codec";
+
+export type DraftEntry = Readonly<{
+    /** Stable key for the list, never part of the link */
+    id: number;
+    type: EntryType;
+    value: string;
+    label: string;
+}>;
+
+export type Draft = Readonly<{
+    name: string;
+    job: string;
+    sub: string;
+    /** `snappy:<id>` or a URL, as in the link */
+    avatar: string;
+    background: string;
+    maxDetails: string;
+    theme: Theme;
+    entries: ReadonlyArray<DraftEntry>;
+}>;
+
+/** The look of a card without `theme`, as set in the stylesheet */
+export const DEFAULT_THEME: Theme = { hue: 265, chroma: 10, lightness: 30, alpha: 20, blur: 20 };
+
+export const emptyDraft: Draft = {
+    name: "",
+    job: "",
+    sub: "",
+    avatar: "",
+    background: "",
+    maxDetails: "",
+    theme: DEFAULT_THEME,
+    entries: [],
+};
+
+// ============================================================================
+// Card <-> draft
+// ============================================================================
+
+const text = (value: O.Option<string>): string =>
+    pipe(
+        value,
+        O.getOrElse(() => ""),
+    );
+
+const imageText = (image: O.Option<ImageRef>): string =>
+    pipe(
+        image,
+        O.match({
+            onNone: () => "",
+            onSome: (i) => (i.kind === "snappy" ? `snappy:${i.id}` : i.url),
+        }),
+    );
+
+export const fromCard = (card: Card): Draft => ({
+    name: text(card.name),
+    job: text(card.job),
+    sub: text(card.sub),
+    avatar: imageText(card.avatar),
+    background: imageText(card.background),
+    maxDetails: pipe(card.maxDetails, O.match({ onNone: () => "", onSome: String })),
+    theme: pipe(
+        card.theme,
+        O.getOrElse(() => DEFAULT_THEME),
+    ),
+    entries: card.entries.map((entry, id) => ({
+        id,
+        type: entry.type,
+        value: entry.value,
+        label: text(entry.label),
+    })),
+});
+
+const filled = (value: string): O.Option<string> => {
+    const trimmed = value.trim();
+
+    return trimmed === "" ? O.none : O.some(trimmed);
+};
+
+const sameTheme = (a: Theme, b: Theme): boolean =>
+    a.hue === b.hue &&
+    a.chroma === b.chroma &&
+    a.lightness === b.lightness &&
+    a.alpha === b.alpha &&
+    a.blur === b.blur;
+
+export const toCard = (draft: Draft): Card => ({
+    name: filled(draft.name),
+    job: filled(draft.job),
+    sub: filled(draft.sub),
+    avatar: pipe(filled(draft.avatar), O.flatMap(parseImage)),
+    background: pipe(filled(draft.background), O.flatMap(parseImage)),
+    maxDetails: pipe(filled(draft.maxDetails), O.flatMap(parseMaxDetails)),
+    // The default look needs no parameter
+    theme: sameTheme(draft.theme, DEFAULT_THEME) ? O.none : O.some(draft.theme),
+    entries: draft.entries.flatMap(({ type, value, label }) =>
+        pipe(
+            filled(value),
+            O.match({
+                onNone: () => [],
+                onSome: (v) => [{ type, value: v, label: filled(label) }],
+            }),
+        ),
+    ),
+});
+
+// ============================================================================
+// Entries
+// ============================================================================
+
+const nextId = (entries: ReadonlyArray<DraftEntry>): number =>
+    entries.reduce((max, entry) => Math.max(max, entry.id + 1), 0);
+
+export const addEntry = (draft: Draft, type: EntryType): Draft => ({
+    ...draft,
+    entries: [...draft.entries, { id: nextId(draft.entries), type, value: "", label: "" }],
+});
+
+export const updateEntry = (
+    draft: Draft,
+    id: number,
+    change: Partial<Omit<DraftEntry, "id">>,
+): Draft => ({
+    ...draft,
+    entries: draft.entries.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)),
+});
+
+export const removeEntry = (draft: Draft, id: number): Draft => ({
+    ...draft,
+    entries: draft.entries.filter((entry) => entry.id !== id),
+});
+
+/** Moves an entry one place up (`-1`) or down (`1`); at the ends nothing changes. */
+export const moveEntry = (draft: Draft, id: number, by: -1 | 1): Draft => {
+    const from = draft.entries.findIndex((entry) => entry.id === id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= draft.entries.length) {
+        return draft;
+    }
+    const entries = [...draft.entries];
+    const [moved] = entries.splice(from, 1);
+
+    return moved ? { ...draft, entries: entries.toSpliced(to, 0, moved) } : draft;
+};
+
+// ============================================================================
+// Entry types as select values
+// ============================================================================
+
+/** The URL parameter of an entry type doubles as the value in the type select. */
+export const typeValue = entryParam;
+
+export const typeFromValue = (value: string): O.Option<EntryType> => {
+    const platform = platformByParam.get(value);
+    if (platform) {
+        return O.some({ kind: "platform", platform });
+    }
+    const icon = value.startsWith("x-") ? value.slice(2) : "";
+
+    return Object.hasOwn(freeIcons, icon) ? O.some({ kind: "free", icon }) : O.none;
+};
+
+// ============================================================================
+// Link
+// ============================================================================
+
+/** The link to a card: readable parameters, or compressed into `c=` for a smaller QR code. */
+export const cardLink = async (base: string, card: Card, short: boolean): Promise<string> => {
+    const params = encodeCard(card);
+
+    return `${base}#${short ? await compressParams(params) : params}`;
+};

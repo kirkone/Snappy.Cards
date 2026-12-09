@@ -1,0 +1,153 @@
+import { describe, expect, test } from "vitest";
+import * as O from "../fp/option";
+import { freeEntry, platformEntry } from "../model/card";
+import { expandParams } from "../model/compression";
+import { decodeCard } from "../model/url-codec";
+import {
+    addEntry,
+    cardLink,
+    DEFAULT_THEME,
+    type Draft,
+    emptyDraft,
+    fromCard,
+    moveEntry,
+    removeEntry,
+    toCard,
+    typeFromValue,
+    typeValue,
+    updateEntry,
+} from "./draft";
+
+const phone = { kind: "platform", platform: "phone" } as const;
+const mail = { kind: "platform", platform: "mail" } as const;
+
+const withEntries = (...values: ReadonlyArray<string>): Draft =>
+    values.reduce((draft, value) => {
+        const added = addEntry(draft, phone);
+        const last = added.entries.at(-1);
+
+        return last ? updateEntry(added, last.id, { value }) : added;
+    }, emptyDraft as Draft);
+
+describe("toCard", () => {
+    test("an empty draft is an empty card without theme", () => {
+        expect(toCard(emptyDraft)).toEqual(decodeCard(""));
+    });
+
+    test("trims fields and leaves out empty ones", () => {
+        const card = toCard({ ...emptyDraft, name: "  Max  ", job: "   " });
+
+        expect(card.name).toEqual(O.some("Max"));
+        expect(card.job).toEqual(O.none);
+    });
+
+    test("leaves out entries without value and empty display texts", () => {
+        const draft = updateEntry(withEntries("+49 1", "", "+49 3"), 0, { label: " " });
+
+        expect(toCard(draft).entries).toEqual([
+            platformEntry("phone", "+49 1"),
+            platformEntry("phone", "+49 3"),
+        ]);
+    });
+
+    test("keeps a theme only when it differs from the default", () => {
+        expect(toCard({ ...emptyDraft, theme: DEFAULT_THEME }).theme).toEqual(O.none);
+        const theme = { ...DEFAULT_THEME, hue: 60 };
+        expect(toCard({ ...emptyDraft, theme }).theme).toEqual(O.some(theme));
+    });
+
+    test("reads images and the number of visible entries like the link does", () => {
+        const card = toCard({
+            ...emptyDraft,
+            avatar: "snappy:0001",
+            background: "no image",
+            maxDetails: "3",
+        });
+
+        expect(card.avatar).toEqual(O.some({ kind: "snappy", id: "0001" }));
+        expect(card.background).toEqual(O.none);
+        expect(card.maxDetails).toEqual(O.some(3));
+    });
+});
+
+describe("fromCard", () => {
+    test("gives back the same card", () => {
+        const card = decodeCard(
+            "name=Max&job=Dev&sub=hi&avatar=snappy:0001&background=https://example.com/a.jpg" +
+                "&cfgMaxDetails=2&theme=60.30.90.55.30&phone=%2B49%201|Office&x-cake=12 March",
+        );
+
+        expect(toCard(fromCard(card))).toEqual(card);
+    });
+
+    test("uses the default theme for a card without one", () => {
+        expect(fromCard(decodeCard("")).theme).toEqual(DEFAULT_THEME);
+    });
+});
+
+describe("entries", () => {
+    test("new entries get their own ids", () => {
+        const draft = addEntry(addEntry(emptyDraft, phone), mail);
+
+        expect(draft.entries.map((e) => e.id)).toEqual([0, 1]);
+        expect(addEntry(removeEntry(draft, 0), phone).entries.map((e) => e.id)).toEqual([1, 2]);
+    });
+
+    test("updates only the given entry", () => {
+        const draft = updateEntry(withEntries("a", "b"), 1, { type: mail, label: "Work" });
+
+        expect(draft.entries).toEqual([
+            { id: 0, type: phone, value: "a", label: "" },
+            { id: 1, type: mail, value: "b", label: "Work" },
+        ]);
+    });
+
+    test("moves entries up and down, but not past the ends", () => {
+        const draft = withEntries("a", "b", "c");
+        const values = (d: Draft) => d.entries.map((e) => e.value);
+
+        expect(values(moveEntry(draft, 2, -1))).toEqual(["a", "c", "b"]);
+        expect(values(moveEntry(draft, 0, 1))).toEqual(["b", "a", "c"]);
+        expect(moveEntry(draft, 0, -1)).toBe(draft);
+        expect(moveEntry(draft, 2, 1)).toBe(draft);
+        expect(moveEntry(draft, 9, 1)).toBe(draft);
+    });
+});
+
+describe("typeValue and typeFromValue", () => {
+    test("round-trip platforms and free fields", () => {
+        for (const type of [phone, { kind: "free", icon: "cake" } as const]) {
+            expect(typeFromValue(typeValue(type))).toEqual(O.some(type));
+        }
+    });
+
+    test("reject unknown values", () => {
+        expect(typeFromValue("x-unknown")).toEqual(O.none);
+        expect(typeFromValue("x-")).toEqual(O.none);
+        expect(typeFromValue("nope")).toEqual(O.none);
+    });
+});
+
+describe("cardLink", () => {
+    const card = toCard({
+        ...emptyDraft,
+        name: "Max Mustermann",
+        entries: [{ id: 0, type: { kind: "free", icon: "cake" }, value: "12 March", label: "" }],
+    });
+
+    test("puts readable parameters into the fragment", async () => {
+        expect(await cardLink("https://snappy.cards/", card, false)).toBe(
+            "https://snappy.cards/#name=Max%20Mustermann&x-cake=12%20March",
+        );
+    });
+
+    test("a short link expands to the same card", async () => {
+        const link = await cardLink("https://snappy.cards/", card, true);
+        const hash = link.slice(link.indexOf("#") + 1);
+
+        expect(hash).toMatch(/^c=1\./);
+        const expanded = await expandParams(hash);
+        expect(expanded._tag === "Ok" && decodeCard(expanded.value)).toEqual(card);
+        expect(card.entries).toEqual([freeEntry("cake", "12 March")]);
+    });
+});

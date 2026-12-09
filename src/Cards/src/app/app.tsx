@@ -4,13 +4,14 @@ import * as O from "../fp/option";
 import type * as R from "../fp/result";
 import type { Card } from "../model/card";
 import type { ExpandError } from "../model/compression";
+import { paramsFromLocation } from "../model/url-codec";
 import { CardPage } from "./card-page";
 import { downloadVCard, loadCard, share } from "./effects";
 import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds } from "./menu";
 import { QrPage } from "./qr-page";
-import { isApple, shareMode, themeStyle, windowTitle } from "./view-model";
+import { editorLink, isApple, shareMode, themeStyle, windowTitle } from "./view-model";
 
 const errorMessage = (error: ExpandError): string =>
     error.type === "UnknownVersion"
@@ -143,7 +144,16 @@ export const App = () => {
                     }
                 />,
             )}
-            {page("info", <InfoPage />)}
+            {page(
+                "info",
+                <InfoPage
+                    newLink={editorLink(import.meta.env.BASE_URL, "")}
+                    editLink={editorLink(
+                        import.meta.env.BASE_URL,
+                        paramsFromLocation(window.location),
+                    )}
+                />,
+            )}
             <Menu
                 active={active}
                 onSelect={(id) =>
