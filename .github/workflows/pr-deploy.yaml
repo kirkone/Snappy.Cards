@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 🚛
-        uses: actions/checkout@master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup node 🔧
-        uses: actions/setup-node@master
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 'lts/*'
           check-latest: true
@@ -21,12 +21,12 @@ jobs:
       - name: Install and Build 🔨
         run: |
           npm -v
-          npm install --no-fund
+          npm ci --no-fund
           npm run-script check:cards
           npm run-script build:cards -- -- --base=/pr-${{ github.event.pull_request.number }}/
 
       - name: Upload artifact 📦
-        uses: actions/upload-artifact@master
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Upload the build output
           name: pr-build
@@ -39,7 +39,7 @@ jobs:
 
     steps:
       - name: Download artifact 📦
-        uses: actions/download-artifact@master
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           # Download the build output
           name: pr-build
@@ -62,12 +62,12 @@ jobs:
     steps:
       - name: Create environment URL 🥁
         id: environment
-        uses: actions/github-script@master
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const prNumber = context.payload.pull_request.number;
             const staticWebAppUrl = `https://snappycards.z1.web.core.windows.net/pr-${prNumber}/`;
-            const staticWebAppParameter = "#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=me@mail.com&web=awesomesite.com&avatar=ygEyXBClJhA&background=grOCtxtBrDg&job=Toller%20Typ&sub==^..^=";
+            const staticWebAppParameter = "#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=me@mail.com&web=awesomesite.com&avatar=snappy:018.jpeg&background=snappy:028.jpeg&job=Toller%20Typ&sub==^..^=";
             /*
             const comment = `The preview for this PR is deployed!  
             You can access it here:  
