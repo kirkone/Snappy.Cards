@@ -8,9 +8,11 @@
         "Guybrush",
         "metacpan",
         "Mustermann",
+        "Nayuki",
         "npmjs",
         "Pinterest",
         "Preact",
+        "qrcodegen",
         "remixicon",
         "SOCIALPROFILE",
         "Somes",
@@ -20,5 +22,6 @@
         "VCARD",
         "vite"
     ],
-    "flagWords": []
+    "flagWords": [],
+    "ignorePaths": ["src/vendor/**"]
 }

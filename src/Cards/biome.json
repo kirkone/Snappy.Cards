@@ -7,7 +7,7 @@
         "root": "../.."
     },
     "files": {
-        "includes": ["**", "!**/*.svg", "!icon"]
+        "includes": ["**", "!**/*.svg", "!icon", "!src/vendor"]
     },
     "formatter": {
         "indentStyle": "space",
