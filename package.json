@@ -1,8 +1,8 @@
 {
-  "name": "about",
+  "name": "snappy-cards",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Digital business cards that live entirely in the URL",
   "scripts": {
     "start:cards": "npm start --workspace=src/Cards",
     "build:cards": "npm run build --workspace=src/Cards",
@@ -14,19 +14,18 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kirkone/about.git"
+    "url": "git+https://github.com/kirkone/Snappy.Cards.git"
   },
   "author": "Kirsten Kluge",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/kirkone/about/issues"
+    "url": "https://github.com/kirkone/Snappy.Cards/issues"
   },
-  "homepage": "https://github.com/kirkone/about#readme",
+  "homepage": "https://snappy.cards",
   "workspaces": [
     "src/Cards"
   ],
-  "devDependencies": {
-  },
+  "devDependencies": {},
   "overrides": {
     "vite": "6.2.5",
     "typescript": "5.8.3"
