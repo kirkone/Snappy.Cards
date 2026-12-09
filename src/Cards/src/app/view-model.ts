@@ -1,7 +1,9 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { Card, Entry, ImageRef } from "../model/card";
+import { freeIconId } from "../model/free-icons";
 import { platformHref, platforms } from "../model/platforms";
+import { isHttpUrl } from "../model/url-codec";
 import qrcodegen from "../vendor/qrcodegen/qrcodegen";
 
 // Pure functions behind the views. Everything here is tested without a browser.
@@ -91,20 +93,38 @@ export const visibleEntries = (
 };
 
 export type EntryLink = Readonly<{
-    href: string;
+    /** Free text has no link */
+    href: O.Option<string>;
+    /** The display text (#96), otherwise the value */
     caption: string;
     icon: string;
+    /** Name of the platform, for screen readers */
     label: string;
     /** Phone and mail open an app; everything else opens a new tab. */
     external: boolean;
 }>;
 
-export const entryLink = ({ platform, value }: Entry): EntryLink => {
-    const definition = platforms[platform];
+export const entryLink = ({ type, value, label }: Entry): EntryLink => {
+    const caption = pipe(
+        label,
+        O.getOrElse(() => value),
+    );
+
+    if (type.kind === "free") {
+        return {
+            href: isHttpUrl(value) ? O.some(value) : O.none,
+            caption,
+            icon: freeIconId(type.icon),
+            label: type.icon,
+            external: true,
+        };
+    }
+
+    const definition = platforms[type.platform];
 
     return {
-        href: platformHref(platform, value),
-        caption: value,
+        href: O.some(platformHref(type.platform, value)),
+        caption,
         icon: definition.icon,
         label: definition.label,
         external: definition.kind !== "phone" && definition.kind !== "mail",

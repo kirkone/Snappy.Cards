@@ -154,6 +154,24 @@ Your handle on Signal.
 
 Your handle on Telegram.
 
+### x-<icon> - free fields
+
+Any other line on the card, with an icon of your choice. The value can be text or a link.
+
+```
+x-cake=12 March&x-map-pin=Berlin&x-book=https://example.com/book|My book
+```
+
+Icons: `award`, `bike`, `bluesky`, `book`, `briefcase`, `building`, `cake`, `calendar`, `camera`, `car`, `chat`, `code`, `cup`, `discord`, `flag`, `gamepad`, `gift`, `graduation`, `heart`, `home`, `image`, `info`, `leaf`, `link`, `map-pin`, `mastodon`, `mic`, `music`, `paint`, `pen`, `phone`, `plane`, `reddit`, `restaurant`, `shopping`, `spotify`, `star`, `terminal`, `threads`, `tiktok`, `time`, `translate`, `video`, `whatsapp`. Other names show a neutral icon.
+
+### Display text
+
+Every contact line can show a text instead of its value. Put it after a `|`:
+
+```
+web=blog.example.com|My blog&gh=octocat|My code
+```
+
 ### cfgMaxDetails
 
 Configuration option to determine, how many detail lines are going te be shown.

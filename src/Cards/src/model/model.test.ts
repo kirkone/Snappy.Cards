@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import * as R from "../fp/result";
-import type { Card } from "./card";
+import { type Card, platformEntry } from "./card";
 import { compressParams, expandParams } from "./compression";
 import { platformHref, platformKeys, platforms } from "./platforms";
 import { decodeCard, encodeCard, parseImage } from "./url-codec";
@@ -63,9 +63,9 @@ describe("url codec", () => {
         background: O.some({ kind: "url", url: "https://example.com/a b.jpg" }),
         maxDetails: O.some(0),
         entries: [
-            { platform: "phone", value: "+49 123" },
-            { platform: "mail", value: "grace@example.com" },
-            { platform: "twitter", value: "raven" },
+            platformEntry("phone", "+49 123"),
+            platformEntry("mail", "grace@example.com"),
+            platformEntry("twitter", "raven"),
         ],
     };
 
@@ -105,10 +105,9 @@ describe("compression", () => {
         ...emptyCard,
         name: O.some("Zoë Ångström 🙂"),
         job: O.some("Engineer"),
-        entries: Array.from({ length: 10 }, (_, i) => ({
-            platform: "github" as const,
-            value: `account-number-${i}`,
-        })),
+        entries: Array.from({ length: 10 }, (_, i) =>
+            platformEntry("github", `account-number-${i}`),
+        ),
     });
 
     test("reads what it writes, including non-ASCII characters", async () => {
@@ -176,10 +175,7 @@ describe("vCard", () => {
     test("repeated entries become repeated properties", () => {
         const vCard = toVCard({
             ...emptyCard,
-            entries: [
-                { platform: "phone", value: "1" },
-                { platform: "phone", value: "2" },
-            ],
+            entries: [platformEntry("phone", "1"), platformEntry("phone", "2")],
         });
 
         expect(pipe(vCard.match(/^TEL/gm), (m) => m?.length)).toBe(2);

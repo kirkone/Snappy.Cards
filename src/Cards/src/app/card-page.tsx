@@ -70,16 +70,23 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
                                 class={`entry ${expanded ? "appear" : ""}`}
                                 style={{ "--index": index }}
                             >
-                                <a
-                                    href={link.href}
-                                    aria-label={`${link.label}: ${link.caption}`}
-                                    {...(link.external
-                                        ? { target: "_blank", rel: "noopener noreferrer" }
-                                        : {})}
-                                >
-                                    <Icon id={link.icon} />
-                                    <span class="ellipsis">{link.caption}</span>
-                                </a>
+                                {O.isSome(link.href) ? (
+                                    <a
+                                        href={link.href.value}
+                                        aria-label={`${link.label}: ${link.caption}`}
+                                        {...(link.external
+                                            ? { target: "_blank", rel: "noopener noreferrer" }
+                                            : {})}
+                                    >
+                                        <Icon id={link.icon} />
+                                        <span class="ellipsis">{link.caption}</span>
+                                    </a>
+                                ) : (
+                                    <span class="text">
+                                        <Icon id={link.icon} />
+                                        <span class="ellipsis">{link.caption}</span>
+                                    </span>
+                                )}
                             </li>
                         );
                     })}

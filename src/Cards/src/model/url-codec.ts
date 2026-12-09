@@ -7,7 +7,7 @@
 
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, Entry, ImageRef } from "./card";
+import type { Card, Entry, EntryType, ImageRef } from "./card";
 import {
     type PlatformKey,
     platformByDeprecatedParam,
@@ -19,6 +19,8 @@ type Pair = readonly [key: string, value: string];
 
 const MAX_DETAILS_LIMIT = 128;
 const SNAPPY_PREFIX = "snappy:";
+const LABEL_SEPARATOR = "|";
+const FREE_PREFIX = "x-";
 
 export const headerParams = {
     name: "name",
@@ -60,7 +62,7 @@ const lastValue =
             O.map(([, value]) => value),
         );
 
-const isHttpUrl = (value: string): boolean =>
+export const isHttpUrl = (value: string): boolean =>
     URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
 
 export const parseImage = (value: string): O.Option<ImageRef> =>
@@ -79,6 +81,24 @@ export const parseMaxDetails = (value: string): O.Option<number> =>
     );
 
 /**
+ * Splits `value|label` at the first pipe (#96). An empty label is ignored; an
+ * empty value drops the entry, because there is nothing to link or show.
+ */
+export const splitLabel = (
+    raw: string,
+): O.Option<Readonly<{ value: string; label: O.Option<string> }>> => {
+    const index = raw.indexOf(LABEL_SEPARATOR);
+    const value = index < 0 ? raw : raw.slice(0, index);
+    const label = index < 0 ? "" : raw.slice(index + 1);
+
+    return value === "" ? O.none : O.some({ value, label: label === "" ? O.none : O.some(label) });
+};
+
+/** `x-<icon>` names a free field (#52); icon names are lower case letters, digits and dashes. */
+const freeIconOf = (key: string): O.Option<string> =>
+    O.fromNullable(new RegExp(`^${FREE_PREFIX}([a-z0-9]+(?:-[a-z0-9]+)*)$`).exec(key)?.[1]);
+
+/**
  * Entries in URL order. A deprecated parameter (like `twt`) is only used when the
  * current parameter of the same platform (`x`) does not occur.
  */
@@ -87,14 +107,35 @@ const toEntries = (pairs: ReadonlyArray<Pair>): ReadonlyArray<Entry> => {
         O.compact(pairs.map(([key]) => O.fromNullable(platformByParam.get(key)))),
     );
 
-    return pairs.flatMap(([key, value]): ReadonlyArray<Entry> => {
+    const typeOf = (key: string): O.Option<EntryType> => {
         const platform = platformByParam.get(key) ?? platformByDeprecatedParam.get(key);
-        const isDeprecated = !platformByParam.has(key);
+        if (platform !== undefined) {
+            const isDeprecated = !platformByParam.has(key);
 
-        return platform === undefined || (isDeprecated && withCurrentParam.has(platform))
-            ? []
-            : [{ platform, value }];
-    });
+            return isDeprecated && withCurrentParam.has(platform)
+                ? O.none
+                : O.some({ kind: "platform", platform });
+        }
+
+        return pipe(
+            freeIconOf(key),
+            O.map((icon) => ({ kind: "free", icon }) as const),
+        );
+    };
+
+    return O.compact(
+        pairs.map(([key, raw]) =>
+            pipe(
+                typeOf(key),
+                O.flatMap((type) =>
+                    pipe(
+                        splitLabel(raw),
+                        O.map(({ value, label }) => ({ type, value, label })),
+                    ),
+                ),
+            ),
+        ),
+    );
 };
 
 export const decodeCard = (params: string): Card => {
@@ -123,6 +164,12 @@ const encodeValue = (value: string): string =>
 const imageToParam = (image: ImageRef): string =>
     image.kind === "snappy" ? `${SNAPPY_PREFIX}${image.id}` : image.url;
 
+export const entryParam = (type: EntryType): string =>
+    type.kind === "platform" ? platforms[type.platform].param : `${FREE_PREFIX}${type.icon}`;
+
+const withLabel = (value: string, label: O.Option<string>): string =>
+    pipe(label, O.match({ onNone: () => value, onSome: (l) => `${value}${LABEL_SEPARATOR}${l}` }));
+
 const optionalPair =
     (key: string) =>
     (value: O.Option<string>): ReadonlyArray<Pair> =>
@@ -136,7 +183,9 @@ export const encodeCard = (card: Card): string =>
         ...optionalPair(headerParams.avatar)(pipe(card.avatar, O.map(imageToParam))),
         ...optionalPair(headerParams.background)(pipe(card.background, O.map(imageToParam))),
         ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
-        ...card.entries.map(({ platform, value }) => [platforms[platform].param, value] as const),
+        ...card.entries.map(
+            ({ type, value, label }) => [entryParam(type), withLabel(value, label)] as const,
+        ),
     ]
         .map(([key, value]) => `${key}=${encodeValue(value)}`)
         .join("&");

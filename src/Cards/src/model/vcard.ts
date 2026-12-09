@@ -6,7 +6,8 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { Card, Entry } from "./card";
-import { platformHref, platforms } from "./platforms";
+import { type PlatformKey, platformHref, platforms } from "./platforms";
+import { isHttpUrl } from "./url-codec";
 
 export type VCardPhoto = Readonly<{
     /** Image type as in the MIME type, for example `JPEG` */
@@ -63,7 +64,28 @@ const structuredName = (name: string): string => {
     return `N:${escapeText(family)};${escapeText(given)};;;`;
 };
 
-const entryLine = ({ platform, value }: Entry): string => {
+/**
+ * One property per entry. Display texts (#96) have no place in vCard 3.0 and
+ * are left out. Free fields (#52) become a URL when they hold a link; free
+ * text is collected into the note instead.
+ */
+const entryLine = ({ type, value }: Entry): ReadonlyArray<string> => {
+    if (type.kind === "free") {
+        return isHttpUrl(value) ? [`URL:${escapeText(value)}`] : [];
+    }
+
+    return [platformLine(type.platform, value)];
+};
+
+const freeTextNote = (entries: ReadonlyArray<Entry>): ReadonlyArray<string> => {
+    const texts = entries
+        .filter(({ type, value }) => type.kind === "free" && !isHttpUrl(value))
+        .map(({ value }) => value);
+
+    return texts.length === 0 ? [] : [`NOTE:${escapeText(texts.join("\n"))}`];
+};
+
+const platformLine = (platform: PlatformKey, value: string): string => {
     const definition = platforms[platform];
 
     switch (definition.kind) {
@@ -95,7 +117,8 @@ export const toVCard = (card: Card, photo: O.Option<VCardPhoto> = O.none): strin
         structuredName(name),
         `FN:${escapeText(name)}`,
         ...optionalLine("TITLE")(card.job),
-        ...card.entries.map(entryLine),
+        ...card.entries.flatMap(entryLine),
+        ...freeTextNote(card.entries),
         ...pipe(
             photo,
             O.match({

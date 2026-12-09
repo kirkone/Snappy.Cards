@@ -1,7 +1,8 @@
 // cspell:ignore octocat QUJD
 import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
-import type { Card, Entry } from "../model/card";
+import { type Card, type Entry, freeEntry, platformEntry } from "../model/card";
+import { NEUTRAL_ICON } from "../model/free-icons";
 import {
     avatarUrl,
     backgroundSource,
@@ -28,9 +29,9 @@ const emptyCard: Card = {
 };
 
 const entries: ReadonlyArray<Entry> = [
-    { platform: "phone", value: "1" },
-    { platform: "mail", value: "a@example.com" },
-    { platform: "github", value: "octocat" },
+    platformEntry("phone", "1"),
+    platformEntry("mail", "a@example.com"),
+    platformEntry("github", "octocat"),
 ];
 
 describe("images", () => {
@@ -114,15 +115,45 @@ describe("visible entries", () => {
     });
 });
 
-test("entry links", () => {
-    expect(entryLink({ platform: "phone", value: "+49 1" })).toMatchObject({
-        href: "tel:+491",
-        caption: "+49 1",
-        external: false,
+describe("entry links", () => {
+    test("platforms link to their site; phone and mail stay in the same tab", () => {
+        expect(entryLink(platformEntry("phone", "+49 1"))).toMatchObject({
+            href: O.some("tel:+491"),
+            caption: "+49 1",
+            external: false,
+        });
+        expect(entryLink(platformEntry("github", "octocat"))).toMatchObject({
+            href: O.some("https://github.com/octocat"),
+            external: true,
+        });
     });
-    expect(entryLink({ platform: "github", value: "octocat" })).toMatchObject({
-        href: "https://github.com/octocat",
-        external: true,
+
+    test("a display text replaces the value, the link stays (#96)", () => {
+        expect(entryLink(platformEntry("web", "example.com", O.some("Blog")))).toMatchObject({
+            href: O.some("https://example.com"),
+            caption: "Blog",
+        });
+    });
+
+    test("free fields: links are clickable, text is not (#52)", () => {
+        expect(entryLink(freeEntry("book", "https://example.com/b", O.some("Book")))).toEqual({
+            href: O.some("https://example.com/b"),
+            caption: "Book",
+            icon: "book-open-line",
+            label: "book",
+            external: true,
+        });
+        expect(entryLink(freeEntry("cake", "12 March"))).toMatchObject({
+            href: O.none,
+            caption: "12 March",
+            icon: "cake-2-line",
+        });
+        expect(entryLink(freeEntry("javascript", "javascript:alert(1)")).href).toEqual(O.none);
+    });
+
+    test("unknown free icons get the neutral icon", () => {
+        expect(entryLink(freeEntry("unknown", "x")).icon).toBe(NEUTRAL_ICON);
+        expect(entryLink(freeEntry("constructor", "x")).icon).toBe(NEUTRAL_ICON);
     });
 });
 

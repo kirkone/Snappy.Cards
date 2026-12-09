@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, ImageRef as ModelImageRef } from "../model/card";
+import type { Card, Entry, ImageRef as ModelImageRef } from "../model/card";
 import { decodeCard, encodeCard, paramsFromLocation } from "../model/url-codec";
 import { toVCard } from "../model/vcard";
 import {
     type ExpectedCard,
+    type ExpectedEntry,
     type ImageRef,
     urlContractCases,
     vCardContractCases,
@@ -19,6 +20,18 @@ const toImageRef = (image: ModelImageRef): ImageRef =>
 const optional = <K extends string, A>(key: K, value: O.Option<A>): Partial<Record<K, A>> =>
     pipe(value, O.match({ onNone: () => ({}), onSome: (v) => ({ [key]: v }) as Record<K, A> }));
 
+const toExpectedEntry = ({ type, value, label }: Entry): ExpectedEntry => {
+    const key = type.kind === "platform" ? type.platform : (`x-${type.icon}` as const);
+
+    return pipe(
+        label,
+        O.match({
+            onNone: (): ExpectedEntry => [key, value],
+            onSome: (l): ExpectedEntry => [key, value, l],
+        }),
+    );
+};
+
 const toExpectedCard = (card: Card): ExpectedCard => ({
     ...optional("name", card.name),
     ...optional("job", card.job),
@@ -26,7 +39,7 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
     ...optional("avatar", pipe(card.avatar, O.map(toImageRef))),
     ...optional("background", pipe(card.background, O.map(toImageRef))),
     ...optional("maxDetails", card.maxDetails),
-    entries: card.entries.map(({ platform, value }) => [platform, value] as const),
+    entries: card.entries.map(toExpectedEntry),
 });
 
 describe("URL contract: URL to card", () => {
