@@ -99,7 +99,10 @@ button {
     --color-shadow: oklch(from var(--color-primary) calc(l * 0.5) calc(c * 0.2) h);
     --color-card: oklch(from var(--color-primary) l c h / calc(var(--a) / 100));
     --color-border: oklch(from var(--color-primary) l c h / calc(var(--a) / 133));
-    /* White on dark glass, black on light glass */
+    /*
+     * White on dark glass, black on light glass. Not contrast-color(): the glass is
+     * see-through, so it cannot judge better, and this works in older browsers too.
+     */
     --color-text: oklch(from var(--color-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0 / 0.8);
     --blur: calc(var(--b) * 1px);
     --shadow:
@@ -111,10 +114,6 @@ button {
     --shadow-inset:
         inset 0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.2),
         inset 5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.15);
-
-    @supports (color: contrast-color(red)) {
-        --color-text: oklch(from contrast-color(var(--color-primary)) l c h / 0.8);
-    }
 }
 
 /* ============================================================================
