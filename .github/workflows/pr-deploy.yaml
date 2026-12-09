@@ -3,6 +3,8 @@ on:
   pull_request:
     branches:
       - main
+      # Rewrite (#99) is collected here until it replaces main
+      - 99-rewrite
 
 jobs:
   build:
