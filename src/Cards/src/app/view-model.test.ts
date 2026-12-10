@@ -4,6 +4,7 @@ import * as O from "../fp/option";
 import { type Card, type Entry, freeEntry, platformEntry } from "../model/card";
 import { NEUTRAL_ICON } from "../model/free-icons";
 import { decodeCard } from "../model/url-codec";
+import { qrCode, qrPngSize, qrSvg, scannableLink } from "./qr";
 import {
     avatarUrl,
     backgroundSource,
@@ -15,10 +16,6 @@ import {
     isEmptyCard,
     pageForKey,
     photoFromDataUrl,
-    qrCode,
-    qrPngSize,
-    qrSvg,
-    scannableLink,
     shareMode,
     themeStyle,
     vCardFileName,

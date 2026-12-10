@@ -5,18 +5,16 @@
 // - Files with a hash in their name and the built-in images never change:
 //   from the cache first.
 // - Only files of this site are cached; images on other hosts are left alone.
+// - Nothing is fetched just for the cache: only what a page asks for anyway is
+//   kept. The first visit is not offline yet; every visit after it, and every
+//   start of the installed app, is.
 
 const CACHE = "snappy-cards-v1";
 /** Old hashed files go once the cache holds more than this */
 const MAX_ENTRIES = 120;
 
 self.addEventListener("install", (event) => {
-    event.waitUntil(
-        caches
-            .open(CACHE)
-            .then((cache) => cache.addAll(["./", "./editor/"]))
-            .then(() => self.skipWaiting()),
-    );
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
@@ -78,27 +76,4 @@ self.addEventListener("fetch", (event) => {
     }
     const immutable = url.pathname.includes("/assets/") || url.pathname.includes("/images/snappy/");
     event.respondWith(immutable ? cacheFirst(request) : networkFirst(request));
-});
-
-// The page lists what it loaded before this worker took over, so the first
-// visit is complete offline too.
-self.addEventListener("message", (event) => {
-    if (event.data?.type === "cache") {
-        const urls = event.data.urls.filter((u) => new URL(u).origin === self.location.origin);
-        event.waitUntil(
-            caches
-                .open(CACHE)
-                .then((cache) =>
-                    Promise.all(
-                        urls.map((u) =>
-                            cache
-                                .match(u)
-                                .then((hit) =>
-                                    hit ? undefined : cache.add(u).catch(() => undefined),
-                                ),
-                        ),
-                    ),
-                ),
-        );
-    }
 });

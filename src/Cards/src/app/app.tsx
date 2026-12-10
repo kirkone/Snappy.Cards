@@ -236,17 +236,18 @@ export const App = () => {
                 "info",
                 <InfoPage newLink={editorLink(base, "")} editLink={editorLink(base, params)} />,
             )}
-            {/* Only on the card: once someone scrolled on, they know */}
-            {active === "card" ? (
-                <button
-                    type="button"
-                    class="scroll-hint"
-                    aria-label={text.next(pageLabels.qr)}
-                    onClick={() => goTo("qr")}
-                >
-                    <Icon id="arrow-down-s-line" />
-                </button>
-            ) : null}
+            {/*
+             * Only on the card: once someone scrolled on, they know. Hidden, not removed,
+             * so its icon is not fetched from the sprite again on every return
+             */}
+            <button
+                type="button"
+                class={active === "card" ? "scroll-hint" : "scroll-hint away"}
+                aria-label={text.next(pageLabels.qr)}
+                onClick={() => goTo("qr")}
+            >
+                <Icon id="arrow-down-s-line" />
+            </button>
             <Menu active={active} onSelect={goTo} />
         </main>
     );

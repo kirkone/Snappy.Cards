@@ -132,25 +132,15 @@ export const share = (mode: ShareMode, url: string): Promise<ShareMode> =>
     shareWith(navigator)(mode, url);
 
 /**
- * Installs the service worker for offline use (#20), and hands it what the page
- * loaded before the worker took over, so the first visit works offline too.
+ * Installs the service worker for offline use (#20). It keeps what pages load
+ * from then on; nothing is downloaded twice for it.
  */
 export const registerServiceWorker = (base: string): void => {
     if (!("serviceWorker" in navigator)) {
         return;
     }
     window.addEventListener("load", () => {
-        navigator.serviceWorker
-            .register(`${base}sw.js`)
-            .then(() => navigator.serviceWorker.ready)
-            .then((registration) => {
-                const loaded = performance.getEntriesByType("resource").map((entry) => entry.name);
-                registration.active?.postMessage({
-                    type: "cache",
-                    urls: [...loaded, window.location.href.split("#")[0]],
-                });
-            })
-            .catch(() => undefined);
+        navigator.serviceWorker.register(`${base}sw.js`).catch(() => undefined);
     });
 };
 

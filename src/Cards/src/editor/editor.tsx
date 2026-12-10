@@ -3,7 +3,7 @@ import { CardPage } from "../app/card-page";
 import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
-import { cardFileName, platformName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
+import { cardFileName, platformName, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
@@ -316,6 +316,8 @@ type CopyState = "idle" | "copied" | "failed";
 const QR_PNG_MINIMUM = 1024;
 
 const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | "png") => {
+    // The generator loads only for a download
+    const { qrPngSize, qrSvg } = await import("../app/qr");
     const svg = qrSvg(link);
     const blob =
         format === "svg"
