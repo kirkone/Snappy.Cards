@@ -1,6 +1,6 @@
 # Snappy Cards
 
-[![Build and Deploy](https://github.com/kirkone/Snappy.Cards/actions/workflows/deploy-to-pages.yaml/badge.svg?branch=main)](https://github.com/kirkone/Snappy.Cards/actions/workflows/deploy-to-pages.yaml)
+[![Release](https://github.com/kirkone/Snappy.Cards/actions/workflows/release.yaml/badge.svg)](https://github.com/kirkone/Snappy.Cards/actions/workflows/release.yaml)
 [![GitHub issues open](https://img.shields.io/github/issues/kirkone/snappy.cards.svg)](https://github.com/kirkone/Snappy.Cards/issues)
 [![GitHub pull requests open](https://img.shields.io/github/issues-pr/kirkone/snappy.cards.svg)](https://github.com/kirkone/Snappy.Cards/pulls)
 [![GitHub last commit (branch)](https://img.shields.io/github/last-commit/kirkone/snappy.cards/main)](https://github.com/kirkone/Snappy.Cards/commits/main)
@@ -200,7 +200,11 @@ The code lives in `src/Cards`:
 - `src/editor`: the editor.
 - `src/contract`: what a link means, as examples the tests hold the code to.
 
-Adding a platform takes one entry in `src/model/platforms.ts`, its icon in `src/assets/icons.svg` and a line in this README.
+Adding a platform takes one entry in `src/model/platforms.ts`, its icon in `src/assets/icons.svg` and a line in this README. For the packed QR codes, append its parameter to `KEY_CODES` in `src/model/compression.ts`: at the end only, a code once given never changes.
+
+### Releases
+
+The live site at snappy.cards changes only with a release, so `main` can be ahead of it. Publishing a release on GitHub checks, tests and builds the site once, attaches it as `snappy-cards-<version>.zip` and deploys it. A pre-release gets the package but does not go live.
 
 ## Authors
 
