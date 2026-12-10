@@ -9,7 +9,7 @@ import { CardPage } from "./card-page";
 import { downloadVCard, loadCard, share } from "./effects";
 import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
-import { Menu, type PageId, pageIds } from "./menu";
+import { Menu, type PageId, pageIds, pageLabels } from "./menu";
 import { QrPage } from "./qr-page";
 import { editorLink, isApple, shareMode, themeStyle, windowTitle } from "./view-model";
 import { WelcomePage } from "./welcome-page";
@@ -87,7 +87,7 @@ export const App = () => {
     // A link without a card: say what this is and lead to the editor (#4)
     if (params === "") {
         return (
-            <div class="app">
+            <main class="app">
                 {O.isSome(welcomeBackground) ? (
                     <img
                         class="backdrop"
@@ -103,7 +103,7 @@ export const App = () => {
                         exampleLink={`${base}#${exampleParams}`}
                     />
                 </section>
-            </div>
+            </main>
         );
     }
 
@@ -120,6 +120,7 @@ export const App = () => {
         <section
             class="page"
             id={id}
+            aria-label={pageLabels[id]}
             ref={(element) => {
                 pages.current[id] = element;
             }}
@@ -129,7 +130,7 @@ export const App = () => {
     );
 
     return (
-        <div class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
+        <main class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
             {O.isSome(background) ? (
                 <img
                     class="backdrop"
@@ -188,6 +189,6 @@ export const App = () => {
                     pages.current[id]?.scrollIntoView({ block: "center", inline: "center" })
                 }
             />
-        </div>
+        </main>
     );
 };

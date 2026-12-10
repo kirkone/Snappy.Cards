@@ -140,8 +140,13 @@ type EntryRowProps = Readonly<{
 const typeIcon = (type: EntryType): string =>
     type.kind === "platform" ? platforms[type.platform].icon : freeIconId(type.icon);
 
+/** How an entry is called in the labels of its buttons */
+const typeLabel = (type: EntryType): string =>
+    type.kind === "platform" ? platforms[type.platform].label : type.icon;
+
 const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
     const input = valueInput(entry.type);
+    const name = typeLabel(entry.type);
     const update = (patch: Partial<Omit<DraftEntry, "id">>) =>
         change((d) => updateEntry(d, entry.id, patch));
 
@@ -166,7 +171,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
             <div class="row-actions">
                 <button
                     type="button"
-                    aria-label="Move up"
+                    aria-label={`Move ${name} up`}
                     disabled={index === 0}
                     onClick={() => change((d) => moveEntry(d, entry.id, -1))}
                 >
@@ -174,7 +179,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
                 <button
                     type="button"
-                    aria-label="Move down"
+                    aria-label={`Move ${name} down`}
                     disabled={index === count - 1}
                     onClick={() => change((d) => moveEntry(d, entry.id, 1))}
                 >
@@ -182,7 +187,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
                 <button
                     type="button"
-                    aria-label="Remove"
+                    aria-label={`Remove ${name}`}
                     onClick={() => change((d) => removeEntry(d, entry.id))}
                 >
                     <Icon id="close-line" />
@@ -270,7 +275,8 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
                         change((d) => ({ ...d, theme: { ...d.theme, [key]: Number(value) } })),
                     )}
                 />
-                <output>{draft.theme[key]}</output>
+                {/* The slider tells screen readers its value itself */}
+                <output aria-hidden="true">{draft.theme[key]}</output>
             </label>
         ))}
         <button

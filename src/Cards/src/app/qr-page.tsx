@@ -74,11 +74,9 @@ export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) =
                     <Icon id="download-2-line" />
                     vCard
                 </button>
-                {status === null ? null : (
-                    <p class="status" role="status">
-                        {status}
-                    </p>
-                )}
+                <p class="status" role="status">
+                    {status}
+                </p>
             </div>
         </div>
     );
