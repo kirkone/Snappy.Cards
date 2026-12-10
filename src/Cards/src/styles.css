@@ -255,8 +255,8 @@ button {
     translate: -50% 0;
     z-index: 1;
     display: flex;
-    gap: 2rem;
-    padding: 0.5rem 1.5rem;
+    gap: 0.5rem;
+    padding: 0.5rem;
     color: var(--color-text);
     background-color: var(--color-card);
     backdrop-filter: blur(var(--blur));
@@ -264,17 +264,53 @@ button {
     border-radius: 2rem;
     box-shadow: var(--shadow);
 
+    --highlight: oklch(from var(--color-text) l c h / 0.18);
+
     button {
+        position: relative;
         display: flex;
-        padding: 0.5rem;
+        padding: 0.8rem 1.4rem;
         font-size: 2rem;
+        border-radius: 1.5rem;
         /* Quiet, but still 3:1 against the glass */
         opacity: 0.75;
-        transition: opacity 0.25s;
+        transition:
+            opacity 0.25s,
+            background-color 0.25s;
 
-        &:hover,
+        &:hover {
+            opacity: 1;
+        }
+
+        /* The current page sits on a soft pill (#76) */
         &[aria-current="true"] {
             opacity: 1;
+            background-color: var(--highlight);
+            anchor-name: --current-page;
+        }
+    }
+}
+
+/* Where anchors work, one pill slides from page to page instead */
+@supports (top: anchor(top)) {
+    .menu {
+        &::before {
+            content: "";
+            position: absolute;
+            position-anchor: --current-page;
+            top: anchor(top);
+            left: anchor(left);
+            width: anchor-size(width);
+            height: anchor-size(height);
+            background-color: var(--highlight);
+            border-radius: 1.5rem;
+            transition:
+                left 0.3s ease-out,
+                top 0.3s ease-out;
+        }
+
+        button[aria-current="true"] {
+            background-color: transparent;
         }
     }
 }
@@ -558,7 +594,8 @@ button {
     }
 
     .glass,
-    .menu button {
+    .menu button,
+    .menu::before {
         transition: none;
     }
 }
