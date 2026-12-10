@@ -7,7 +7,7 @@ import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { EntryType, Theme } from "../model/card";
-import { freeIcons } from "../model/free-icons";
+import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard } from "../model/url-codec";
 import {
@@ -24,6 +24,7 @@ import {
     typeFromValue,
     typeValue,
     updateEntry,
+    visibleOptions,
 } from "./draft";
 import { ImagePicker } from "./image-picker";
 
@@ -76,11 +77,16 @@ const TextField = ({
     </label>
 );
 
+/**
+ * The kinds of entries. Each option carries its icon: browsers with a customizable
+ * select show it in the list, the others show the text only.
+ */
 const TypeOptions = ({ current }: { current?: EntryType }) => (
     <>
         <optgroup label="Contact and profiles">
             {platformKeys.map((key) => (
                 <option key={key} value={platforms[key].param}>
+                    <Icon id={platforms[key].icon} />
                     {platforms[key].label}
                 </option>
             ))}
@@ -88,12 +94,16 @@ const TypeOptions = ({ current }: { current?: EntryType }) => (
         <optgroup label="Free fields">
             {Object.keys(freeIcons).map((name) => (
                 <option key={name} value={`x-${name}`}>
+                    <Icon id={freeIconId(name)} />
                     {name}
                 </option>
             ))}
             {/* An icon the editor does not offer, from an older or hand-made link */}
             {current?.kind === "free" && !Object.hasOwn(freeIcons, current.icon) ? (
-                <option value={`x-${current.icon}`}>{current.icon}</option>
+                <option value={`x-${current.icon}`}>
+                    <Icon id={freeIconId(current.icon)} />
+                    {current.icon}
+                </option>
             ) : null}
         </optgroup>
     </>
@@ -126,14 +136,22 @@ type EntryRowProps = Readonly<{
     change: Change;
 }>;
 
+/** The icon an entry gets on the card */
+const typeIcon = (type: EntryType): string =>
+    type.kind === "platform" ? platforms[type.platform].icon : freeIconId(type.icon);
+
 const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
     const input = valueInput(entry.type);
     const update = (patch: Partial<Omit<DraftEntry, "id">>) =>
         change((d) => updateEntry(d, entry.id, patch));
 
     return (
-        <li class="entry-row">
+        <li class="entry-tile">
+            <span class="entry-icon">
+                <Icon id={typeIcon(entry.type)} />
+            </span>
             <select
+                class="entry-kind"
                 aria-label="Kind of entry"
                 value={typeValue(entry.type)}
                 onChange={onInput((value) =>
@@ -171,6 +189,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
             </div>
             <input
+                class="entry-value"
                 aria-label="Value"
                 inputMode={input.inputMode}
                 placeholder={input.placeholder}
@@ -178,8 +197,9 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 onInput={onInput((value) => update({ value }))}
             />
             <input
+                class="entry-label"
                 aria-label="Display text"
-                placeholder="Display text (optional)"
+                placeholder="Display text, optional"
                 value={entry.label}
                 onInput={onInput((label) => update({ label }))}
             />
@@ -188,9 +208,9 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
 };
 
 const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
-    <fieldset>
+    <fieldset class="panel">
         <legend>Entries</legend>
-        <ol class="entry-rows">
+        <ol class="entry-tiles">
             {entries.map((entry, index) => (
                 <EntryRow
                     key={entry.id}
@@ -202,6 +222,7 @@ const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Chang
             ))}
         </ol>
         <select
+            class="add-entry"
             aria-label="Add an entry"
             value=""
             onChange={(event) => {
@@ -233,12 +254,14 @@ const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
 ];
 
 const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
-    <fieldset>
+    // The tracks of the sliders show the current colors
+    <fieldset class="panel" style={themeStyle(O.some(draft.theme))}>
         <legend>Look</legend>
         {themeSliders.map(([key, label, max]) => (
             <label key={key} class="slider">
                 <span>{label}</span>
                 <input
+                    class={`range range-${key}`}
                     type="range"
                     min={0}
                     max={max}
@@ -257,14 +280,20 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
         >
             Reset to the default look
         </button>
-        <TextField
-            label="Visible entries"
-            inputMode="numeric"
-            value={draft.maxDetails}
-            placeholder="all"
-            hint="More entries are folded away behind a button."
-            onChange={(maxDetails) => change((d) => ({ ...d, maxDetails }))}
-        />
+        <label class="field">
+            <span>Visible entries</span>
+            <select
+                value={draft.maxDetails.trim()}
+                onChange={onInput((maxDetails) => change((d) => ({ ...d, maxDetails })))}
+            >
+                {visibleOptions(draft.entries.length, draft.maxDetails).map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            <small>The other entries are folded away behind a button on the card.</small>
+        </label>
     </fieldset>
 );
 
@@ -295,9 +324,14 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
     useEffect(() => setCopy("idle"), [link]);
 
     return (
-        <section class="link-box" aria-label="Your link">
+        <section class="panel link-box" aria-label="Your link">
+            <h2>Your link</h2>
             <output class="link">{link}</output>
-            <div class="link-actions">
+            <label class="toggle">
+                <input type="checkbox" checked={short} onChange={onShort} />
+                Short link, gives a smaller QR code
+            </label>
+            <div class="panel-footer">
                 <button
                     type="button"
                     onClick={() =>
@@ -308,25 +342,26 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                     }
                 >
                     <Icon id="file-copy-line" />
-                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy link"}
+                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
                 </button>
                 <a href={link} target="_blank" rel="noopener">
                     <Icon id="external-link-line" />
-                    Open card
+                    Open
                 </a>
-                <label class="toggle">
-                    <input type="checkbox" checked={short} onChange={onShort} />
-                    Short link
-                </label>
-            </div>
-            <div class="link-actions">
-                <span>QR code:</span>
-                <button type="button" onClick={() => void downloadQr(link, name, "svg")}>
-                    <Icon id="download-2-line" />
+                <button
+                    type="button"
+                    aria-label="Download the QR code as SVG"
+                    onClick={() => void downloadQr(link, name, "svg")}
+                >
+                    <Icon id="qr-code-line" />
                     SVG
                 </button>
-                <button type="button" onClick={() => void downloadQr(link, name, "png")}>
-                    <Icon id="download-2-line" />
+                <button
+                    type="button"
+                    aria-label="Download the QR code as PNG"
+                    onClick={() => void downloadQr(link, name, "png")}
+                >
+                    <Icon id="qr-code-line" />
                     PNG
                 </button>
             </div>
@@ -369,8 +404,20 @@ export const Editor = () => {
     const text = (key: "name" | "job" | "sub") => (value: string) =>
         setDraft((d) => ({ ...d, [key]: value }));
 
+    const backdrop = O.isSome(background) ? (
+        <img
+            class="backdrop"
+            src={background.value.src}
+            srcset={O.toUndefined(background.value.srcset)}
+            sizes="100vw"
+            alt=""
+        />
+    ) : null;
+
     return (
         <div class="editor">
+            {/* The card's background lies behind the whole editor */}
+            {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
                 <h1>Make your card</h1>
                 <LinkBox
@@ -379,7 +426,7 @@ export const Editor = () => {
                     short={short}
                     onShort={() => setShort((s) => !s)}
                 />
-                <fieldset>
+                <fieldset class="panel">
                     <legend>About you</legend>
                     <TextField label="Name" value={draft.name} onChange={text("name")} />
                     <TextField label="Job" value={draft.job} onChange={text("job")} />
@@ -390,7 +437,7 @@ export const Editor = () => {
                         onChange={text("sub")}
                     />
                 </fieldset>
-                <fieldset>
+                <fieldset class="panel">
                     <legend>Images</legend>
                     <ImagePicker
                         label="Avatar"
@@ -410,15 +457,8 @@ export const Editor = () => {
                 <Look draft={draft} change={setDraft} />
             </form>
             <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
-                {O.isSome(background) ? (
-                    <img
-                        class="backdrop"
-                        src={background.value.src}
-                        srcset={O.toUndefined(background.value.srcset)}
-                        sizes="100vw"
-                        alt=""
-                    />
-                ) : null}
+                {/* Its own copy for small screens, where the form scrolls below it */}
+                {backdrop}
                 <CardPage card={card} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />
             </section>
         </div>

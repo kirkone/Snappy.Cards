@@ -1,26 +1,171 @@
 /*
- * Editor: the form on the left, the card as it will look on the right.
- * On small screens the preview stays on top while the form scrolls below it.
+ * Editor: the form on the left, the card as it will look on the right, both as
+ * glass on the card's background.
+ *
+ * The form uses its own fixed glass and not the card's theme: a light theme with
+ * little opacity would make it unreadable, and it would flicker with every slider.
  */
 
 .editor {
-    --form-bg: oklch(0.2 0.01 265);
-    --form-field: oklch(0.27 0.012 265);
-    --form-line: oklch(0.4 0.015 265);
-    --form-text: oklch(0.95 0 0);
-    --form-muted: oklch(0.75 0.01 265);
-    --form-accent: oklch(0.75 0.12 265);
+    --panel-glass: oklch(0.2 0.01 265 / 0.72);
+    --panel-field: oklch(1 0 0 / 0.08);
+    --panel-field-hover: oklch(1 0 0 / 0.14);
+    --panel-line: oklch(1 0 0 / 0.16);
+    --panel-text: oklch(0.97 0 0);
+    --panel-muted: oklch(0.97 0 0 / 0.65);
+    --panel-accent: oklch(0.82 0.1 265);
+    --panel-blur: 24px;
+
+    /* Thin, quiet scrollbars everywhere in the editor; the color is inherited */
+    scrollbar-color: var(--panel-line) transparent;
 
     display: grid;
-    grid-template-columns: minmax(32rem, 46rem) 1fr;
+    grid-template-columns: minmax(32rem, 48rem) 1fr;
     height: 100dvh;
-    background: #000;
+    background: radial-gradient(
+        circle at top -30% left -10%,
+        oklch(from var(--color-primary) l c h / 35%),
+        #000
+    );
 
     @media (width < 800px) {
         grid-template-columns: 1fr;
         grid-template-rows: auto;
         overflow: auto;
+        /* Focused fields scroll into view below the preview, not under it */
+        scroll-padding-top: 50svh;
     }
+}
+
+.form {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2rem;
+    overflow: auto;
+    color: var(--panel-text);
+    accent-color: var(--panel-accent);
+
+    @media (width < 800px) {
+        order: 1;
+        overflow: visible;
+    }
+
+    > h1 {
+        font-size: 2.5rem;
+        font-weight: 600;
+        line-height: 1;
+        padding: 1rem 0.5rem 0;
+        text-shadow: 0 1px 8px oklch(0 0 0 / 0.5);
+    }
+}
+
+/*
+ * Generic form controls, without weight (`:where`), so the rules below can refine
+ * them. Fields are filled glass without a frame; focus shows the accent.
+ */
+.form {
+    :where(input:not([type="checkbox"], [type="range"]), select) {
+        width: 100%;
+        min-width: 0;
+        padding: 0.7rem 1.2rem;
+        font: inherit;
+        color: inherit;
+        background: var(--panel-field);
+        border: 1px solid transparent;
+        border-radius: 1rem;
+        transition:
+            background-color 0.2s,
+            border-color 0.2s;
+
+        &::placeholder {
+            color: var(--panel-muted);
+        }
+
+        &:hover {
+            background: var(--panel-field-hover);
+        }
+
+        &:focus-visible {
+            outline: none;
+            background: var(--panel-field-hover);
+            border-color: var(--panel-accent);
+        }
+    }
+
+    /* The open list of a select is drawn by the system: keep it readable */
+    :where(option, optgroup) {
+        color: #000;
+        background: #fff;
+    }
+
+    :where(small) {
+        color: var(--panel-muted);
+        font-size: 1.3rem;
+    }
+
+    :where(button, .panel-footer a) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+
+        &:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        &:hover:not(:disabled) {
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
+        }
+    }
+}
+
+/* The width is not inherited, so every scrolling area gets it */
+:where(.editor, .editor *) {
+    scrollbar-width: thin;
+}
+
+/* A section of the form, the same glass as the card */
+.panel {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1.2rem;
+    min-width: 0;
+    padding: 2rem;
+    overflow: hidden;
+    background-color: var(--panel-glass);
+    backdrop-filter: blur(var(--panel-blur));
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+
+    /* `float` puts the legend inside the panel instead of on its border */
+    > legend,
+    > h2 {
+        float: left;
+        width: 100%;
+        padding: 0 0 0.5rem;
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1;
+    }
+}
+
+/* A strip along the bottom of a panel, like the footers of the card and QR code */
+.panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2rem;
+    margin: 0.8rem -2rem -2rem;
+    padding: 0.8rem 2rem;
+    line-height: 2;
+    background-color: var(--panel-field);
+    border-top: 1px solid var(--panel-line);
 }
 
 .field {
@@ -29,67 +174,105 @@
     gap: 0.4rem;
 }
 
-.link-box {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-    background: var(--form-field);
-    border-radius: 1rem;
-}
-
 .link {
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
     font-size: 1.3rem;
     overflow-wrap: anywhere;
-    color: var(--form-muted);
-}
-
-.link-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 2rem;
-
-    button,
-    a {
-        color: var(--form-accent);
-    }
+    color: var(--panel-muted);
 }
 
 .toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
+    gap: 0.8rem;
 }
 
-.entry-rows {
+.entry-tiles {
     display: flex;
     flex-direction: column;
-    gap: 1.2rem;
+    gap: 1rem;
     list-style: none;
 }
 
-.entry-row {
+/* One entry: its icon, the kind, the value and the display text on light glass */
+.entry-tile {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.5rem;
-    padding-bottom: 1.2rem;
-    border-bottom: 1px solid var(--form-line);
+    grid-template:
+        "icon kind actions" auto
+        "icon value value" auto
+        "icon label label" auto / 3.6rem 1fr auto;
+    gap: 0.2rem 1rem;
+    padding: 1rem 1rem 1rem 1.2rem;
+    background: var(--panel-field);
+    border-radius: 1.4rem;
+}
 
-    input {
-        grid-column: 1 / -1;
+.entry-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    margin-top: 0.2rem;
+    font-size: 1.8rem;
+    background: var(--panel-field);
+    border-radius: 50%;
+}
+
+.entry-kind {
+    grid-area: kind;
+    justify-self: start;
+    width: auto;
+    /* As wide as the chosen kind, not the longest one; older browsers ignore it */
+    field-sizing: content;
+    padding: 0.2rem 0.6rem;
+    font-size: 1.3rem;
+    color: var(--panel-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.entry-value {
+    grid-area: value;
+    padding: 0.4rem 0.6rem;
+    background: transparent;
+}
+
+.entry-label {
+    grid-area: label;
+    padding: 0.2rem 0.6rem;
+    font-size: 1.3rem;
+    background: transparent;
+}
+
+/* Move and remove stay quiet until the entry is touched */
+.row-actions {
+    grid-area: actions;
+    display: flex;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+
+    .entry-tile:is(:hover, :focus-within) & {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+
+    button {
+        padding: 0.4rem;
+        font-size: 1.8rem;
     }
 }
 
-.row-actions {
-    display: flex;
-
-    button {
-        padding: 0.5rem;
-        font-size: 2rem;
-    }
+.add-entry {
+    appearance: none;
+    color: var(--panel-accent);
+    text-align: center;
+    text-align-last: center;
+    background: transparent;
+    cursor: pointer;
 }
 
 .slider {
@@ -104,12 +287,105 @@
     }
 }
 
-.link-button {
-    align-self: flex-start;
-    color: var(--form-accent);
+/*
+ * Sliders as glass: the track shows what the slider does, with the current values
+ * (set as --h, --c, --l and --a on the Look panel), the knob is the glass color.
+ */
+.range {
+    --track: var(--panel-field);
+    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+
+    appearance: none;
+    width: 100%;
+    height: 2.4rem;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-moz-range-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: 2rem;
+        height: 2rem;
+        /* Centers the knob on the track, which Chromium and Safari do not do */
+        margin-top: calc(-0.6rem - 1px);
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &::-moz-range-thumb {
+        width: 2rem;
+        height: 2rem;
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::-webkit-slider-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+
+        &::-moz-range-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+    }
 }
 
-/* The preview is a small copy of the card page, with its own theme */
+.range-hue {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0.7 0.15 0),
+        oklch(0.7 0.15 60),
+        oklch(0.7 0.15 120),
+        oklch(0.7 0.15 180),
+        oklch(0.7 0.15 240),
+        oklch(0.7 0.15 300),
+        oklch(0.7 0.15 360)
+    );
+}
+
+.range-chroma {
+    --track: linear-gradient(to right in oklch, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
+}
+
+.range-lightness {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0 calc(var(--c) / 250) var(--h)),
+        oklch(1 calc(var(--c) / 250) var(--h))
+    );
+}
+
+.range-alpha {
+    --track: linear-gradient(to right, transparent, var(--knob));
+}
+
+.link-button {
+    align-self: flex-start;
+    color: var(--panel-accent);
+}
+
+/* The preview shows the card with its own theme on the shared background */
 .preview {
     position: relative;
     display: grid;
@@ -117,14 +393,9 @@
     padding: 2rem;
     overflow: auto;
     color: var(--color-text);
-    background: radial-gradient(
-        circle at top -30% left -10%,
-        oklch(from var(--color-primary) l c h / 35%),
-        #000
-    );
 
-    .backdrop {
-        position: absolute;
+    > .backdrop {
+        display: none;
     }
 
     @media (width < 800px) {
@@ -132,6 +403,15 @@
         top: 0;
         z-index: 1;
         height: 50svh;
+        /* A tall card scrolls instead of losing its top */
+        align-items: safe center;
+        overflow: auto;
+        border-bottom: 1px solid var(--panel-line);
+
+        > .backdrop {
+            display: block;
+            position: absolute;
+        }
     }
 }
 
@@ -155,9 +435,9 @@
     height: 4.8rem;
     overflow: hidden;
     font-size: 2.4rem;
-    color: var(--form-muted);
-    background: var(--form-field);
-    border: 1px solid var(--form-line);
+    color: var(--panel-muted);
+    background: var(--panel-field);
+    border: 1px solid var(--panel-line);
     border-radius: 50%;
 
     img {
@@ -172,13 +452,15 @@
     max-height: 85dvh;
     margin: auto;
     padding: 0;
-    color: var(--form-text);
-    background: var(--form-bg);
-    border: 1px solid var(--form-line);
-    border-radius: 1rem;
+    color: var(--panel-text);
+    background-color: var(--panel-glass);
+    backdrop-filter: blur(var(--panel-blur));
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
 
     &::backdrop {
-        background: oklch(0 0 0 / 0.6);
+        background: oklch(0 0 0 / 0.5);
     }
 
     header {
@@ -189,16 +471,17 @@
         justify-content: space-between;
         align-items: center;
         padding: 1.5rem 2rem;
-        background: var(--form-bg);
+        background-color: var(--panel-glass);
+        backdrop-filter: blur(var(--panel-blur));
 
         h2 {
             font-size: 2rem;
             font-weight: 600;
         }
+    }
 
-        .image-close {
-            font-size: 2.4rem;
-        }
+    .image-close {
+        font-size: 2.4rem;
     }
 }
 
@@ -212,14 +495,14 @@
         aspect-ratio: 1;
         overflow: hidden;
         border: 2px solid transparent;
-        border-radius: 0.8rem;
+        border-radius: 1rem;
 
         &[aria-pressed="true"] {
-            border-color: var(--form-accent);
+            border-color: var(--panel-accent);
         }
 
         &:focus-visible {
-            outline: 2px solid var(--form-accent);
+            outline: 2px solid var(--panel-accent);
         }
     }
 
@@ -233,76 +516,123 @@
 
 .image-none {
     justify-content: center;
-    background: var(--form-field);
+    background: var(--panel-field);
 }
 
-/* Generic form controls last, so the more specific rules above do not depend on order */
-.form {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    padding: 2rem;
-    overflow: auto;
-    color: var(--form-text);
-    background: var(--form-bg);
-    accent-color: var(--form-accent);
-
-    @media (width < 800px) {
-        order: 1;
-        overflow: visible;
+/*
+ * Customizable select: the open list as glass, options with their icons. Browsers
+ * without it keep the system list.
+ */
+@supports (appearance: base-select) {
+    .form select,
+    .form ::picker(select) {
+        appearance: base-select;
     }
 
-    h1 {
-        font-size: 2.5rem;
-        font-weight: 600;
-    }
-
-    fieldset {
+    .form select {
         display: flex;
-        flex-direction: column;
-        gap: 1.2rem;
-        padding: 1.5rem;
-        border: 1px solid var(--form-line);
-        border-radius: 1rem;
-    }
+        align-items: center;
+        gap: 0.6rem;
 
-    legend {
-        padding: 0 0.5rem;
-        font-weight: 600;
-    }
+        &::picker-icon {
+            color: var(--panel-muted);
+            transition: rotate 0.2s;
+        }
 
-    input:not([type="checkbox"], [type="range"]),
-    select {
-        width: 100%;
-        min-width: 0;
-        padding: 0.6rem 0.8rem;
-        font: inherit;
-        color: inherit;
-        background: var(--form-field);
-        border: 1px solid var(--form-line);
-        border-radius: 0.6rem;
-
-        &:focus-visible {
-            outline: 2px solid var(--form-accent);
-            outline-offset: 1px;
+        &:open::picker-icon {
+            rotate: 180deg;
         }
     }
 
-    small {
-        color: var(--form-muted);
-        font-size: 1.3rem;
+    .form ::picker(select) {
+        min-width: max(anchor-size(width), 22rem);
+        max-height: min(40rem, 60dvh);
+        /* A pseudo-element, so the rule for the editor does not reach it */
+        scrollbar-width: thin;
+        margin-block: 0.4rem;
+        padding: 0.6rem;
+        color: var(--panel-text);
+        background-color: oklch(0.22 0.01 265 / 0.88);
+        backdrop-filter: blur(var(--panel-blur));
+        border: 1px solid var(--panel-line);
+        border-radius: 1.4rem;
+        box-shadow: var(--shadow);
+        transition:
+            opacity 0.15s,
+            translate 0.15s,
+            overlay 0.15s allow-discrete,
+            display 0.15s allow-discrete;
+        opacity: 0;
+        translate: 0 -0.4rem;
     }
 
-    button,
-    .link-actions a {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        text-decoration: none;
+    .form select:open::picker(select) {
+        opacity: 1;
+        translate: 0 0;
 
-        &:disabled {
-            opacity: 0.3;
-            cursor: default;
+        @starting-style {
+            opacity: 0;
+            translate: 0 -0.4rem;
+        }
+    }
+
+    /* "Add an entry" stays a centered text without an arrow */
+    .form .add-entry {
+        justify-content: center;
+
+        &::picker-icon {
+            display: none;
+        }
+
+        /* The placeholder is the button text, not a choice */
+        option[value=""] {
+            display: none;
+        }
+    }
+
+    .form optgroup {
+        padding-top: 0.4rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--panel-muted);
+        background: transparent;
+    }
+
+    .form option {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.6rem 1rem;
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--panel-text);
+        background: transparent;
+        border-radius: 0.8rem;
+
+        .icon {
+            font-size: 1.8rem;
+            opacity: 0.8;
+        }
+
+        &:hover,
+        &:focus-visible {
+            outline: none;
+            background: var(--panel-field-hover);
+        }
+
+        &:checked {
+            color: var(--panel-accent);
+            font-weight: 400;
+        }
+
+        &::checkmark {
+            order: 1;
+            margin-left: auto;
+            color: var(--panel-accent);
         }
     }
 }
