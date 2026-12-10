@@ -1,8 +1,9 @@
 /**
  * Icons for free fields (#52): `x-<name>=<text>` in the URL.
  *
- * A curated set keeps the icon sprite small. Names are short and stable; the
- * values are RemixIcon ids in `src/assets/remixicon.symbol.svg`.
+ * A curated set keeps the icon sprites small. Names are short and stable; the
+ * values are RemixIcon ids. Icons the rest of the app uses too live in
+ * `src/assets/icons.svg`, all others in `src/assets/icons-free.svg`.
  */
 export const freeIcons = {
     award: "award-line",
@@ -58,3 +59,20 @@ export const NEUTRAL_ICON = "checkbox-blank-circle-line";
 
 export const freeIconId = (name: string): string =>
     Object.hasOwn(freeIcons, name) ? freeIcons[name as FreeIconName] : NEUTRAL_ICON;
+
+/** Free icons the rest of the app uses too; they live in the main sprite */
+const sharedIcons: ReadonlySet<string> = new Set([
+    "chat-3-line",
+    "image-line",
+    "information-line",
+    "link",
+    "palette-line",
+    "quill-pen-line",
+]);
+
+const freeOnlyIcons: ReadonlySet<string> = new Set(
+    [...Object.values(freeIcons), NEUTRAL_ICON].filter((id) => !sharedIcons.has(id)),
+);
+
+/** Whether an icon sits in the sprite of the free fields */
+export const isFreeOnlyIcon = (id: string): boolean => freeOnlyIcons.has(id);
