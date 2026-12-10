@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
-import { downloadBlob, loadCard, svgToPng } from "../app/effects";
+import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
@@ -347,6 +347,11 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                 Short link, gives a smaller QR code
             </label>
             <div class="panel-footer">
+                {/* Leaves the editor for the finished card, in the same window */}
+                <a href={link} onClick={() => rememberInstalledCard(link)}>
+                    <Icon id="id-card-line" />
+                    Done
+                </a>
                 <button
                     type="button"
                     onClick={() =>
