@@ -12,6 +12,7 @@ import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds, pageLabels } from "./menu";
 import { QrPage } from "./qr-page";
+import { appRoot } from "./root";
 import { text } from "./text";
 import { editorLink, isApple, pageForKey, shareMode, themeStyle, windowTitle } from "./view-model";
 import { WelcomePage } from "./welcome-page";
@@ -126,7 +127,7 @@ export const App = () => {
         O.flatMap((result) => (result._tag === "Ok" ? O.some(result.value) : O.none)),
     );
 
-    const base = import.meta.env.BASE_URL;
+    const base = appRoot;
     const params = paramsFromLocation(window.location);
 
     useEffect(() => {

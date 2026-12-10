@@ -3,6 +3,8 @@ import { defineConfig } from "vite";
 
 // https://vite.dev/config/
 export default defineConfig({
+    // Relative paths: one build works at the root of a domain and in any folder
+    base: "./",
     oxc: {
         jsx: {
             runtime: "automatic",
