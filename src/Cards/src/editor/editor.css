@@ -249,7 +249,8 @@
 .row-actions {
     grid-area: actions;
     display: flex;
-    opacity: 0.45;
+    /* Quiet, but still 3:1 against the panel */
+    opacity: 0.7;
     transition: opacity 0.2s;
 
     .entry-tile:is(:hover, :focus-within) & {

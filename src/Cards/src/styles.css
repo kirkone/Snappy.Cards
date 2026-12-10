@@ -104,8 +104,10 @@ button {
     /*
      * White on dark glass, black on light glass. Not contrast-color(): the glass is
      * see-through, so it cannot judge better, and this works in older browsers too.
+     * Fully opaque: over a bright background the glass lets through, softer text
+     * falls below a contrast of 4.5:1.
      */
-    --color-text: oklch(from var(--color-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0 / 0.8);
+    --color-text: oklch(from var(--color-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0);
     --blur: calc(var(--b) * 1px);
     --shadow:
         0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.1),
@@ -121,6 +123,12 @@ button {
 /* ============================================================================
  * Layout: the pages side by side, each one snaps into view
  * ========================================================================= */
+
+/* A visible focus ring in the color of the text, for keyboard users */
+:where(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
 
 .app {
     height: 100dvh;
@@ -218,7 +226,8 @@ button {
         display: flex;
         padding: 0.5rem;
         font-size: 2rem;
-        opacity: 0.6;
+        /* Quiet, but still 3:1 against the glass */
+        opacity: 0.75;
         transition: opacity 0.25s;
 
         &:hover,
@@ -398,6 +407,11 @@ button {
 .status {
     flex-basis: 100%;
     font-size: 1.4rem;
+
+    /* Always there, so screen readers hear what appears in it; empty, it takes no space */
+    &:empty {
+        position: absolute;
+    }
 }
 
 /* ============================================================================
@@ -452,7 +466,7 @@ button {
     .note {
         margin-top: 2rem;
         font-size: 1.4rem;
-        opacity: 0.8;
+        font-weight: 300;
     }
 }
 
@@ -480,8 +494,8 @@ button {
     li > span:last-child {
         grid-column: 2;
         font-size: 1.4rem;
+        font-weight: 300;
         line-height: 1.45;
-        opacity: 0.85;
         text-wrap: pretty;
     }
 }

@@ -19,13 +19,7 @@ const Intro = () => (
         <h1 class="name">Snappy Cards</h1>
         <p>A business card that lives entirely in its link.</p>
         <p>
-            <a
-                href="https://github.com/kirkone/Snappy.Cards"
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                Learn how to make your own on GitHub
-            </a>
+            <a href={`${import.meta.env.BASE_URL}editor/`}>Make your own card</a>
         </p>
     </div>
 );
@@ -33,11 +27,6 @@ const Intro = () => (
 export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
     const { visible, hidden } = visibleEntries(card.entries, card.maxDetails, expanded);
     const collapsible = visibleEntries(card.entries, card.maxDetails, false).hidden > 0;
-    const name = pipe(
-        card.name,
-        O.getOrElse(() => ""),
-    );
-
     if (isEmptyCard(card)) {
         return (
             <div class="glass card">
@@ -51,7 +40,8 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
             <div class="card-body">
                 {optional(O.flatMap(avatarOf)(card.avatar), (src) => (
                     <div class="avatar" style={{ "--avatar": `url("${src}")` }}>
-                        <img src={src} alt={name} />
+                        {/* The name is right beside it, so the picture needs no text */}
+                        <img src={src} alt="" />
                     </div>
                 ))}
                 <address class="details">
@@ -61,7 +51,7 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
                     {optional(card.job, (j) => (
                         <p class="job ellipsis">{j}</p>
                     ))}
-                    <ul class="entries">
+                    <ul class="entries" id="entries">
                         {visible.map((entry, index) => {
                             const link = entryLink(entry);
 
@@ -97,6 +87,7 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
                             type="button"
                             class="expand"
                             aria-expanded={expanded}
+                            aria-controls="entries"
                             onClick={onToggle}
                         >
                             <Icon id={expanded ? "arrow-up-s-line" : "arrow-down-s-line"} />
