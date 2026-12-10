@@ -1,6 +1,7 @@
 // cspell:ignore octocat QUJD
 import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
+import * as R from "../fp/result";
 import { type Card, type Entry, freeEntry, platformEntry } from "../model/card";
 import { NEUTRAL_ICON } from "../model/free-icons";
 import { decodeCard } from "../model/url-codec";
@@ -19,6 +20,7 @@ import {
     shareMode,
     themeStyle,
     vCardFileName,
+    viewFor,
     visibleEntries,
     windowTitle,
 } from "./view-model";
@@ -170,6 +172,58 @@ test("empty card", () => {
         true,
     );
     expect(isEmptyCard({ ...emptyCard, entries })).toBe(false);
+});
+
+describe("viewFor", () => {
+    const card: Card = { ...emptyCard, name: O.some("Grace Hopper") };
+    const read = (params: string) => O.some(R.ok(decodeCard(params)));
+
+    test("a link without parameters shows the start page, without a notice", () => {
+        expect(viewFor("", O.none)).toEqual({ kind: "start", notice: O.none });
+    });
+
+    test("a card shows the card", () => {
+        expect(viewFor("name=Grace", O.some(R.ok(card)))).toEqual({
+            kind: "card",
+            card: O.some(card),
+        });
+    });
+
+    test("while a short link is read, the card page waits", () => {
+        expect(viewFor("c=1.abc", O.none)).toEqual({ kind: "card", card: O.none });
+    });
+
+    test.each([
+        ["an old compressed link", "data=N4IgdghgtgpiBcIDiBXAzgSwOYEIA0IA"],
+        ["unknown parameters only", "foo=bar&type=undefined"],
+        ["only how it looks", "background=snappy:1067&shape=square&theme=265.10.30.20.20"],
+        ["empty values", "name=&mail="],
+    ])("%s holds no card: start page with a notice", (_, params) => {
+        expect(viewFor(params, read(params))).toEqual({
+            kind: "start",
+            notice: O.some("unreadable"),
+        });
+    });
+
+    test("a damaged short link: start page with a notice", () => {
+        expect(viewFor("c=1.x", O.some(R.err({ type: "InvalidData" } as const)))).toEqual({
+            kind: "start",
+            notice: O.some("unreadable"),
+        });
+    });
+
+    test("a short link from a newer version: start page, asking to reload", () => {
+        expect(
+            viewFor("c=9.x", O.some(R.err({ type: "UnknownVersion", version: "9" } as const))),
+        ).toEqual({
+            kind: "start",
+            notice: O.some("newer"),
+        });
+    });
+
+    test("a single line is a card", () => {
+        expect(viewFor("mail=a@b.de", read("mail=a@b.de")).kind).toBe("card");
+    });
 });
 
 test.each([

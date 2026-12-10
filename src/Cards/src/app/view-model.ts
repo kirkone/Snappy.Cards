@@ -1,6 +1,8 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
+import type * as R from "../fp/result";
 import type { Card, Entry, ImageRef, Theme } from "../model/card";
+import type { ExpandError } from "../model/compression";
 import { freeIconId } from "../model/free-icons";
 import { type PlatformKey, platformHref, platforms } from "../model/platforms";
 import { isHttpUrl } from "../model/url-codec";
@@ -141,6 +143,41 @@ export const isEmptyCard = (card: Card): boolean =>
     O.isNone(card.sub) &&
     O.isNone(card.avatar) &&
     card.entries.length === 0;
+
+/** Why a link shows the start page instead of a card */
+export type Unreadable = "newer" | "unreadable";
+
+/** What a link shows: the start page, with a notice when the link holds no card that can be read, or its card */
+export type View =
+    | Readonly<{ kind: "start"; notice: O.Option<Unreadable> }>
+    | Readonly<{ kind: "card"; card: O.Option<Card> }>;
+
+/**
+ * Decides what a link shows. Without parameters it is the start page. A link
+ * that is damaged, comes from a newer version, or carries nothing of a card
+ * (an old `data=` link, unknown parameters only, only a background) shows the
+ * start page too, with a notice. While a short link is still being read, the
+ * card page waits.
+ */
+export const viewFor = (params: string, card: O.Option<R.Result<Card, ExpandError>>): View => {
+    if (params === "") {
+        return { kind: "start", notice: O.none };
+    }
+    if (O.isNone(card)) {
+        return { kind: "card", card: O.none };
+    }
+    const result = card.value;
+    if (result._tag === "Err") {
+        return {
+            kind: "start",
+            notice: O.some(result.error.type === "UnknownVersion" ? "newer" : "unreadable"),
+        };
+    }
+
+    return isEmptyCard(result.value)
+        ? { kind: "start", notice: O.some("unreadable") }
+        : { kind: "card", card: O.some(result.value) };
+};
 
 /** File name for a download about a card: letters, digits, spaces, dots and dashes only. */
 export const cardFileName = (name: O.Option<string>, extension: string): string =>

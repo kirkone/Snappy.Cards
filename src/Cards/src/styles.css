@@ -578,6 +578,26 @@ button {
         font-size: 1.4rem;
         font-weight: 300;
     }
+
+    /* Why a link shows the start page instead of a card */
+    .notice {
+        display: flex;
+        gap: 1rem;
+        align-items: start;
+        margin-bottom: 2.4rem;
+        padding: 1.2rem 1.6rem;
+        border-radius: 1.2rem;
+        background: color-mix(in oklab, currentColor 12%, transparent);
+        font-size: 1.6rem;
+        line-height: 1.4;
+        text-wrap: pretty;
+
+        svg {
+            flex: none;
+            width: 2.2rem;
+            height: 2.2rem;
+        }
+    }
 }
 
 .features {
