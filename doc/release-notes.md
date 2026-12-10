@@ -1,0 +1,42 @@
+# Release notes
+
+## Snappy Cards, rebuilt (December 2026)
+
+Snappy Cards was rebuilt from the ground up (#99). The card still lives entirely in its link, and plain links made before, with every QR code printed from them, keep working.
+
+### Breaking
+
+- **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. A card behind such a link has to be made again in the editor. The new short links (`c=1.…`) carry a version, so a later change of their format will not break them.
+- **Images from Unsplash** were already gone before the rebuild (#84) and stay gone.
+
+Nothing else breaks: every parameter keeps its name (`twt` still works next to `x`), older image ids like `snappy:1023.jpeg` or `snappy:023` still find their image, and unknown parameters are ignored as before.
+
+### New
+
+- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own, contact lines for every platform, free lines with icons, colors, glass and blur, a short link, and the QR code as SVG or PNG.
+- **Start page** for a link without a card: what Snappy Cards is, an example, and the way to the editor (#4, #80).
+- **Free lines** `x-<icon>=<text>` with a choice of icons, as text or link (#52).
+- **Display text** for every line: `web=blog.example.com|My blog` (#96).
+- **The same line more than once**, in the order of the link (#51, #81).
+- **Avatar shapes**: `shape=round|square|portrait|landscape|original` (#87).
+- **Theme**: hue, colorfulness, lightness, opacity and blur of the glass, `theme=265.10.30.20.20`; the text color follows the glass on its own.
+- **`cfgMaxDetails=0`** folds all lines away (#95).
+- **Install** a card on your home screen or desktop; it opens that card, and edits made in the installed app stay. **Offline** once a card has been opened (#20).
+- **English and German**, following the browser.
+- **Host it yourself**: every release comes with `snappy-cards-<version>.zip`, the finished site for any web space. A card made there only goes through your own server.
+- **vCard** with every profile (`X-SOCIALPROFILE`, #37), the avatar, free lines, and name fields iOS imports correctly (#36).
+
+### Changed
+
+- **Pages are stacked vertically** on every device, with a small menu at the bottom and a hint below the card. Sideways swiping, hard to discover, is gone.
+- **The QR code page** shares the link or copies it, and offers the vCard. Phone cameras now always open the QR code as a link (#117).
+- **Keyboard**: arrow keys, Page Up/Down, Home and End move between the pages (#75). The current page is marked in the menu (#76).
+- **Accessibility**: screen reader labels, focus, contrast of at least 4.5:1 on any glass.
+- **The generator script** (`script/generate_card.sh`) is gone; the editor replaces it.
+
+### Under the hood
+
+- Vite, Preact and TypeScript; Preact is the only runtime dependency, the QR code generator is included unchanged.
+- About 18 kB of JavaScript (gzip) to show a card, the QR code generator (4 kB) loads after it. Lighthouse: 97 to 100 in every category.
+- A small functional core with 244 tests, among them a contract of what each link means.
+- Adding a platform takes one entry in `src/model/platforms.ts`.

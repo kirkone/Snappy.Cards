@@ -51,8 +51,8 @@ const en = {
         lead: "Your contact card as a link. Share it as a QR code or a link, and anyone can open it in the browser.",
         features: [
             {
-                title: "Private by design",
-                text: "Everything on the card lives in its link. Nothing is sent to a server or stored there, so nobody can track it.",
+                title: "You keep control",
+                text: "Your data sits in no database of ours, so there is nothing of yours to leak. The card lives in its link, and you decide who gets it.",
             },
             {
                 title: "Shared in a snap",
