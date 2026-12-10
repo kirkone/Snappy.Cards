@@ -8,6 +8,7 @@ import { cardFileName, platformName, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
+import { packedLink } from "../model/compression";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard, parseShape } from "../model/url-codec";
@@ -317,13 +318,16 @@ type CopyState = "idle" | "copied" | "failed";
 const QR_PNG_MINIMUM = 1024;
 
 const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | "png") => {
-    // The generator loads only for a download
-    const { qrPngSize, qrSvg } = await import("../app/qr");
-    const svg = qrSvg(link);
+    // The generator loads only for a download; the code holds the card packed
+    const [{ qrPngSize, qrSvg }, packed] = await Promise.all([
+        import("../app/qr"),
+        packedLink(link),
+    ]);
+    const svg = qrSvg(packed);
     const blob =
         format === "svg"
             ? new Blob([svg], { type: "image/svg+xml" })
-            : await svgToPng(svg, qrPngSize(link, QR_PNG_MINIMUM));
+            : await svgToPng(svg, qrPngSize(packed, QR_PNG_MINIMUM));
 
     downloadBlob(blob, cardFileName(name, format));
 };
@@ -331,11 +335,9 @@ const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | 
 type LinkBoxProps = Readonly<{
     link: string;
     name: O.Option<string>;
-    short: boolean;
-    onShort: () => void;
 }>;
 
-const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
+const LinkBox = ({ link, name }: LinkBoxProps) => {
     const [copy, setCopy] = useState<CopyState>("idle");
     useEffect(() => setCopy("idle"), [link]);
 
@@ -343,10 +345,6 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
         <section class="panel link-box" aria-label={text.link.heading}>
             <h2>{text.link.heading}</h2>
             <output class="link">{link}</output>
-            <label class="toggle">
-                <input type="checkbox" checked={short} onChange={onShort} />
-                {text.link.short}
-            </label>
             <div class="panel-footer">
                 <button
                     type="button"
@@ -395,8 +393,6 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
 
 export const Editor = () => {
     const [draft, setDraft] = useState<Draft>(emptyDraft);
-    const [short, setShort] = useState(false);
-    const [link, setLink] = useState(CARD_BASE);
     const [expanded, setExpanded] = useState(false);
     const card = useMemo(() => toCard(draft), [draft]);
 
@@ -409,16 +405,12 @@ export const Editor = () => {
         });
     }, []);
 
-    useEffect(() => {
-        let current = true;
-        void cardLink(CARD_BASE, card, short).then((value) => current && setLink(value));
-        // Keep the editor's link up to date, so a reload or bookmark keeps the work
-        history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
+    const link = cardLink(CARD_BASE, card);
 
-        return () => {
-            current = false;
-        };
-    }, [card, short]);
+    // Keep the editor's link up to date, so a reload or bookmark keeps the work
+    useEffect(() => {
+        history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
+    }, [card]);
 
     const background = pipe(card.background, O.flatMap(backgroundOf));
     const setText = (key: "name" | "job" | "sub") => (value: string) =>
@@ -440,12 +432,7 @@ export const Editor = () => {
             {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
                 <h1>{text.heading}</h1>
-                <LinkBox
-                    link={link}
-                    name={card.name}
-                    short={short}
-                    onShort={() => setShort((s) => !s)}
-                />
+                <LinkBox link={link} name={card.name} />
                 <fieldset class="panel">
                     <legend>{text.about.heading}</legend>
                     <TextField

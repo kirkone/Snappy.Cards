@@ -213,12 +213,6 @@
     color: var(--panel-muted);
 }
 
-.toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.8rem;
-}
-
 .entry-tiles {
     display: flex;
     flex-direction: column;

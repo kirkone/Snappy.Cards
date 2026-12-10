@@ -9,7 +9,6 @@ const en = {
     preview: "Preview",
     link: {
         heading: "Your link",
-        short: "Short link, gives a smaller QR code",
         copy: "Copy",
         copied: "Copied",
         copyFailed: "Copy failed",

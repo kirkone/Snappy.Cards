@@ -161,9 +161,11 @@ The look of the card as five whole numbers separated by dots:
 Example: `theme=60.30.90.55.30` gives a light, warm glass.
 Default is `265.10.30.20.20`. A theme with a missing or out of range value is ignored.
 
-### Short links
+### QR codes
 
-The editor can make a shorter link, which gives a smaller QR code: `c=1.<data>` holds all the other parameters, compressed. Plain links stay the better choice for printed QR codes, since anyone can read them.
+A QR code holds the card packed, so it gets as small as it can: `https://snappy.cards/#1<digits>`. The parameters become a compact list of bytes (each parameter name one byte), deflated when that helps, written as one long number. A QR code stores digits far more densely than letters, so the code of a typical card shrinks by about a quarter, e.g. from 57 × 57 to 49 × 49 modules. The first digit is the version of the format.
+
+The link to copy and send stays readable. Both open the same card.
 
 The compressed links of the old Snappy Cards (`data=…`) do not open anymore; they show the start page, saying there is no card to read in the link. Plain links from back then, and every QR code printed with them, still work.
 

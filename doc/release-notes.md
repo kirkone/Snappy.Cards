@@ -6,14 +6,14 @@ Snappy Cards was rebuilt from the ground up (#99). The card still lives entirely
 
 ### Breaking
 
-- **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. Such a link now opens the start page, saying there is no card to read in it; the card has to be made again in the editor. The new short links (`c=1.…`) carry a version, so a later change of their format will not break them.
+- **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. Such a link now opens the start page, saying there is no card to read in it; the card has to be made again in the editor. The packed links in the new QR codes (`#1<digits>`) carry a version, so a later change of their format will not break them.
 - **Images from Unsplash** were already gone before the rebuild (#84) and stay gone.
 
 Nothing else breaks: every parameter keeps its name (`twt` still works next to `x`), older image ids like `snappy:1023.jpeg` or `snappy:023` still find their image, and unknown parameters are ignored as before.
 
 ### New
 
-- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own, contact lines for every platform, free lines with icons, colors, glass and blur, a short link, and the QR code as SVG or PNG.
+- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own, contact lines for every platform, free lines with icons, colors, glass and blur, the link to copy, and the QR code as SVG or PNG.
 - **Start page** for a link without a card: what Snappy Cards is, an example, and the way to the editor (#4, #80).
 - **Free lines** `x-<icon>=<text>` with a choice of icons, as text or link (#52).
 - **Display text** for every line: `web=blog.example.com|My blog` (#96).
@@ -29,6 +29,7 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 ### Changed
 
 - **Pages are stacked vertically** on every device, with a small menu at the bottom and a hint below the card. Sideways swiping, hard to discover, is gone.
+- **Smaller QR codes**: a QR code holds the card packed, as digits, which a QR code stores most densely. A typical card goes from 57 × 57 to 49 × 49 modules, a large one from 89 × 89 to 69 × 69; easier to scan from further away.
 - **A link without a card to read** (damaged, from the old share button, or with nothing of a card in it) opens the start page with a notice instead of an empty card.
 - **The QR code page** shares the link or copies it, and offers the vCard. Phone cameras now always open the QR code as a link (#117).
 - **Keyboard**: arrow keys, Page Up/Down, Home and End move between the pages (#75). The current page is marked in the menu (#76).
