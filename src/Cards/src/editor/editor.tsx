@@ -77,11 +77,16 @@ const TextField = ({
     </label>
 );
 
+/**
+ * The kinds of entries. Each option carries its icon: browsers with a customizable
+ * select show it in the list, the others show the text only.
+ */
 const TypeOptions = ({ current }: { current?: EntryType }) => (
     <>
         <optgroup label="Contact and profiles">
             {platformKeys.map((key) => (
                 <option key={key} value={platforms[key].param}>
+                    <Icon id={platforms[key].icon} />
                     {platforms[key].label}
                 </option>
             ))}
@@ -89,12 +94,16 @@ const TypeOptions = ({ current }: { current?: EntryType }) => (
         <optgroup label="Free fields">
             {Object.keys(freeIcons).map((name) => (
                 <option key={name} value={`x-${name}`}>
+                    <Icon id={freeIconId(name)} />
                     {name}
                 </option>
             ))}
             {/* An icon the editor does not offer, from an older or hand-made link */}
             {current?.kind === "free" && !Object.hasOwn(freeIcons, current.icon) ? (
-                <option value={`x-${current.icon}`}>{current.icon}</option>
+                <option value={`x-${current.icon}`}>
+                    <Icon id={freeIconId(current.icon)} />
+                    {current.icon}
+                </option>
             ) : null}
         </optgroup>
     </>

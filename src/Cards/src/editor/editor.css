@@ -510,3 +510,121 @@
     justify-content: center;
     background: var(--panel-field);
 }
+
+/*
+ * Customizable select: the open list as glass, options with their icons. Browsers
+ * without it keep the system list.
+ */
+@supports (appearance: base-select) {
+    .form select,
+    .form ::picker(select) {
+        appearance: base-select;
+    }
+
+    .form select {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+
+        &::picker-icon {
+            color: var(--panel-muted);
+            transition: rotate 0.2s;
+        }
+
+        &:open::picker-icon {
+            rotate: 180deg;
+        }
+    }
+
+    .form ::picker(select) {
+        min-width: max(anchor-size(width), 22rem);
+        max-height: min(40rem, 60dvh);
+        scrollbar-color: var(--panel-line) transparent;
+        scrollbar-width: thin;
+        margin-block: 0.4rem;
+        padding: 0.6rem;
+        color: var(--panel-text);
+        background-color: oklch(0.22 0.01 265 / 0.88);
+        backdrop-filter: blur(var(--panel-blur));
+        border: 1px solid var(--panel-line);
+        border-radius: 1.4rem;
+        box-shadow: var(--shadow);
+        transition:
+            opacity 0.15s,
+            translate 0.15s,
+            overlay 0.15s allow-discrete,
+            display 0.15s allow-discrete;
+        opacity: 0;
+        translate: 0 -0.4rem;
+    }
+
+    .form ::picker(select):popover-open {
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -0.4rem;
+        }
+    }
+
+    /* "Add an entry" stays a centered text without an arrow */
+    .form .add-entry {
+        justify-content: center;
+
+        &::picker-icon {
+            display: none;
+        }
+
+        /* The placeholder is the button text, not a choice */
+        option[value=""] {
+            display: none;
+        }
+    }
+
+    .form optgroup {
+        padding-top: 0.4rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--panel-muted);
+        background: transparent;
+    }
+
+    .form option {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.6rem 1rem;
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--panel-text);
+        background: transparent;
+        border-radius: 0.8rem;
+
+        .icon {
+            font-size: 1.8rem;
+            opacity: 0.8;
+        }
+
+        &:hover,
+        &:focus-visible {
+            outline: none;
+            background: var(--panel-field-hover);
+        }
+
+        &:checked {
+            color: var(--panel-accent);
+            font-weight: 400;
+        }
+
+        &::checkmark {
+            order: 1;
+            margin-left: auto;
+            color: var(--panel-accent);
+        }
+    }
+}
