@@ -5,36 +5,52 @@
 [![GitHub pull requests open](https://img.shields.io/github/issues-pr/kirkone/snappy.cards.svg)](https://github.com/kirkone/Snappy.Cards/pulls)
 [![GitHub last commit (branch)](https://img.shields.io/github/last-commit/kirkone/snappy.cards/main)](https://github.com/kirkone/Snappy.Cards/commits/main)
 
-Snappy Cards is for sharing your contact information with others.
-This card works with data **only** beeing stored in the URL.
-To make sharing easier a QR code is also generated.
+Snappy Cards is a digital business card that lives **entirely in its link**.
+Share it as a link or a QR code, and anyone can open it in the browser and save you as a contact with one tap.
+There is no server, no account and no app to install.
 
-This site is hosted on GitHub Pages under [snappy.cards/#...](https://snappy.cards/#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&sub=Mustermann&avatar=snappy:1023.jpeg&background=snappy:1067.jpeg) and can be modified by using several [parameters](#parameters).
+Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
 
-The easiest way to make a card is the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
+> **Private by design**:
+> Everything after the `#` in a link is never sent to a server.
+> So **everything** on the card stays on **your** device, and on the device of whoever opens it.
+> More about this on [Wikipedia](https://en.wikipedia.org/wiki/URI_fragment).
 
-> **Important**:
-> The parameters coming after the `#` will never be sent to the server.
-> So **everything** stays on **your** client!
-> More details about this can be found on [Wikipedia](https://en.wikipedia.org/wiki/URI_fragment).
+What changed with the rebuild in December 2026 is in the [release notes](/doc/release-notes.md).
 
-### Example
+## Example
 
-![Sample of a card](/doc/images/sample-card.png)
-![Sample of a code](/doc/images/sample-code.png)
+![A card](/doc/images/sample-card.webp)
+![The QR code of the card](/doc/images/sample-code.webp)
 
-Here is a live example: [snappy.cards/#...](https://snappy.cards/#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&sub=Mustermann&avatar=snappy:1023.jpeg&background=snappy:1067.jpeg)
+Open it live: [snappy.cards/#name=Max Mustermann&…](https://snappy.cards/#name=Max%20Mustermann&job=Developer&phone=%2B49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067)
+
 ```
-https://snappy.cards/#name=Max Mustermann&phone=+49 123 4567890&mail=no@mail.de&web=blog.undefined.de&sub=Mustermann&avatar=snappy:1023.jpeg&background=snappy:1067.jpeg
+https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067
 ```
+
+## Features
+
+- **Editor** with a live preview: built-in images or your own, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur.
+- **Three pages**: the card, its QR code with sharing and a vCard download, and a page about Snappy Cards. Scroll, swipe, use the menu at the bottom or the arrow keys.
+- **Into the address book**: the vCard holds name, job, phone, mail, web, every profile and the avatar.
+- **Install it**: add a card to your home screen or desktop. It opens that card, and edits made in the installed app stay.
+- **Works offline** once a card has been opened.
+- **English and German**, following the language of the browser. What the card says is never translated.
+- **Accessible**: keyboard, screen readers, and contrast that adapts to the color of the glass.
+- **Light**: about 18 kB of JavaScript (gzip) to show a card, the QR code generator loads after it.
+
+![The editor](/doc/images/sample-editor.webp)
 
 ## Parameters
 
-All parameters are optional if you do not want to use them. There is no specific order for them.
+All parameters are optional, in any order. They can follow `#` (recommended, never sent to a server) or `?`.
 
 ```
-https://snappy.cards/#name={name}&phone={phone}&mail={mail}&web={web}&sub={subtitle}&avatar={Snappy image id | URL to image}&background={Snappy image id | URL to image}
+https://snappy.cards/#name={name}&job={job}&phone={phone}&mail={mail}&web={web}&sub={footer}&avatar={image}&background={image}
 ```
+
+Unknown parameters and values that make no sense are ignored, so a link never breaks the card.
 
 ### name
 
@@ -42,121 +58,67 @@ Your name or headline.
 
 ### job
 
-Your position in your company or job title.
-
-### phone
-
-A phone number. This line is prefixed with a phone symbol.
-
-### mail
-
-A mail address. This line is prefixed with a mail symbol.
-
-### web
-
-A web address. This line is prefixed with a globe symbol.
+Your position or job title.
 
 ### sub
 
-A water mark showed on the bottom of the card. Can be any sort of text or blank to not have it.
+A short line at the bottom of the card. Leave it out to have none.
 
 ### avatar
 
-This is the avatar image on the card. There are the following options:
+The picture on the card:
 
-**snappy:<0000>.jpeg**: Images provided by snappy cards. *Example: snappy:0001.jpeg*  
-**Image URL**: You can provide an URL to your own image.  
-**empty**: Leave the parameter empty or omit it completely and no avatar will be shown.  
-~~random~~: Random image from unsplash. Unsplash is not supported anymore. See #84 for reasons  
-~~Unsplash Image~~: Unsplash is not supported anymore. See #84 for reasons  
+- **`snappy:0000`**: one of the images that come with Snappy Cards, *e.g. `snappy:1023`*. The editor shows them all. Older forms like `snappy:1023.jpeg` or `snappy:023` still work.
+- **An image URL**: your own picture. Mind that the website it comes from can see who looks at your card.
+- **Left out**: no avatar.
+
+Images from Unsplash are not supported anymore, see #84.
+
+### shape
+
+The form of the avatar: `shape=<form>`
+
+- **round**: cut to a circle (default)
+- **square**: cut to a square
+- **portrait**: cut to 3:4, higher than wide
+- **landscape**: cut to 4:3, wider than high
+- **original**: the image as it is, within a maximum size
+
+The cut keeps the middle of the image. An unknown form is ignored and the avatar stays round.
 
 ### background
 
-This is the background image of the card. There are the following options:
+The picture behind the card, with the same options as `avatar`. Left out, the background is a soft gradient in the color of the glass.
 
-**snappy:<0000>.jpeg**: Images provided by snappy cards. *Example: snappy:0001.jpeg*  
-**Image URL**: You can provide an URL to your own image.  
-**empty**: Leave the parameter empty or omit it completely and the background will be blank.  
-~~random~~: Random image from unsplash. Unsplash is not supported anymore. See #84 for reasons  
-~~Unsplash Image~~: Unsplash is not supported anymore. See #84 for reasons  
+### Contact and profiles
 
-### twt - *deprecated, use "x" instead*
+Every line can appear more than once and shows in the order of the link.
 
-Your handle on twitter.
+| Parameter | Line | Example |
+|---|---|---|
+| `phone` | Phone | `phone=+49 123 4567890` |
+| `mail` | Email | `mail=me@example.com` |
+| `web` | Website | `web=blog.example.com` |
+| `li` | LinkedIn | `li=max-mustermann` |
+| `xi` | Xing | `xi=Max_Mustermann` |
+| `x` | X, formerly Twitter (`twt` still works) | `x=maxmustermann` |
+| `fb` | Facebook | `fb=max.mustermann` |
+| `yt` | YouTube | `yt=maxmustermann` |
+| `in` | Instagram | `in=maxmustermann` |
+| `pi` | Pinterest | `pi=maxmustermann` |
+| `sn` | Snapchat | `sn=maxmustermann` |
+| `sgn` | Signal | `sgn=maxmustermann.01` |
+| `tel` | Telegram | `tel=maxmustermann` |
+| `gh` | GitHub | `gh=maxmustermann` |
+| `npm` | npm | `npm=maxmustermann` |
+| `mc` | MetaCPAN | `mc=MAXMUSTER` |
+| `pp` | PayPal.me | `pp=maxmustermann` |
+| `pa` | Patreon | `pa=maxmustermann` |
+| `twc` | Twitch | `twc=maxmustermann` |
+| `st` | Steam | `st=maxmustermann` |
+| `sc` | SoundCloud | `sc=maxmustermann` |
 
-### x
-
-Your handle on x, formerly known as twitter.
-
-### fb
-
-Your handle on Facebook.
-
-### yt
-
-Your handle on Youtube.
-
-### in
-
-Your handle on Instagram.
-
-### twc
-
-Your handle on Twitch.
-
-### gh
-
-Your handle on Github.
-
-### li
-
-Your handle on LinkedIn.
-
-### xi
-
-Your handle on Xing.
-
-### pp
-
-Your handle for Paypal.me
-
-### pa
-
-Your handle on Patreon.
-
-### pi
-
-Your handle on Pinterest.
-
-### npm
-
-Your handle on npmjs.com
-
-### sc
-
-Your handle on Soundcloud.
-
-### sn
-
-Your handle on Snapchat.
-
-### st
-
-Your handle on Steam.
-
-### mc
-
-Your handle on metacpan.
-
-### sgn
-
-Your handle on Signal.
-
-### tel
-
-Your handle on Telegram.
-
-### x-<icon> - free fields
+### x-&lt;icon&gt; - free lines
 
 Any other line on the card, with an icon of your choice. The value can be text or a link.
 
@@ -168,7 +130,7 @@ Icons: `award`, `bike`, `bluesky`, `book`, `briefcase`, `building`, `cake`, `cal
 
 ### Display text
 
-Every contact line can show a text instead of its value. Put it after a `|`:
+Every line can show a text instead of its value. Put it after a `|`:
 
 ```
 web=blog.example.com|My blog&gh=octocat|My code
@@ -176,11 +138,7 @@ web=blog.example.com|My blog&gh=octocat|My code
 
 ### cfgMaxDetails
 
-Configuration option to determine, how many detail lines are going te be shown.
-If the number of detail lines exceeds this configuration option, a button for
-toggling the visibility of the remaining detail lines will be shown.
-
-Default is to display all detail lines.
+How many lines the card shows at first: `cfgMaxDetails=3`. The others are folded away behind a button. `0` folds all of them away. Left out, all lines are shown.
 
 ### theme
 
@@ -196,22 +154,37 @@ The look of the card as five whole numbers separated by dots:
 Example: `theme=60.30.90.55.30` gives a light, warm glass.
 Default is `265.10.30.20.20`. A theme with a missing or out of range value is ignored.
 
-### shape
+### Short links
 
-The form of the avatar: `shape=<form>`
+The editor can make a shorter link, which gives a smaller QR code: `c=1.<data>` holds all the other parameters, compressed. Plain links stay the better choice for printed QR codes, since anyone can read them.
 
-- **round**: cut to a circle (default)
-- **square**: cut to a square
-- **portrait**: cut to 3:4, higher than wide
-- **landscape**: cut to 4:3, wider than high
-- **original**: the image as it is, within a maximum size
+The compressed links of the old Snappy Cards (`data=…`) do not open anymore. Plain links from back then, and every QR code printed with them, still work.
 
-The cut keeps the middle of the image. An unknown form is ignored and the avatar stays round.
+## Development
+
+Snappy Cards is built with [Vite](https://vite.dev), [Preact](https://preactjs.com) and TypeScript, with Preact as its only runtime dependency.
+
+```
+npm install
+npm run start:cards     # dev server on http://localhost:3000
+npm run test:cards      # tests
+npm run check:cards     # lint, spell check, types
+npm run build:cards     # build into ./build
+```
+
+The code lives in `src/Cards`:
+
+- `src/model`: the card, the link format, the vCard and the platforms. Plain functions without the browser, fully tested.
+- `src/app`: the card, its QR code and the start page.
+- `src/editor`: the editor.
+- `src/contract`: what a link means, as examples the tests hold the code to.
+
+Adding a platform takes one entry in `src/model/platforms.ts`, its icon in `src/assets/icons.svg` and a line in this README.
 
 ## Authors
 
 -   **Kirsten Kluge** - _Initial work_ - [kirkone](https://github.com/kirkone)
--   **Thomas Müller** - _fanzy functional programming, vcard download_ - [tmueller](https://github.com/tmueller)
+-   **Thomas Müller** - _fancy functional programming, vCard download_ - [tmueller](https://github.com/tmueller)
 
 See also the list of [contributors](https://github.com/kirkone/Snappy.Cards/graphs/contributors) who participated in this project.
 
