@@ -233,3 +233,28 @@ export const photoFromDataUrl = (dataUrl: string): O.Option<PhotoData> =>
         O.fromNullable(/^data:image\/([a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl)),
         O.flatMap(([, type, base64]) => (type && base64 ? O.some({ type, base64 }) : O.none)),
     );
+
+/** Keys that lead to the next page, whether the pages lie side by side or stacked (#75) */
+const nextKeys: ReadonlySet<string> = new Set(["ArrowRight", "ArrowDown", "PageDown"]);
+const previousKeys: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowUp", "PageUp"]);
+
+/**
+ * The page a key leads to from the current one; none for other keys and at the
+ * ends, so the key keeps its usual meaning there.
+ */
+export const pageForKey = <A>(key: string, current: A, pages: ReadonlyArray<A>): O.Option<A> => {
+    const index = pages.indexOf(current);
+    const target = nextKeys.has(key)
+        ? index + 1
+        : previousKeys.has(key)
+          ? index - 1
+          : key === "Home"
+            ? 0
+            : key === "End"
+              ? pages.length - 1
+              : -1;
+
+    return target >= 0 && target < pages.length && target !== index
+        ? O.some(pages[target] as A)
+        : O.none;
+};

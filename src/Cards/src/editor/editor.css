@@ -245,7 +245,7 @@
     background: transparent;
 }
 
-/* Move and remove stay quiet until the entry is touched */
+/* Move and remove stay quiet until the entry is touched, but always usable */
 .row-actions {
     grid-area: actions;
     display: flex;
@@ -254,10 +254,6 @@
     transition: opacity 0.2s;
 
     .entry-tile:is(:hover, :focus-within) & {
-        opacity: 1;
-    }
-
-    @media (hover: none) {
         opacity: 1;
     }
 
