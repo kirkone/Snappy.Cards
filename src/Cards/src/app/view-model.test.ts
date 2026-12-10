@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
 import { type Card, type Entry, freeEntry, platformEntry } from "../model/card";
 import { NEUTRAL_ICON } from "../model/free-icons";
+import { decodeCard } from "../model/url-codec";
 import {
     avatarUrl,
     backgroundSource,
@@ -17,6 +18,7 @@ import {
     qrCode,
     qrPngSize,
     qrSvg,
+    scannableLink,
     shareMode,
     themeStyle,
     vCardFileName,
@@ -292,5 +294,44 @@ describe("pageForKey", () => {
         ["a", "card"],
     ] as const)("%s on %s stays", (key, current) => {
         expect(pageForKey(key, current, pages)).toEqual(O.none);
+    });
+});
+
+describe("scannableLink", () => {
+    test("encodes @, : and / after the #", () => {
+        expect(
+            scannableLink(
+                "https://snappy.cards/#mail=alex@example.com&avatar=snappy:1027&web=a.b/c",
+            ),
+        ).toBe("https://snappy.cards/#mail=alex%40example.com&avatar=snappy%3A1027&web=a.b%2Fc");
+    });
+
+    test("keeps what is already encoded, and + which stands for a space", () => {
+        expect(scannableLink("https://snappy.cards/#name=Alex%20Example&phone=+49")).toBe(
+            "https://snappy.cards/#name=Alex%20Example&phone=+49",
+        );
+    });
+
+    test("leaves the address before the # alone", () => {
+        expect(scannableLink("https://a.b/pr-1/?x=1:2")).toBe("https://a.b/pr-1/?x=1:2");
+    });
+
+    test("a link a scanner sent to the search: ^ and @ get encoded", () => {
+        const link =
+            "https://snappycards.z1.web.core.windows.net/pr-116/#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=me@mail.com&web=awesomesite.com&sub==^..^=";
+        const scannable = scannableLink(link);
+
+        expect(scannable).toContain("mail=me%40mail.com");
+        expect(scannable).toContain("sub==%5E..%5E=");
+        expect(decodeCard(scannable.split("#")[1] ?? "")).toEqual(
+            decodeCard(link.split("#")[1] ?? ""),
+        );
+    });
+
+    test("the card reads the same", () => {
+        const link = "https://snappy.cards/#name=Ä Ö&mail=a@b.c&avatar=snappy:1027&x-heart=I|you";
+        const params = (l: string) => l.slice(l.indexOf("#") + 1);
+
+        expect(decodeCard(params(scannableLink(link)))).toEqual(decodeCard(params(link)));
     });
 });
