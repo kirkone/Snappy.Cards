@@ -16,6 +16,7 @@ import {
     typeFromValue,
     typeValue,
     updateEntry,
+    visibleOptions,
 } from "./draft";
 
 const phone = { kind: "platform", platform: "phone" } as const;
@@ -149,5 +150,26 @@ describe("cardLink", () => {
         const expanded = await expandParams(hash);
         expect(expanded._tag === "Ok" && decodeCard(expanded.value)).toEqual(card);
         expect(card.entries).toEqual([freeEntry("cake", "12 March")]);
+    });
+});
+
+describe("visibleOptions", () => {
+    const values = (count: number, current = "") =>
+        visibleOptions(count, current).map((o) => o.value);
+
+    test("offers all, the first few and none", () => {
+        expect(values(4)).toEqual(["", "1", "2", "3", "0"]);
+        expect(visibleOptions(2, "")[1]).toEqual({ value: "1", label: "The first 1" });
+    });
+
+    test("offers only all and none for one entry or none", () => {
+        expect(values(1)).toEqual(["", "0"]);
+        expect(values(0)).toEqual(["", "0"]);
+    });
+
+    test("keeps a value from the link that is larger than the entries", () => {
+        expect(values(2, "5")).toEqual(["", "1", "5", "0"]);
+        expect(values(2, "1")).toEqual(["", "1", "0"]);
+        expect(values(2, "nonsense")).toEqual(["", "1", "0"]);
     });
 });

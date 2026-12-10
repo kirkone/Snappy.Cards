@@ -175,6 +175,34 @@ export const typeFromValue = (value: string): O.Option<EntryType> => {
 };
 
 // ============================================================================
+// Visible entries
+// ============================================================================
+
+export type VisibleOption = Readonly<{ value: string; label: string }>;
+
+/**
+ * The choices for how many entries are visible before the rest is folded away:
+ * all, none, or the first few of the entries there are. A value from the link that
+ * does not fit the entries any more is kept as a choice, so nothing changes silently.
+ */
+export const visibleOptions = (count: number, current: string): ReadonlyArray<VisibleOption> => {
+    const first = (n: number): VisibleOption => ({ value: String(n), label: `The first ${n}` });
+    const few = Array.from({ length: Math.max(count - 1, 0) }, (_, i) => first(i + 1));
+    const kept = pipe(
+        parseMaxDetails(current),
+        O.filter((n) => n >= Math.max(count, 1)),
+        O.match({ onNone: () => [], onSome: (n) => [first(n)] }),
+    );
+
+    return [
+        { value: "", label: "All entries" },
+        ...few,
+        ...kept,
+        { value: "0", label: "None, all folded away" },
+    ];
+};
+
+// ============================================================================
 // Link
 // ============================================================================
 

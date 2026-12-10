@@ -154,6 +154,99 @@
     }
 }
 
+/*
+ * Sliders as glass: the track shows what the slider does, with the current values
+ * (set as --h, --c, --l and --a on the Look panel), the knob is the glass color.
+ */
+.range {
+    --track: var(--panel-field);
+    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+
+    appearance: none;
+    width: 100%;
+    height: 2.4rem;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-moz-range-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: 2rem;
+        height: 2rem;
+        /* Centers the knob on the track, which Chromium and Safari do not do */
+        margin-top: calc(-0.6rem - 1px);
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &::-moz-range-thumb {
+        width: 2rem;
+        height: 2rem;
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::-webkit-slider-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+
+        &::-moz-range-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.range-hue {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0.7 0.15 0),
+        oklch(0.7 0.15 60),
+        oklch(0.7 0.15 120),
+        oklch(0.7 0.15 180),
+        oklch(0.7 0.15 240),
+        oklch(0.7 0.15 300),
+        oklch(0.7 0.15 360)
+    );
+}
+
+.range-chroma {
+    --track: linear-gradient(to right in oklch, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
+}
+
+.range-lightness {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0 calc(var(--c) / 250) var(--h)),
+        oklch(1 calc(var(--c) / 250) var(--h))
+    );
+}
+
+.range-alpha {
+    --track: linear-gradient(to right, transparent, var(--knob));
+}
+
 .link-button {
     align-self: flex-start;
     color: var(--panel-accent);

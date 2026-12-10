@@ -24,6 +24,7 @@ import {
     typeFromValue,
     typeValue,
     updateEntry,
+    visibleOptions,
 } from "./draft";
 import { ImagePicker } from "./image-picker";
 
@@ -233,12 +234,14 @@ const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
 ];
 
 const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
-    <fieldset class="panel">
+    // The tracks of the sliders show the current colors
+    <fieldset class="panel" style={themeStyle(O.some(draft.theme))}>
         <legend>Look</legend>
         {themeSliders.map(([key, label, max]) => (
             <label key={key} class="slider">
                 <span>{label}</span>
                 <input
+                    class={`range range-${key}`}
                     type="range"
                     min={0}
                     max={max}
@@ -257,14 +260,20 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
         >
             Reset to the default look
         </button>
-        <TextField
-            label="Visible entries"
-            inputMode="numeric"
-            value={draft.maxDetails}
-            placeholder="all"
-            hint="More entries are folded away behind a button."
-            onChange={(maxDetails) => change((d) => ({ ...d, maxDetails }))}
-        />
+        <label class="field">
+            <span>Visible entries</span>
+            <select
+                value={draft.maxDetails.trim()}
+                onChange={onInput((maxDetails) => change((d) => ({ ...d, maxDetails })))}
+            >
+                {visibleOptions(draft.entries.length, draft.maxDetails).map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            <small>The other entries are folded away behind a button on the card.</small>
+        </label>
     </fieldset>
 );
 
