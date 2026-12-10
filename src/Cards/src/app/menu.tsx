@@ -1,15 +1,12 @@
 import { Icon } from "./icon";
+import { text } from "./text";
 
 export type PageId = "card" | "qr" | "info";
 
 export const pageIds: ReadonlyArray<PageId> = ["card", "qr", "info"];
 
 /** The name of each page, for the menu and for screen readers */
-export const pageLabels: Readonly<Record<PageId, string>> = {
-    card: "Card",
-    qr: "QR code and sharing",
-    info: "About Snappy Cards",
-};
+export const pageLabels: Readonly<Record<PageId, string>> = text.pages;
 
 const items: ReadonlyArray<readonly [PageId, string]> = [
     ["card", "id-card-line"],
@@ -23,7 +20,7 @@ type MenuProps = Readonly<{
 }>;
 
 export const Menu = ({ active, onSelect }: MenuProps) => (
-    <nav class="menu" aria-label="Pages">
+    <nav class="menu" aria-label={text.pagesLabel}>
         {items.map(([page, icon]) => (
             <button
                 key={page}

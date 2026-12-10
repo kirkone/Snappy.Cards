@@ -1,10 +1,14 @@
 import { render } from "preact";
 import { App } from "./app/app";
 import { openRememberedCard, registerServiceWorker } from "./app/effects";
+import { lang } from "./i18n/lang";
 import "./styles.css";
 
 // Before the first render, so the installed app shows the card edited last
 openRememberedCard();
+
+// Screen readers and hyphenation follow the language of the interface
+document.documentElement.lang = lang;
 
 const root = document.getElementById("app");
 

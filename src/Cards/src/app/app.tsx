@@ -12,6 +12,7 @@ import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds, pageLabels } from "./menu";
 import { QrPage } from "./qr-page";
+import { text } from "./text";
 import { editorLink, isApple, pageForKey, shareMode, themeStyle, windowTitle } from "./view-model";
 import { WelcomePage } from "./welcome-page";
 
@@ -23,9 +24,7 @@ const exampleParams =
 const welcomeBackground = backgroundOf({ kind: "snappy", id: "1056" });
 
 const errorMessage = (error: ExpandError): string =>
-    error.type === "UnknownVersion"
-        ? "This link was made by a newer version of Snappy Cards. Try reloading the page."
-        : "This link is damaged. Ask for a new one.";
+    error.type === "UnknownVersion" ? text.errors.unknownVersion : text.errors.damaged;
 
 /** Tracks which page is in view while the user scrolls or swipes. */
 const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null>>>) => {
@@ -133,7 +132,7 @@ export const App = () => {
     useEffect(() => {
         document.title = pipe(
             params === "" ? O.none : loaded,
-            O.match({ onNone: () => "Snappy Cards", onSome: windowTitle }),
+            O.match({ onNone: () => text.defaultTitle, onSome: windowTitle }),
         );
     });
 
@@ -242,7 +241,7 @@ export const App = () => {
                 <button
                     type="button"
                     class="scroll-hint"
-                    aria-label={`Next: ${pageLabels.qr}`}
+                    aria-label={text.next(pageLabels.qr)}
                     onClick={() => goTo("qr")}
                 >
                     <Icon id="arrow-down-s-line" />

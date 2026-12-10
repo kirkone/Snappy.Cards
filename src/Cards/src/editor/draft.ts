@@ -12,6 +12,7 @@ import { compressParams } from "../model/compression";
 import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
 import { encodeCard, entryParam, parseImage, parseMaxDetails } from "../model/url-codec";
+import { text as ui } from "./text";
 
 export type DraftEntry = Readonly<{
     /** Stable key for the list, never part of the link */
@@ -194,7 +195,7 @@ export type VisibleOption = Readonly<{ value: string; label: string }>;
  * does not fit the entries any more is kept as a choice, so nothing changes silently.
  */
 export const visibleOptions = (count: number, current: string): ReadonlyArray<VisibleOption> => {
-    const first = (n: number): VisibleOption => ({ value: String(n), label: `The first ${n}` });
+    const first = (n: number): VisibleOption => ({ value: String(n), label: ui.look.first(n) });
     const few = Array.from({ length: Math.max(count - 1, 0) }, (_, i) => first(i + 1));
     const kept = pipe(
         parseMaxDetails(current),
@@ -203,10 +204,10 @@ export const visibleOptions = (count: number, current: string): ReadonlyArray<Vi
     );
 
     return [
-        { value: "", label: "All entries" },
+        { value: "", label: ui.look.all },
         ...few,
         ...kept,
-        { value: "0", label: "None, all folded away" },
+        { value: "0", label: ui.look.folded },
     ];
 };
 

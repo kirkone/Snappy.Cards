@@ -3,10 +3,10 @@ import { CardPage } from "../app/card-page";
 import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
-import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
+import { cardFileName, platformName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { AvatarShape, EntryType, Theme } from "../model/card";
+import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard, parseShape } from "../model/url-codec";
@@ -27,6 +27,7 @@ import {
     visibleOptions,
 } from "./draft";
 import { ImagePicker } from "./image-picker";
+import { text } from "./text";
 
 /** Where the cards live: the folder above the editor */
 const CARD_BASE = new URL(import.meta.env.BASE_URL, window.location.origin).href;
@@ -83,15 +84,15 @@ const TextField = ({
  */
 const TypeOptions = ({ current }: { current?: EntryType }) => (
     <>
-        <optgroup label="Contact and profiles">
+        <optgroup label={text.entries.contact}>
             {platformKeys.map((key) => (
                 <option key={key} value={platforms[key].param}>
                     <Icon id={platforms[key].icon} />
-                    {platforms[key].label}
+                    {platformName(key)}
                 </option>
             ))}
         </optgroup>
-        <optgroup label="Free fields">
+        <optgroup label={text.entries.free}>
             {Object.keys(freeIcons).map((name) => (
                 <option key={name} value={`x-${name}`}>
                     <Icon id={freeIconId(name)} />
@@ -111,7 +112,7 @@ const TypeOptions = ({ current }: { current?: EntryType }) => (
 
 const valueInput = (type: EntryType): Readonly<{ inputMode: InputMode; placeholder: string }> => {
     if (type.kind === "free") {
-        return { inputMode: "text", placeholder: "Text or link" };
+        return { inputMode: "text", placeholder: text.entries.textOrLink };
     }
     switch (platforms[type.platform].kind) {
         case "phone":
@@ -121,7 +122,7 @@ const valueInput = (type: EntryType): Readonly<{ inputMode: InputMode; placehold
         case "web":
             return { inputMode: "url", placeholder: "example.com" };
         case "profile":
-            return { inputMode: "text", placeholder: "Username" };
+            return { inputMode: "text", placeholder: text.entries.username };
     }
 };
 
@@ -136,22 +137,19 @@ type EntryRowProps = Readonly<{
     change: Change;
 }>;
 
-/** The icon an entry gets on the card */
 /** The forms of the avatar, as the editor names them (#87) */
-const shapeOptions: ReadonlyArray<readonly [AvatarShape, string]> = [
-    ["round", "Round"],
-    ["square", "Square"],
-    ["portrait", "Portrait, 3:4"],
-    ["landscape", "Landscape, 4:3"],
-    ["original", "As the image is"],
-];
+const shapeOptions: ReadonlyArray<readonly [AvatarShape, string]> = avatarShapes.map(
+    (shape) => [shape, text.images.shapes[shape]] as const,
+);
+
+/** The icon an entry gets on the card */
 
 const typeIcon = (type: EntryType): string =>
     type.kind === "platform" ? platforms[type.platform].icon : freeIconId(type.icon);
 
 /** How an entry is called in the labels of its buttons */
 const typeLabel = (type: EntryType): string =>
-    type.kind === "platform" ? platforms[type.platform].label : type.icon;
+    type.kind === "platform" ? platformName(type.platform) : type.icon;
 
 const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
     const input = valueInput(entry.type);
@@ -166,7 +164,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
             </span>
             <select
                 class="entry-kind"
-                aria-label="Kind of entry"
+                aria-label={text.entries.kind}
                 value={typeValue(entry.type)}
                 onChange={onInput((value) =>
                     pipe(
@@ -180,7 +178,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
             <div class="row-actions">
                 <button
                     type="button"
-                    aria-label={`Move ${name} up`}
+                    aria-label={text.entries.up(name)}
                     disabled={index === 0}
                     onClick={() => change((d) => moveEntry(d, entry.id, -1))}
                 >
@@ -188,7 +186,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
                 <button
                     type="button"
-                    aria-label={`Move ${name} down`}
+                    aria-label={text.entries.down(name)}
                     disabled={index === count - 1}
                     onClick={() => change((d) => moveEntry(d, entry.id, 1))}
                 >
@@ -196,7 +194,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
                 <button
                     type="button"
-                    aria-label={`Remove ${name}`}
+                    aria-label={text.entries.remove(name)}
                     onClick={() => change((d) => removeEntry(d, entry.id))}
                 >
                     <Icon id="close-line" />
@@ -204,7 +202,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
             </div>
             <input
                 class="entry-value"
-                aria-label="Value"
+                aria-label={text.entries.value}
                 inputMode={input.inputMode}
                 placeholder={input.placeholder}
                 value={entry.value}
@@ -212,8 +210,8 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
             />
             <input
                 class="entry-label"
-                aria-label="Display text"
-                placeholder="Display text, optional"
+                aria-label={text.entries.display}
+                placeholder={text.entries.displayOptional}
                 value={entry.label}
                 onInput={onInput((label) => update({ label }))}
             />
@@ -223,7 +221,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
 
 const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
     <fieldset class="panel">
-        <legend>Entries</legend>
+        <legend>{text.entries.heading}</legend>
         <ol class="entry-tiles">
             {entries.map((entry, index) => (
                 <EntryRow
@@ -237,7 +235,7 @@ const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Chang
         </ol>
         <select
             class="add-entry"
-            aria-label="Add an entry"
+            aria-label={text.entries.add}
             value=""
             onChange={(event) => {
                 const select = event.currentTarget;
@@ -252,7 +250,7 @@ const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Chang
             }}
         >
             <option value="" disabled>
-                + Add an entry
+                + {text.entries.add}
             </option>
             <TypeOptions />
         </select>
@@ -260,17 +258,17 @@ const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Chang
 );
 
 const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
-    ["hue", "Hue", 360],
-    ["chroma", "Colorfulness", 100],
-    ["lightness", "Lightness", 100],
-    ["alpha", "Opacity", 100],
-    ["blur", "Blur", 100],
+    ["hue", text.look.sliders.hue, 360],
+    ["chroma", text.look.sliders.chroma, 100],
+    ["lightness", text.look.sliders.lightness, 100],
+    ["alpha", text.look.sliders.alpha, 100],
+    ["blur", text.look.sliders.blur, 100],
 ];
 
 const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
     // The tracks of the sliders show the current colors
     <fieldset class="panel" style={themeStyle(O.some(draft.theme))}>
-        <legend>Look</legend>
+        <legend>{text.look.heading}</legend>
         {themeSliders.map(([key, label, max]) => (
             <label key={key} class="slider">
                 <span>{label}</span>
@@ -293,10 +291,10 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
             class="link-button"
             onClick={() => change((d) => ({ ...d, theme: DEFAULT_THEME }))}
         >
-            Reset to the default look
+            {text.look.reset}
         </button>
         <label class="field">
-            <span>Visible entries</span>
+            <span>{text.look.visible}</span>
             <select
                 value={draft.maxDetails.trim()}
                 onChange={onInput((maxDetails) => change((d) => ({ ...d, maxDetails })))}
@@ -307,7 +305,7 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
                     </option>
                 ))}
             </select>
-            <small>The other entries are folded away behind a button on the card.</small>
+            <small>{text.look.visibleHint}</small>
         </label>
     </fieldset>
 );
@@ -339,12 +337,12 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
     useEffect(() => setCopy("idle"), [link]);
 
     return (
-        <section class="panel link-box" aria-label="Your link">
-            <h2>Your link</h2>
+        <section class="panel link-box" aria-label={text.link.heading}>
+            <h2>{text.link.heading}</h2>
             <output class="link">{link}</output>
             <label class="toggle">
                 <input type="checkbox" checked={short} onChange={onShort} />
-                Short link, gives a smaller QR code
+                {text.link.short}
             </label>
             <div class="panel-footer">
                 <button
@@ -357,15 +355,19 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                     }
                 >
                     <Icon id="file-copy-line" />
-                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
+                    {copy === "copied"
+                        ? text.link.copied
+                        : copy === "failed"
+                          ? text.link.copyFailed
+                          : text.link.copy}
                 </button>
                 <a href={link} target="_blank" rel="noopener">
                     <Icon id="external-link-line" />
-                    Open
+                    {text.link.open}
                 </a>
                 <button
                     type="button"
-                    aria-label="Download the QR code as SVG"
+                    aria-label={text.link.svg}
                     onClick={() => void downloadQr(link, name, "svg")}
                 >
                     <Icon id="qr-code-line" />
@@ -373,7 +375,7 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                 </button>
                 <button
                     type="button"
-                    aria-label="Download the QR code as PNG"
+                    aria-label={text.link.png}
                     onClick={() => void downloadQr(link, name, "png")}
                 >
                     <Icon id="qr-code-line" />
@@ -416,7 +418,7 @@ export const Editor = () => {
     }, [card, short]);
 
     const background = pipe(card.background, O.flatMap(backgroundOf));
-    const text = (key: "name" | "job" | "sub") => (value: string) =>
+    const setText = (key: "name" | "job" | "sub") => (value: string) =>
         setDraft((d) => ({ ...d, [key]: value }));
 
     const backdrop = O.isSome(background) ? (
@@ -434,7 +436,7 @@ export const Editor = () => {
             {/* The card's background lies behind the whole editor */}
             {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
-                <h1>Make your card</h1>
+                <h1>{text.heading}</h1>
                 <LinkBox
                     link={link}
                     name={card.name}
@@ -442,25 +444,29 @@ export const Editor = () => {
                     onShort={() => setShort((s) => !s)}
                 />
                 <fieldset class="panel">
-                    <legend>About you</legend>
-                    <TextField label="Name" value={draft.name} onChange={text("name")} />
-                    <TextField label="Job" value={draft.job} onChange={text("job")} />
+                    <legend>{text.about.heading}</legend>
                     <TextField
-                        label="Footer"
+                        label={text.about.name}
+                        value={draft.name}
+                        onChange={setText("name")}
+                    />
+                    <TextField label={text.about.job} value={draft.job} onChange={setText("job")} />
+                    <TextField
+                        label={text.about.footer}
                         value={draft.sub}
-                        hint="A short line at the bottom of the card."
-                        onChange={text("sub")}
+                        hint={text.about.footerHint}
+                        onChange={setText("sub")}
                     />
                 </fieldset>
                 <fieldset class="panel">
-                    <legend>Images</legend>
+                    <legend>{text.images.heading}</legend>
                     <ImagePicker
-                        label="Avatar"
+                        label={text.images.avatar}
                         value={draft.avatar}
                         onChange={(avatar) => setDraft((d) => ({ ...d, avatar }))}
                     />
                     <label class="field">
-                        <span>Avatar shape</span>
+                        <span>{text.images.shape}</span>
                         <select
                             value={draft.shape}
                             onChange={onInput((value) =>
@@ -481,23 +487,21 @@ export const Editor = () => {
                         </select>
                     </label>
                     <ImagePicker
-                        label="Background"
+                        label={text.images.background}
                         value={draft.background}
                         onChange={(background) => setDraft((d) => ({ ...d, background }))}
                     />
-                    <small>
-                        An image from another website shows its owner who looks at your card.
-                    </small>
+                    <small>{text.images.backgroundHint}</small>
                 </fieldset>
                 <Entries entries={draft.entries} change={setDraft} />
                 <Look draft={draft} change={setDraft} />
                 {/* The end of the form: leaves the editor for the finished card, in the same window */}
                 <a class="done" href={link} onClick={() => rememberInstalledCard(link)}>
                     <Icon id="id-card-line" />
-                    Done, show my card
+                    {text.done}
                 </a>
             </form>
-            <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
+            <section class="preview" style={themeStyle(card.theme)} aria-label={text.preview}>
                 {/* Its own copy for small screens, where the form scrolls below it */}
                 {backdrop}
                 <CardPage card={card} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />
