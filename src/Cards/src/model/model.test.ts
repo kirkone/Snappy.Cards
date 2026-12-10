@@ -15,6 +15,7 @@ const emptyCard: Card = {
     sub: O.none,
     avatar: O.none,
     background: O.none,
+    shape: O.none,
     maxDetails: O.none,
     theme: O.none,
     entries: [],

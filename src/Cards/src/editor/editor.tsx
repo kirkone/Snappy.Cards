@@ -6,10 +6,10 @@ import { backgroundOf } from "../app/images";
 import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { EntryType, Theme } from "../model/card";
+import type { AvatarShape, EntryType, Theme } from "../model/card";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
-import { encodeCard } from "../model/url-codec";
+import { encodeCard, parseShape } from "../model/url-codec";
 import {
     addEntry,
     cardLink,
@@ -137,6 +137,15 @@ type EntryRowProps = Readonly<{
 }>;
 
 /** The icon an entry gets on the card */
+/** The forms of the avatar, as the editor names them (#87) */
+const shapeOptions: ReadonlyArray<readonly [AvatarShape, string]> = [
+    ["round", "Round"],
+    ["square", "Square"],
+    ["portrait", "Portrait, 3:4"],
+    ["landscape", "Landscape, 4:3"],
+    ["original", "As the image is"],
+];
+
 const typeIcon = (type: EntryType): string =>
     type.kind === "platform" ? platforms[type.platform].icon : freeIconId(type.icon);
 
@@ -450,6 +459,27 @@ export const Editor = () => {
                         value={draft.avatar}
                         onChange={(avatar) => setDraft((d) => ({ ...d, avatar }))}
                     />
+                    <label class="field">
+                        <span>Avatar shape</span>
+                        <select
+                            value={draft.shape}
+                            onChange={onInput((value) =>
+                                pipe(
+                                    parseShape(value),
+                                    O.match({
+                                        onNone: () => undefined,
+                                        onSome: (shape) => setDraft((d) => ({ ...d, shape })),
+                                    }),
+                                ),
+                            )}
+                        >
+                            {shapeOptions.map(([shape, label]) => (
+                                <option key={shape} value={shape}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <ImagePicker
                         label="Background"
                         value={draft.background}

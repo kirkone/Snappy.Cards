@@ -39,7 +39,10 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
         <article class="glass card">
             <div class="card-body">
                 {optional(O.flatMap(avatarOf)(card.avatar), (src) => (
-                    <div class="avatar" style={{ "--avatar": `url("${src}")` }}>
+                    <div
+                        class={`avatar avatar-${O.getOrElse(() => "round")(card.shape)}`}
+                        style={{ "--avatar": `url("${src}")` }}
+                    >
                         {/* The name is right beside it, so the picture needs no text */}
                         <img src={src} alt="" />
                     </div>

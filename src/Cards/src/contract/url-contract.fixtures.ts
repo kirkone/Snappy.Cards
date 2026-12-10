@@ -51,6 +51,8 @@ export type ExpectedCard = Readonly<{
     sub?: string;
     avatar?: ImageRef;
     background?: ImageRef;
+    /** The form of the avatar */
+    shape?: string;
     maxDetails?: number;
     /** `[hue, chroma, lightness, alpha, blur]` */
     theme?: readonly [number, number, number, number, number];
@@ -320,6 +322,26 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         description: "theme values must be whole numbers",
         search: "",
         hash: "#theme=265.10.30.20.2e1",
+        card: { entries: [] },
+    },
+    {
+        description: "shape sets the form of the avatar",
+        search: "",
+        hash: "#avatar=snappy:1027&shape=portrait",
+        card: { avatar: { snappy: "1027" }, shape: "portrait", entries: [] },
+        change: { changedIn: "#87", before: "the avatar was always round" },
+    },
+    {
+        description: "shape knows round, square, portrait, landscape and original",
+        search: "",
+        hash: "#shape=original",
+        card: { shape: "original", entries: [] },
+        change: { changedIn: "#87", before: "the avatar was always round" },
+    },
+    {
+        description: "an unknown shape is ignored, the avatar stays round",
+        search: "",
+        hash: "#shape=oval&shape=Square",
         card: { entries: [] },
     },
     {

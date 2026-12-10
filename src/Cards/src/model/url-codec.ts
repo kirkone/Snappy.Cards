@@ -7,7 +7,15 @@
 
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, Entry, EntryType, ImageRef, Theme } from "./card";
+import {
+    type AvatarShape,
+    avatarShapes,
+    type Card,
+    type Entry,
+    type EntryType,
+    type ImageRef,
+    type Theme,
+} from "./card";
 import {
     type PlatformKey,
     platformByDeprecatedParam,
@@ -27,6 +35,7 @@ export const headerParams = {
     job: "job",
     sub: "sub",
     avatar: "avatar",
+    shape: "shape",
     background: "background",
     maxDetails: "cfgMaxDetails",
     theme: "theme",
@@ -94,6 +103,10 @@ export const parseTheme = (value: string): O.Option<Theme> => {
 
     return valid ? O.some({ hue, chroma, lightness, alpha, blur }) : O.none;
 };
+
+/** One of the known forms, written exactly; anything else leaves the avatar round. */
+export const parseShape = (value: string): O.Option<AvatarShape> =>
+    (avatarShapes as ReadonlyArray<string>).includes(value) ? O.some(value as AvatarShape) : O.none;
 
 const themeToParam = ({ hue, chroma, lightness, alpha, blur }: Theme): string =>
     [hue, chroma, lightness, alpha, blur].join(".");
@@ -165,6 +178,7 @@ export const decodeCard = (params: string): Card => {
         job: value(headerParams.job),
         sub: value(headerParams.sub),
         avatar: pipe(value(headerParams.avatar), O.flatMap(parseImage)),
+        shape: pipe(value(headerParams.shape), O.flatMap(parseShape)),
         background: pipe(value(headerParams.background), O.flatMap(parseImage)),
         maxDetails: pipe(value(headerParams.maxDetails), O.flatMap(parseMaxDetails)),
         theme: pipe(value(headerParams.theme), O.flatMap(parseTheme)),
@@ -200,6 +214,7 @@ export const encodeCard = (card: Card): string =>
         ...optionalPair(headerParams.job)(card.job),
         ...optionalPair(headerParams.sub)(card.sub),
         ...optionalPair(headerParams.avatar)(pipe(card.avatar, O.map(imageToParam))),
+        ...optionalPair(headerParams.shape)(card.shape),
         ...optionalPair(headerParams.background)(pipe(card.background, O.map(imageToParam))),
         ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
         ...optionalPair(headerParams.theme)(pipe(card.theme, O.map(themeToParam))),

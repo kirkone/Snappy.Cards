@@ -7,7 +7,7 @@
 
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, EntryType, ImageRef, Theme } from "../model/card";
+import type { AvatarShape, Card, EntryType, ImageRef, Theme } from "../model/card";
 import { compressParams } from "../model/compression";
 import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
@@ -27,6 +27,7 @@ export type Draft = Readonly<{
     sub: string;
     /** `snappy:<id>` or a URL, as in the link */
     avatar: string;
+    shape: AvatarShape;
     background: string;
     maxDetails: string;
     theme: Theme;
@@ -41,6 +42,7 @@ export const emptyDraft: Draft = {
     job: "",
     sub: "",
     avatar: "",
+    shape: "round",
     background: "",
     maxDetails: "",
     theme: DEFAULT_THEME,
@@ -71,6 +73,10 @@ export const fromCard = (card: Card): Draft => ({
     job: text(card.job),
     sub: text(card.sub),
     avatar: imageText(card.avatar),
+    shape: pipe(
+        card.shape,
+        O.getOrElse((): AvatarShape => "round"),
+    ),
     background: imageText(card.background),
     maxDetails: pipe(card.maxDetails, O.match({ onNone: () => "", onSome: String })),
     theme: pipe(
@@ -103,6 +109,8 @@ export const toCard = (draft: Draft): Card => ({
     job: filled(draft.job),
     sub: filled(draft.sub),
     avatar: pipe(filled(draft.avatar), O.flatMap(parseImage)),
+    // Round is what a card without the parameter shows
+    shape: draft.shape === "round" ? O.none : O.some(draft.shape),
     background: pipe(filled(draft.background), O.flatMap(parseImage)),
     maxDetails: pipe(filled(draft.maxDetails), O.flatMap(parseMaxDetails)),
     // The default look needs no parameter
