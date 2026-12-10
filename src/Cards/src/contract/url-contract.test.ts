@@ -37,6 +37,7 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
     ...optional("job", card.job),
     ...optional("sub", card.sub),
     ...optional("avatar", pipe(card.avatar, O.map(toImageRef))),
+    ...optional("shape", card.shape),
     ...optional("background", pipe(card.background, O.map(toImageRef))),
     ...optional("maxDetails", card.maxDetails),
     ...optional(

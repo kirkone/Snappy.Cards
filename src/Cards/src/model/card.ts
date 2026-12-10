@@ -34,12 +34,21 @@ export type Theme = Readonly<{
     blur: number;
 }>;
 
+/**
+ * The form of the avatar (#87): cut to a circle, a square, 3:4 or 4:3, or shown in
+ * its own proportions. `shape=<form>` in the URL; without it the avatar is round.
+ */
+export const avatarShapes = ["round", "square", "portrait", "landscape", "original"] as const;
+
+export type AvatarShape = (typeof avatarShapes)[number];
+
 export type Card = Readonly<{
     name: O.Option<string>;
     job: O.Option<string>;
     /** Watermark at the bottom of the card */
     sub: O.Option<string>;
     avatar: O.Option<ImageRef>;
+    shape: O.Option<AvatarShape>;
     background: O.Option<ImageRef>;
     /** How many entries are visible before the rest is collapsed; `0` hides all (#95) */
     maxDetails: O.Option<number>;

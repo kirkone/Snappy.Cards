@@ -173,3 +173,17 @@ describe("visibleOptions", () => {
         expect(values(2, "nonsense")).toEqual(["", "1", "0"]);
     });
 });
+
+describe("avatar shape", () => {
+    test("round, the default, needs no parameter", () => {
+        expect(toCard({ ...emptyDraft, shape: "round" }).shape).toEqual(O.none);
+    });
+
+    test("other shapes go into the card", () => {
+        expect(toCard({ ...emptyDraft, shape: "portrait" }).shape).toEqual(O.some("portrait"));
+    });
+
+    test("a card without shape opens as round", () => {
+        expect(fromCard(toCard(emptyDraft)).shape).toBe("round");
+    });
+});

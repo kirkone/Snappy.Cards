@@ -340,6 +340,8 @@ button {
 }
 
 .avatar {
+    --avatar-radius: 50%;
+
     position: relative;
     flex: none;
     align-self: center;
@@ -353,7 +355,7 @@ button {
         position: absolute;
         inset: 0;
         background: var(--avatar) center / cover;
-        border-radius: 50%;
+        border-radius: var(--avatar-radius);
         filter: blur(5px);
         opacity: 0.75;
     }
@@ -364,7 +366,35 @@ button {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        border-radius: 50%;
+        border-radius: var(--avatar-radius);
+    }
+}
+
+/* The other forms of the avatar (#87): cut to the middle, with soft corners */
+.avatar:not(.avatar-round) {
+    --avatar-radius: 1.6rem;
+}
+
+.avatar-portrait {
+    width: 10.5rem;
+    height: 14rem;
+}
+
+.avatar-landscape {
+    width: 16rem;
+    height: 12rem;
+}
+
+/* Its own proportions, within limits so a panorama cannot burst the card */
+.avatar-original {
+    width: auto;
+    height: auto;
+
+    img {
+        width: auto;
+        height: auto;
+        max-width: 18rem;
+        max-height: 14rem;
     }
 }
 

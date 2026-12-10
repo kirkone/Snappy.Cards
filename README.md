@@ -196,6 +196,18 @@ The look of the card as five whole numbers separated by dots:
 Example: `theme=60.30.90.55.30` gives a light, warm glass.
 Default is `265.10.30.20.20`. A theme with a missing or out of range value is ignored.
 
+### shape
+
+The form of the avatar: `shape=<form>`
+
+- **round**: cut to a circle (default)
+- **square**: cut to a square
+- **portrait**: cut to 3:4, higher than wide
+- **landscape**: cut to 4:3, wider than high
+- **original**: the image as it is, within a maximum size
+
+The cut keeps the middle of the image. An unknown form is ignored and the avatar stays round.
+
 ## Authors
 
 -   **Kirsten Kluge** - _Initial work_ - [kirkone](https://github.com/kirkone)
