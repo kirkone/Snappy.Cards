@@ -264,53 +264,57 @@ button {
     border-radius: 2rem;
     box-shadow: var(--shadow);
 
-    --highlight: oklch(from var(--color-text) l c h / 0.18);
-
     button {
         position: relative;
         display: flex;
-        padding: 0.8rem 1.4rem;
+        padding: 0.8rem 1.2rem 1.1rem;
         font-size: 2rem;
-        border-radius: 1.5rem;
         /* Quiet, but still 3:1 against the glass */
         opacity: 0.75;
-        transition:
-            opacity 0.25s,
-            background-color 0.25s;
+        transition: opacity 0.25s;
 
         &:hover {
             opacity: 1;
         }
 
-        /* The current page sits on a soft pill (#76) */
+        /* The current page: full strength and a short line below it (#76) */
         &[aria-current="true"] {
             opacity: 1;
-            background-color: var(--highlight);
             anchor-name: --current-page;
+
+            &::after {
+                content: "";
+                position: absolute;
+                bottom: 0.3rem;
+                left: 50%;
+                translate: -50% 0;
+                width: 1.6rem;
+                height: 0.3rem;
+                background-color: currentColor;
+                border-radius: 0.3rem;
+            }
         }
     }
 }
 
-/* Where anchors work, one pill slides from page to page instead */
+/* Where anchors work, one line slides from page to page instead */
 @supports (top: anchor(top)) {
     .menu {
         &::before {
             content: "";
             position: absolute;
             position-anchor: --current-page;
-            top: anchor(top);
-            left: anchor(left);
-            width: anchor-size(width);
-            height: anchor-size(height);
-            background-color: var(--highlight);
-            border-radius: 1.5rem;
-            transition:
-                left 0.3s ease-out,
-                top 0.3s ease-out;
+            top: calc(anchor(bottom) - 0.6rem);
+            left: calc(anchor(center) - 0.8rem);
+            width: 1.6rem;
+            height: 0.3rem;
+            background-color: currentColor;
+            border-radius: 0.3rem;
+            transition: left 0.3s ease-out;
         }
 
-        button[aria-current="true"] {
-            background-color: transparent;
+        button[aria-current="true"]::after {
+            content: none;
         }
     }
 }
