@@ -1,0 +1,40 @@
+name: Release package
+# Builds the site for a published release and attaches it as a zip, so anyone
+# can host Snappy Cards themselves. It does not touch the live site.
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write # to attach the package to the release
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 🚛
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup node 🔧
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 'lts/*'
+          check-latest: true
+
+      - name: Install and Build 🔨
+        run: |
+          npm ci --no-fund
+          npm run-script check:cards
+          npm run-script test:cards
+          npm run-script build:cards
+
+      - name: Attach the package 📦
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # The tag only names the file; anything but letters, digits, dots and dashes becomes a dash
+          NAME="snappy-cards-$(printf '%s' "$TAG" | tr -c 'A-Za-z0-9.-' '-').zip"
+          (cd build && zip -r -q "../$NAME" .)
+          gh release upload "$TAG" "$NAME" --clobber

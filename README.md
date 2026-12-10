@@ -18,6 +18,8 @@ Show its QR code or send the link, and anyone can open your card in the browser 
 > - **You decide who gets it.** Show the QR code, and your card goes to the phone in front of you. Send the link, and it goes where that message goes. Nobody but you can change your card.
 >
 > An image from another website lets that website see the visit, as any image on the web does.
+>
+> Want nobody in between at all? [Host it yourself](#host-it-yourself).
 
 Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
 
@@ -164,6 +166,18 @@ Default is `265.10.30.20.20`. A theme with a missing or out of range value is ig
 The editor can make a shorter link, which gives a smaller QR code: `c=1.<data>` holds all the other parameters, compressed. Plain links stay the better choice for printed QR codes, since anyone can read them.
 
 The compressed links of the old Snappy Cards (`data=…`) do not open anymore. Plain links from back then, and every QR code printed with them, still work.
+
+## Host it yourself
+
+Snappy Cards is a static site: no server code, no database. Any web space can host it, from a web server or a NAS to GitHub Pages.
+
+1. Download `snappy-cards-<version>.zip` from the [latest release](https://github.com/kirkone/Snappy.Cards/releases/latest).
+2. Unpack it into the root of a domain, e.g. `https://cards.example.com/`.
+3. Make your card at `https://cards.example.com/editor/`. Its links and QR codes point to your domain, so your card only ever goes through your own server.
+
+Serve it over HTTPS, so the card can be installed and works offline. The package is built for the root of a domain; for a folder like `https://example.com/cards/`, build it yourself (see [Development](#development)) with `npm run build:cards -- -- --base=/cards/`.
+
+To move a card from snappy.cards, open it in your own editor: replace `https://snappy.cards/#` in its link by `https://cards.example.com/editor/#`. QR codes already printed keep pointing to snappy.cards.
 
 ## Development
 

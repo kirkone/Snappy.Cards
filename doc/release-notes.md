@@ -23,6 +23,7 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 - **`cfgMaxDetails=0`** folds all lines away (#95).
 - **Install** a card on your home screen or desktop; it opens that card, and edits made in the installed app stay. **Offline** once a card has been opened (#20).
 - **English and German**, following the browser.
+- **Host it yourself**: every release comes with `snappy-cards-<version>.zip`, the finished site for any web space. A card made there only goes through your own server.
 - **vCard** with every profile (`X-SOCIALPROFILE`, #37), the avatar, free lines, and name fields iOS imports correctly (#36).
 
 ### Changed
