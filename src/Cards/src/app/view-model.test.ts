@@ -12,6 +12,7 @@ import {
     findSnappyImage,
     isApple,
     isEmptyCard,
+    pageForKey,
     photoFromDataUrl,
     qrCode,
     qrPngSize,
@@ -262,5 +263,33 @@ describe("qrPngSize", () => {
         expect(size).toBeGreaterThanOrEqual(1024);
         expect(size % modules).toBe(0);
         expect(size - modules).toBeLessThan(1024);
+    });
+});
+
+describe("pageForKey", () => {
+    const pages = ["card", "qr", "info"] as const;
+
+    test.each([
+        ["ArrowRight", "card", "qr"],
+        ["ArrowDown", "card", "qr"],
+        ["PageDown", "qr", "info"],
+        ["ArrowLeft", "qr", "card"],
+        ["ArrowUp", "info", "qr"],
+        ["PageUp", "qr", "card"],
+        ["Home", "info", "card"],
+        ["End", "card", "info"],
+    ] as const)("%s on %s goes to %s", (key, current, target) => {
+        expect(pageForKey(key, current, pages)).toEqual(O.some(target));
+    });
+
+    test.each([
+        ["ArrowRight", "info"],
+        ["ArrowLeft", "card"],
+        ["Home", "card"],
+        ["End", "info"],
+        ["Enter", "qr"],
+        ["a", "card"],
+    ] as const)("%s on %s stays", (key, current) => {
+        expect(pageForKey(key, current, pages)).toEqual(O.none);
     });
 });

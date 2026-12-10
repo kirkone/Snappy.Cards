@@ -11,7 +11,7 @@ import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds, pageLabels } from "./menu";
 import { QrPage } from "./qr-page";
-import { editorLink, isApple, shareMode, themeStyle, windowTitle } from "./view-model";
+import { editorLink, isApple, pageForKey, shareMode, themeStyle, windowTitle } from "./view-model";
 import { WelcomePage } from "./welcome-page";
 
 /** The card behind "See an example" on the start page */
@@ -60,6 +60,58 @@ export const App = () => {
     const [expanded, setExpanded] = useState(false);
     const pages = useRef<Partial<Record<PageId, HTMLElement | null>>>({});
     const active = useActivePage(pages.current);
+
+    /** Brings a page into view and moves the focus there, so Tab goes on from it */
+    const goTo = (id: PageId) => {
+        const element = pages.current[id];
+        element?.scrollIntoView({ block: "center", inline: "center" });
+        element?.focus({ preventScroll: true });
+    };
+
+    /** The page nearest the middle of the screen, measured now rather than trusting the observer */
+    const pageInView = (): PageId => {
+        const middle = (rect: DOMRect) =>
+            Math.hypot(
+                rect.left + rect.width / 2 - window.innerWidth / 2,
+                rect.top + rect.height / 2 - window.innerHeight / 2,
+            );
+        const distance = (id: PageId) => {
+            const element = pages.current[id];
+            return element ? middle(element.getBoundingClientRect()) : Number.POSITIVE_INFINITY;
+        };
+
+        return pageIds.reduce((best, id) => (distance(id) < distance(best) ? id : best));
+    };
+
+    // Arrow keys, Page Up/Down, Home and End move between the pages (#75)
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                event.defaultPrevented ||
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                target?.closest("input, textarea, select, [contenteditable]")
+            ) {
+                return;
+            }
+            pipe(
+                pageForKey(event.key, pageInView(), pageIds),
+                O.match({
+                    onNone: () => undefined,
+                    onSome: (id) => {
+                        event.preventDefault();
+                        goTo(id);
+                    },
+                }),
+            );
+        };
+        window.addEventListener("keydown", onKey);
+
+        return () => window.removeEventListener("keydown", onKey);
+    });
 
     useEffect(() => {
         const load = () => void loadCard(window.location).then((result) => setCard(O.some(result)));
@@ -121,6 +173,7 @@ export const App = () => {
             class="page"
             id={id}
             aria-label={pageLabels[id]}
+            tabIndex={-1}
             ref={(element) => {
                 pages.current[id] = element;
             }}
@@ -183,12 +236,7 @@ export const App = () => {
                 "info",
                 <InfoPage newLink={editorLink(base, "")} editLink={editorLink(base, params)} />,
             )}
-            <Menu
-                active={active}
-                onSelect={(id) =>
-                    pages.current[id]?.scrollIntoView({ block: "center", inline: "center" })
-                }
-            />
+            <Menu active={active} onSelect={goTo} />
         </main>
     );
 };

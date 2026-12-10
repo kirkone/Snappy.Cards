@@ -169,6 +169,11 @@ button {
     padding: 6rem 2rem;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+
+    /* It takes the focus when the menu or a key brings it in; its content shows the ring */
+    &:focus {
+        outline: none;
+    }
 }
 
 .glass {
