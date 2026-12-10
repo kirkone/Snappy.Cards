@@ -169,33 +169,19 @@ export const App = () => {
         O.flatMap(backgroundOf),
     );
 
-    const page = (id: PageId, content: preact.ComponentChild) => {
-        const next = pageIds[pageIds.indexOf(id) + 1];
-
-        return (
-            <section
-                class="page"
-                id={id}
-                aria-label={pageLabels[id]}
-                tabIndex={-1}
-                ref={(element) => {
-                    pages.current[id] = element;
-                }}
-            >
-                {content}
-                {next ? (
-                    <button
-                        type="button"
-                        class="next-page"
-                        aria-label={`Next: ${pageLabels[next]}`}
-                        onClick={() => goTo(next)}
-                    >
-                        <Icon id="arrow-down-s-line" />
-                    </button>
-                ) : null}
-            </section>
-        );
-    };
+    const page = (id: PageId, content: preact.ComponentChild) => (
+        <section
+            class="page"
+            id={id}
+            aria-label={pageLabels[id]}
+            tabIndex={-1}
+            ref={(element) => {
+                pages.current[id] = element;
+            }}
+        >
+            {content}
+        </section>
+    );
 
     return (
         <main class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
@@ -251,6 +237,17 @@ export const App = () => {
                 "info",
                 <InfoPage newLink={editorLink(base, "")} editLink={editorLink(base, params)} />,
             )}
+            {/* Only on the card: once someone scrolled on, they know */}
+            {active === "card" ? (
+                <button
+                    type="button"
+                    class="scroll-hint"
+                    aria-label={`Next: ${pageLabels.qr}`}
+                    onClick={() => goTo("qr")}
+                >
+                    <Icon id="arrow-down-s-line" />
+                </button>
+            ) : null}
             <Menu active={active} onSelect={goTo} />
         </main>
     );
