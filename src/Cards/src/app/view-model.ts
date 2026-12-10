@@ -185,9 +185,24 @@ export const isApple = (userAgent: string): boolean => /Mac|iPhone|iPod|iPad/i.t
 
 export type QrCode = Readonly<{ size: number; path: string }>;
 
-/** One SVG path with a 1×1 square per dark module. */
-export const qrCode = (text: string): QrCode => {
-    const qr = qrcodegen.QrCode.encodeText(text, qrcodegen.QrCode.Ecc.MEDIUM);
+/**
+ * The link as a camera can read it. Links keep `@`, `:` and `/` readable, but
+ * some scanners then take the text for an email address or plain text and search
+ * for it. In the part after `#` every character beyond letters, digits and
+ * `-._~%&=+` is percent-encoded; the card reads the same.
+ */
+export const scannableLink = (link: string): string => {
+    const hash = link.indexOf("#");
+
+    return hash < 0
+        ? link
+        : link.slice(0, hash + 1) +
+              link.slice(hash + 1).replace(/[^A-Za-z0-9._~%&=+-]/g, (c) => encodeURIComponent(c));
+};
+
+/** The QR code of a link, written so scanners recognize it as one: one SVG path with a 1×1 square per dark module. */
+export const qrCode = (link: string): QrCode => {
+    const qr = qrcodegen.QrCode.encodeText(scannableLink(link), qrcodegen.QrCode.Ecc.MEDIUM);
     const squares = Array.from({ length: qr.size * qr.size }, (_, i) => {
         const x = i % qr.size;
         const y = Math.floor(i / qr.size);
