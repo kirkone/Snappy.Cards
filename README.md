@@ -6,15 +6,18 @@
 [![GitHub last commit (branch)](https://img.shields.io/github/last-commit/kirkone/snappy.cards/main)](https://github.com/kirkone/Snappy.Cards/commits/main)
 
 Snappy Cards is a digital business card that lives **entirely in its link**.
-Share it as a link or a QR code, and anyone can open it in the browser and save you as a contact with one tap.
-There is no server, no account and no app to install.
+It is made to go **from device to device without a server in between**: you show the QR code, the other phone scans it, opens your card in the browser and saves you as a contact with one tap.
+There is no account, no app to install, and no database your data could end up in.
 
 Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
 
-> **Private by design**:
-> Everything after the `#` in a link is never sent to a server.
-> So **everything** on the card stays on **your** device, and on the device of whoever opens it.
-> More about this on [Wikipedia](https://en.wikipedia.org/wiki/URI_fragment).
+> **Where your data goes**:
+> Everything after the `#` in a link stays in the browser. snappy.cards only delivers the app and never sees what is on a card. More about this on [Wikipedia](https://en.wikipedia.org/wiki/URI_fragment).
+>
+> - **Shown as a QR code**, the card goes straight from your device to the other one.
+> - **Sent as a link** by mail, messenger or a post, it travels like any message: whoever carries or keeps that message can read the card.
+>
+> So put on your card only what you would print on a paper business card.
 
 What changed with the rebuild in December 2026 is in the [release notes](/doc/release-notes.md).
 

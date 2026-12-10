@@ -52,7 +52,7 @@ const en = {
         features: [
             {
                 title: "Private by design",
-                text: "Everything on the card lives in its link. Nothing is sent to a server or stored there, so nobody can track it.",
+                text: "Everything on the card lives in its link, and Snappy Cards never sees it. Shown as a QR code, it goes straight from your phone to the other one.",
             },
             {
                 title: "Shared in a snap",

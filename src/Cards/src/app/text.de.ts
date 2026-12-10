@@ -47,7 +47,7 @@ export const de: CardText = {
         features: [
             {
                 title: "Privat von Grund auf",
-                text: "Alles auf der Karte steckt in ihrem Link. Nichts wird an einen Server geschickt oder dort gespeichert, niemand kann sie verfolgen.",
+                text: "Alles auf der Karte steckt in ihrem Link, und Snappy Cards sieht davon nichts. Als QR-Code gezeigt, geht sie direkt von deinem Handy auf das andere.",
             },
             {
                 title: "Im Nu geteilt",
