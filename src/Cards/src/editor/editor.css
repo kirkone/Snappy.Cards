@@ -168,6 +168,31 @@
     border-top: 1px solid var(--panel-line);
 }
 
+/* The last thing in the form: the one way out, so it stands out in the accent */
+.done {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    padding: 1.4rem 2rem;
+    font-weight: 600;
+    color: oklch(0.2 0.01 265);
+    text-decoration: none;
+    background-color: var(--panel-accent);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+
+    &:hover {
+        background-color: oklch(from var(--panel-accent) calc(l + 0.06) c h);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--panel-text);
+        outline-offset: 3px;
+    }
+}
+
 .field {
     display: flex;
     flex-direction: column;

@@ -347,11 +347,6 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                 Short link, gives a smaller QR code
             </label>
             <div class="panel-footer">
-                {/* Leaves the editor for the finished card, in the same window */}
-                <a href={link} onClick={() => rememberInstalledCard(link)}>
-                    <Icon id="id-card-line" />
-                    Done
-                </a>
                 <button
                     type="button"
                     onClick={() =>
@@ -496,6 +491,11 @@ export const Editor = () => {
                 </fieldset>
                 <Entries entries={draft.entries} change={setDraft} />
                 <Look draft={draft} change={setDraft} />
+                {/* The end of the form: leaves the editor for the finished card, in the same window */}
+                <a class="done" href={link} onClick={() => rememberInstalledCard(link)}>
+                    <Icon id="id-card-line" />
+                    Done, show my card
+                </a>
             </form>
             <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
                 {/* Its own copy for small screens, where the form scrolls below it */}
