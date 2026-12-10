@@ -9,6 +9,7 @@
 .editor {
     --panel-glass: oklch(0.2 0.01 265 / 0.72);
     --panel-field: oklch(1 0 0 / 0.08);
+    --panel-field-hover: oklch(1 0 0 / 0.14);
     --panel-line: oklch(1 0 0 / 0.16);
     --panel-text: oklch(0.97 0 0);
     --panel-muted: oklch(0.97 0 0 / 0.65);
@@ -28,6 +29,8 @@
         grid-template-columns: 1fr;
         grid-template-rows: auto;
         overflow: auto;
+        /* Focused fields scroll into view below the preview, not under it */
+        scroll-padding-top: 50svh;
     }
 }
 
@@ -52,6 +55,68 @@
         line-height: 1;
         padding: 1rem 0.5rem 0;
         text-shadow: 0 1px 8px oklch(0 0 0 / 0.5);
+    }
+}
+
+/*
+ * Generic form controls, without weight (`:where`), so the rules below can refine
+ * them. Fields are filled glass without a frame; focus shows the accent.
+ */
+.form {
+    :where(input:not([type="checkbox"], [type="range"]), select) {
+        width: 100%;
+        min-width: 0;
+        padding: 0.7rem 1.2rem;
+        font: inherit;
+        color: inherit;
+        background: var(--panel-field);
+        border: 1px solid transparent;
+        border-radius: 1rem;
+        transition:
+            background-color 0.2s,
+            border-color 0.2s;
+
+        &::placeholder {
+            color: var(--panel-muted);
+        }
+
+        &:hover {
+            background: var(--panel-field-hover);
+        }
+
+        &:focus-visible {
+            outline: none;
+            background: var(--panel-field-hover);
+            border-color: var(--panel-accent);
+        }
+    }
+
+    /* The open list of a select is drawn by the system: keep it readable */
+    :where(option, optgroup) {
+        color: #000;
+        background: #fff;
+    }
+
+    :where(small) {
+        color: var(--panel-muted);
+        font-size: 1.3rem;
+    }
+
+    :where(button, .panel-footer a) {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+
+        &:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        &:hover:not(:disabled) {
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
+        }
     }
 }
 
@@ -114,32 +179,92 @@
     gap: 0.8rem;
 }
 
-.entry-rows {
+.entry-tiles {
     display: flex;
     flex-direction: column;
-    gap: 1.2rem;
+    gap: 1rem;
     list-style: none;
 }
 
-.entry-row {
+/* One entry: its icon, the kind, the value and the display text on light glass */
+.entry-tile {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0.5rem;
-    padding-bottom: 1.2rem;
-    border-bottom: 1px solid var(--panel-line);
+    grid-template:
+        "icon kind actions" auto
+        "icon value value" auto
+        "icon label label" auto / 3.6rem 1fr auto;
+    gap: 0.2rem 1rem;
+    padding: 1rem 1rem 1rem 1.2rem;
+    background: var(--panel-field);
+    border-radius: 1.4rem;
+}
 
-    input {
-        grid-column: 1 / -1;
+.entry-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    margin-top: 0.2rem;
+    font-size: 1.8rem;
+    background: var(--panel-field);
+    border-radius: 50%;
+}
+
+.entry-kind {
+    grid-area: kind;
+    justify-self: start;
+    width: auto;
+    /* As wide as the chosen kind, not the longest one; older browsers ignore it */
+    field-sizing: content;
+    padding: 0.2rem 0.6rem;
+    font-size: 1.3rem;
+    color: var(--panel-muted);
+    background: transparent;
+    cursor: pointer;
+}
+
+.entry-value {
+    grid-area: value;
+    padding: 0.4rem 0.6rem;
+    background: transparent;
+}
+
+.entry-label {
+    grid-area: label;
+    padding: 0.2rem 0.6rem;
+    font-size: 1.3rem;
+    background: transparent;
+}
+
+/* Move and remove stay quiet until the entry is touched */
+.row-actions {
+    grid-area: actions;
+    display: flex;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+
+    .entry-tile:is(:hover, :focus-within) & {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+
+    button {
+        padding: 0.4rem;
+        font-size: 1.8rem;
     }
 }
 
-.row-actions {
-    display: flex;
-
-    button {
-        padding: 0.5rem;
-        font-size: 2rem;
-    }
+.add-entry {
+    appearance: none;
+    color: var(--panel-accent);
+    text-align: center;
+    text-align-last: center;
+    background: transparent;
+    cursor: pointer;
 }
 
 .slider {
@@ -384,58 +509,4 @@
 .image-none {
     justify-content: center;
     background: var(--panel-field);
-}
-
-/* Generic form controls last, so the more specific rules above do not depend on order */
-.form {
-    input:not([type="checkbox"], [type="range"]),
-    select {
-        width: 100%;
-        min-width: 0;
-        padding: 0.6rem 1rem;
-        font: inherit;
-        color: inherit;
-        background: var(--panel-field);
-        border: 1px solid var(--panel-line);
-        border-radius: 1rem;
-
-        &::placeholder {
-            color: var(--panel-muted);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: 1px;
-        }
-    }
-
-    /* The open list of a select is drawn by the system: keep it readable */
-    option,
-    optgroup {
-        color: #000;
-        background: #fff;
-    }
-
-    small {
-        color: var(--panel-muted);
-        font-size: 1.3rem;
-    }
-
-    button,
-    .panel-footer a {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        text-decoration: none;
-
-        &:disabled {
-            opacity: 0.3;
-            cursor: default;
-        }
-
-        &:hover:not(:disabled) {
-            text-decoration: underline;
-            text-underline-offset: 0.3em;
-        }
-    }
 }

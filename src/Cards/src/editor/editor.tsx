@@ -7,7 +7,7 @@ import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { EntryType, Theme } from "../model/card";
-import { freeIcons } from "../model/free-icons";
+import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard } from "../model/url-codec";
 import {
@@ -127,14 +127,22 @@ type EntryRowProps = Readonly<{
     change: Change;
 }>;
 
+/** The icon an entry gets on the card */
+const typeIcon = (type: EntryType): string =>
+    type.kind === "platform" ? platforms[type.platform].icon : freeIconId(type.icon);
+
 const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
     const input = valueInput(entry.type);
     const update = (patch: Partial<Omit<DraftEntry, "id">>) =>
         change((d) => updateEntry(d, entry.id, patch));
 
     return (
-        <li class="entry-row">
+        <li class="entry-tile">
+            <span class="entry-icon">
+                <Icon id={typeIcon(entry.type)} />
+            </span>
             <select
+                class="entry-kind"
                 aria-label="Kind of entry"
                 value={typeValue(entry.type)}
                 onChange={onInput((value) =>
@@ -172,6 +180,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 </button>
             </div>
             <input
+                class="entry-value"
                 aria-label="Value"
                 inputMode={input.inputMode}
                 placeholder={input.placeholder}
@@ -179,8 +188,9 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
                 onInput={onInput((value) => update({ value }))}
             />
             <input
+                class="entry-label"
                 aria-label="Display text"
-                placeholder="Display text (optional)"
+                placeholder="Display text, optional"
                 value={entry.label}
                 onInput={onInput((label) => update({ label }))}
             />
@@ -191,7 +201,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
 const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
     <fieldset class="panel">
         <legend>Entries</legend>
-        <ol class="entry-rows">
+        <ol class="entry-tiles">
             {entries.map((entry, index) => (
                 <EntryRow
                     key={entry.id}
@@ -203,6 +213,7 @@ const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Chang
             ))}
         </ol>
         <select
+            class="add-entry"
             aria-label="Add an entry"
             value=""
             onChange={(event) => {
