@@ -16,6 +16,9 @@
     --panel-accent: oklch(0.82 0.1 265);
     --panel-blur: 24px;
 
+    /* Thin, quiet scrollbars everywhere in the editor; the color is inherited */
+    scrollbar-color: var(--panel-line) transparent;
+
     display: grid;
     grid-template-columns: minmax(32rem, 48rem) 1fr;
     height: 100dvh;
@@ -118,6 +121,11 @@
             text-underline-offset: 0.3em;
         }
     }
+}
+
+/* The width is not inherited, so every scrolling area gets it */
+:where(.editor, .editor *) {
+    scrollbar-width: thin;
 }
 
 /* A section of the form, the same glass as the card */
@@ -539,7 +547,7 @@
     .form ::picker(select) {
         min-width: max(anchor-size(width), 22rem);
         max-height: min(40rem, 60dvh);
-        scrollbar-color: var(--panel-line) transparent;
+        /* A pseudo-element, so the rule for the editor does not reach it */
         scrollbar-width: thin;
         margin-block: 0.4rem;
         padding: 0.6rem;
@@ -558,7 +566,7 @@
         translate: 0 -0.4rem;
     }
 
-    .form ::picker(select):popover-open {
+    .form select:open::picker(select) {
         opacity: 1;
         translate: 0 0;
 
