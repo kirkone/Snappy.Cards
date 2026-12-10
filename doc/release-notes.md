@@ -6,7 +6,7 @@ Snappy Cards was rebuilt from the ground up (#99). The card still lives entirely
 
 ### Breaking
 
-- **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. A card behind such a link has to be made again in the editor. The new short links (`c=1.…`) carry a version, so a later change of their format will not break them.
+- **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. Such a link now opens the start page, saying there is no card to read in it; the card has to be made again in the editor. The new short links (`c=1.…`) carry a version, so a later change of their format will not break them.
 - **Images from Unsplash** were already gone before the rebuild (#84) and stay gone.
 
 Nothing else breaks: every parameter keeps its name (`twt` still works next to `x`), older image ids like `snappy:1023.jpeg` or `snappy:023` still find their image, and unknown parameters are ignored as before.
@@ -29,6 +29,7 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 ### Changed
 
 - **Pages are stacked vertically** on every device, with a small menu at the bottom and a hint below the card. Sideways swiping, hard to discover, is gone.
+- **A link without a card to read** (damaged, from the old share button, or with nothing of a card in it) opens the start page with a notice instead of an empty card.
 - **The QR code page** shares the link or copies it, and offers the vCard. Phone cameras now always open the QR code as a link (#117).
 - **Keyboard**: arrow keys, Page Up/Down, Home and End move between the pages (#75). The current page is marked in the menu (#76).
 - **Accessibility**: screen reader labels, focus, contrast of at least 4.5:1 on any glass.

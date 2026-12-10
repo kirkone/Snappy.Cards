@@ -165,7 +165,7 @@ Default is `265.10.30.20.20`. A theme with a missing or out of range value is ig
 
 The editor can make a shorter link, which gives a smaller QR code: `c=1.<data>` holds all the other parameters, compressed. Plain links stay the better choice for printed QR codes, since anyone can read them.
 
-The compressed links of the old Snappy Cards (`data=…`) do not open anymore. Plain links from back then, and every QR code printed with them, still work.
+The compressed links of the old Snappy Cards (`data=…`) do not open anymore; they show the start page, saying there is no card to read in the link. Plain links from back then, and every QR code printed with them, still work.
 
 ## Host it yourself
 

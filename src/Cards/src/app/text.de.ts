@@ -17,14 +17,12 @@ export const de: CardText = {
         none: "Eine Karte über mich",
     },
     errors: {
-        unknownVersion:
-            "Dieser Link stammt aus einer neueren Version von Snappy Cards. Lade die Seite bitte neu.",
-        damaged: "Dieser Link ist beschädigt. Frag bitte nach einem neuen.",
+        newer: "Dieser Link stammt aus einer neueren Version von Snappy Cards. Lade die Seite bitte neu.",
+        unreadable:
+            "In diesem Link steckt keine Karte, die sich lesen lässt. Bitte die Person, die ihn dir geschickt hat, um einen neuen.",
     },
     platforms: { phone: "Telefon", mail: "E-Mail", web: "Website" },
     card: {
-        intro: "Eine Visitenkarte, die ganz in ihrem Link steckt.",
-        makeOwn: "Eigene Karte erstellen",
         collapse: "weniger",
         more: (n) => `${n} weitere`,
     },

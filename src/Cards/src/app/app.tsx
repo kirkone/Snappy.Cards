@@ -14,7 +14,15 @@ import { Menu, type PageId, pageIds, pageLabels } from "./menu";
 import { QrPage } from "./qr-page";
 import { appRoot } from "./root";
 import { text } from "./text";
-import { editorLink, isApple, pageForKey, shareMode, themeStyle, windowTitle } from "./view-model";
+import {
+    editorLink,
+    isApple,
+    pageForKey,
+    shareMode,
+    themeStyle,
+    viewFor,
+    windowTitle,
+} from "./view-model";
 import { WelcomePage } from "./welcome-page";
 
 /** The card behind "See an example" on the start page */
@@ -23,9 +31,6 @@ const exampleParams =
 
 /** The backdrop of the start page */
 const welcomeBackground = backgroundOf({ kind: "snappy", id: "1056" });
-
-const errorMessage = (error: ExpandError): string =>
-    error.type === "UnknownVersion" ? text.errors.unknownVersion : text.errors.damaged;
 
 /** Tracks which page is in view while the user scrolls or swipes. */
 const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null>>>) => {
@@ -122,23 +127,21 @@ export const App = () => {
         return () => window.removeEventListener("hashchange", load);
     }, []);
 
-    const loaded = pipe(
-        card,
-        O.flatMap((result) => (result._tag === "Ok" ? O.some(result.value) : O.none)),
-    );
-
     const base = appRoot;
     const params = paramsFromLocation(window.location);
+    const view = viewFor(params, card);
+    const loaded = view.kind === "card" ? view.card : O.none;
 
     useEffect(() => {
         document.title = pipe(
-            params === "" ? O.none : loaded,
+            loaded,
             O.match({ onNone: () => text.defaultTitle, onSome: windowTitle }),
         );
     });
 
-    // A link without a card: say what this is and lead to the editor (#4)
-    if (params === "") {
+    // No card to show: say what this is and lead to the editor (#4), and say why
+    // when the link had something in it that is no card
+    if (view.kind === "start") {
         return (
             <main class="app">
                 {O.isSome(welcomeBackground) ? (
@@ -154,6 +157,9 @@ export const App = () => {
                     <WelcomePage
                         newLink={editorLink(base, "")}
                         exampleLink={`${base}#${exampleParams}`}
+                        notice={O.map((why: "newer" | "unreadable") => text.errors[why])(
+                            view.notice,
+                        )}
                     />
                 </section>
             </main>
@@ -197,21 +203,16 @@ export const App = () => {
             {page(
                 "card",
                 pipe(
-                    card,
+                    loaded,
                     O.match({
                         onNone: () => null,
-                        onSome: (result) =>
-                            result._tag === "Ok" ? (
-                                <CardPage
-                                    card={result.value}
-                                    expanded={expanded}
-                                    onToggle={() => setExpanded((e) => !e)}
-                                />
-                            ) : (
-                                <div class="glass" role="alert">
-                                    {errorMessage(result.error)}
-                                </div>
-                            ),
+                        onSome: (c) => (
+                            <CardPage
+                                card={c}
+                                expanded={expanded}
+                                onToggle={() => setExpanded((e) => !e)}
+                            />
+                        ),
                     }),
                 ),
             )}

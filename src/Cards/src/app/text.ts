@@ -19,17 +19,15 @@ const en = {
         none: "A card about myself",
     },
     errors: {
-        unknownVersion:
-            "This link was made by a newer version of Snappy Cards. Try reloading the page.",
-        damaged: "This link is damaged. Ask for a new one.",
+        newer: "This link was made by a newer version of Snappy Cards. Try reloading the page.",
+        unreadable:
+            "There is no card to read in this link. Ask whoever sent it to you for a new one.",
     },
     /** The few platforms with a name in the language, the others are brands */
     platforms: { phone: "Phone", mail: "Email", web: "Website" } as Readonly<
         Record<string, string>
     >,
     card: {
-        intro: "A business card that lives entirely in its link.",
-        makeOwn: "Make your own card",
         collapse: "collapse",
         more: (n: number) => `${n} more`,
     },

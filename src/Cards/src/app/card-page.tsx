@@ -3,9 +3,8 @@ import * as O from "../fp/option";
 import type { Card } from "../model/card";
 import { Icon } from "./icon";
 import { avatarOf } from "./images";
-import { appRoot } from "./root";
 import { text } from "./text";
-import { entryLink, isEmptyCard, visibleEntries } from "./view-model";
+import { entryLink, visibleEntries } from "./view-model";
 
 type CardPageProps = Readonly<{
     card: Card;
@@ -16,27 +15,9 @@ type CardPageProps = Readonly<{
 const optional = <A,>(value: O.Option<A>, view: (a: A) => preact.ComponentChild) =>
     pipe(value, O.match({ onNone: () => null, onSome: view }));
 
-const Intro = () => (
-    <div class="details">
-        <h1 class="name">Snappy Cards</h1>
-        <p>{text.card.intro}</p>
-        <p>
-            <a href={`${appRoot}editor/`}>{text.card.makeOwn}</a>
-        </p>
-    </div>
-);
-
 export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
     const { visible, hidden } = visibleEntries(card.entries, card.maxDetails, expanded);
     const collapsible = visibleEntries(card.entries, card.maxDetails, false).hidden > 0;
-    if (isEmptyCard(card)) {
-        return (
-            <div class="glass card">
-                <Intro />
-            </div>
-        );
-    }
-
     return (
         <article class="glass card">
             <div class="card-body">
