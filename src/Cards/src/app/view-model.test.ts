@@ -6,6 +6,7 @@ import { NEUTRAL_ICON } from "../model/free-icons";
 import {
     avatarUrl,
     backgroundSource,
+    cardFileName,
     editorLink,
     entryLink,
     findSnappyImage,
@@ -13,6 +14,8 @@ import {
     isEmptyCard,
     photoFromDataUrl,
     qrCode,
+    qrPngSize,
+    qrSvg,
     shareMode,
     themeStyle,
     vCardFileName,
@@ -229,5 +232,35 @@ describe("editorLink", () => {
     test("opens the editor empty or with the parameters of a card", () => {
         expect(editorLink("/", "")).toBe("/editor/");
         expect(editorLink("/cards/", "name=Max&c=1.x")).toBe("/cards/editor/#name=Max&c=1.x");
+    });
+});
+
+describe("qrSvg", () => {
+    test("is a standalone SVG, black on white with a quiet zone of 4 modules", () => {
+        const { size, path } = qrCode("https://snappy.cards/");
+        const svg = qrSvg("https://snappy.cards/");
+
+        expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
+        expect(svg).toContain(`viewBox="-4 -4 ${size + 8} ${size + 8}"`);
+        expect(svg).toContain('fill="#fff"');
+        expect(svg).toContain(`<path d="${path}" fill="#000"/>`);
+    });
+});
+
+describe("cardFileName", () => {
+    test("uses the name of the card with the given extension", () => {
+        expect(cardFileName(O.some("Max / Mustermann"), "svg")).toBe("Max  Mustermann.svg");
+        expect(cardFileName(O.none, "png")).toBe("SnappyCard.png");
+    });
+});
+
+describe("qrPngSize", () => {
+    test("gives every module the same whole number of pixels", () => {
+        const modules = qrCode("https://snappy.cards/").size + 8;
+        const size = qrPngSize("https://snappy.cards/", 1024);
+
+        expect(size).toBeGreaterThanOrEqual(1024);
+        expect(size % modules).toBe(0);
+        expect(size - modules).toBeLessThan(1024);
     });
 });

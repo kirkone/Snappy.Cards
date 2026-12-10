@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
-import { loadCard } from "../app/effects";
+import { downloadBlob, loadCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
-import { themeStyle } from "../app/view-model";
+import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { EntryType, Theme } from "../model/card";
@@ -25,6 +25,7 @@ import {
     typeValue,
     updateEntry,
 } from "./draft";
+import { ImagePicker } from "./image-picker";
 
 /** Where the cards live: the folder above the editor */
 const CARD_BASE = new URL(import.meta.env.BASE_URL, window.location.origin).href;
@@ -269,15 +270,27 @@ const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
 
 type CopyState = "idle" | "copied" | "failed";
 
-const LinkBox = ({
-    link,
-    short,
-    onShort,
-}: {
+/** Smallest PNG in pixels: sharp enough for print at a few centimeters */
+const QR_PNG_MINIMUM = 1024;
+
+const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | "png") => {
+    const svg = qrSvg(link);
+    const blob =
+        format === "svg"
+            ? new Blob([svg], { type: "image/svg+xml" })
+            : await svgToPng(svg, qrPngSize(link, QR_PNG_MINIMUM));
+
+    downloadBlob(blob, cardFileName(name, format));
+};
+
+type LinkBoxProps = Readonly<{
     link: string;
+    name: O.Option<string>;
     short: boolean;
     onShort: () => void;
-}) => {
+}>;
+
+const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
     const [copy, setCopy] = useState<CopyState>("idle");
     useEffect(() => setCopy("idle"), [link]);
 
@@ -305,6 +318,17 @@ const LinkBox = ({
                     <input type="checkbox" checked={short} onChange={onShort} />
                     Short link
                 </label>
+            </div>
+            <div class="link-actions">
+                <span>QR code:</span>
+                <button type="button" onClick={() => void downloadQr(link, name, "svg")}>
+                    <Icon id="download-2-line" />
+                    SVG
+                </button>
+                <button type="button" onClick={() => void downloadQr(link, name, "png")}>
+                    <Icon id="download-2-line" />
+                    PNG
+                </button>
             </div>
         </section>
     );
@@ -349,7 +373,12 @@ export const Editor = () => {
         <div class="editor">
             <form class="form" onSubmit={(event) => event.preventDefault()}>
                 <h1>Make your card</h1>
-                <LinkBox link={link} short={short} onShort={() => setShort((s) => !s)} />
+                <LinkBox
+                    link={link}
+                    name={card.name}
+                    short={short}
+                    onShort={() => setShort((s) => !s)}
+                />
                 <fieldset>
                     <legend>About you</legend>
                     <TextField label="Name" value={draft.name} onChange={text("name")} />
@@ -363,18 +392,19 @@ export const Editor = () => {
                 </fieldset>
                 <fieldset>
                     <legend>Images</legend>
-                    <TextField
+                    <ImagePicker
                         label="Avatar"
                         value={draft.avatar}
-                        placeholder="snappy:0001 or https://…"
                         onChange={(avatar) => setDraft((d) => ({ ...d, avatar }))}
                     />
-                    <TextField
+                    <ImagePicker
                         label="Background"
                         value={draft.background}
-                        placeholder="snappy:0001 or https://…"
                         onChange={(background) => setDraft((d) => ({ ...d, background }))}
                     />
+                    <small>
+                        An image from another website shows its owner who looks at your card.
+                    </small>
                 </fieldset>
                 <Entries entries={draft.entries} change={setDraft} />
                 <Look draft={draft} change={setDraft} />

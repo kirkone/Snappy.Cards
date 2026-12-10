@@ -135,6 +135,107 @@
     }
 }
 
+/* Image picker: the chosen image, its value, and a dialog with all built-in images */
+.image-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.image-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.image-current {
+    flex: none;
+    justify-content: center;
+    width: 4.8rem;
+    height: 4.8rem;
+    overflow: hidden;
+    font-size: 2.4rem;
+    color: var(--form-muted);
+    background: var(--form-field);
+    border: 1px solid var(--form-line);
+    border-radius: 50%;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.image-dialog {
+    width: min(90vw, 80rem);
+    max-height: 85dvh;
+    margin: auto;
+    padding: 0;
+    color: var(--form-text);
+    background: var(--form-bg);
+    border: 1px solid var(--form-line);
+    border-radius: 1rem;
+
+    &::backdrop {
+        background: oklch(0 0 0 / 0.6);
+    }
+
+    header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: var(--form-bg);
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .image-close {
+            font-size: 2.4rem;
+        }
+    }
+}
+
+.image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 1rem;
+    padding: 0 2rem 2rem;
+
+    .image-option {
+        aspect-ratio: 1;
+        overflow: hidden;
+        border: 2px solid transparent;
+        border-radius: 0.8rem;
+
+        &[aria-pressed="true"] {
+            border-color: var(--form-accent);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--form-accent);
+        }
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.image-none {
+    justify-content: center;
+    background: var(--form-field);
+}
+
 /* Generic form controls last, so the more specific rules above do not depend on order */
 .form {
     display: flex;
