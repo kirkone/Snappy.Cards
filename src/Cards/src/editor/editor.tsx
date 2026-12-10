@@ -3,6 +3,7 @@ import { CardPage } from "../app/card-page";
 import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
+import { appRoot } from "../app/root";
 import { cardFileName, platformName, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
@@ -30,7 +31,7 @@ import { ImagePicker } from "./image-picker";
 import { text } from "./text";
 
 /** Where the cards live: the folder above the editor */
-const CARD_BASE = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+const CARD_BASE = appRoot;
 
 type Change = (update: (draft: Draft) => Draft) => void;
 

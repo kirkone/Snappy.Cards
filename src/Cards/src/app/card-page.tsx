@@ -3,6 +3,7 @@ import * as O from "../fp/option";
 import type { Card } from "../model/card";
 import { Icon } from "./icon";
 import { avatarOf } from "./images";
+import { appRoot } from "./root";
 import { text } from "./text";
 import { entryLink, isEmptyCard, visibleEntries } from "./view-model";
 
@@ -20,7 +21,7 @@ const Intro = () => (
         <h1 class="name">Snappy Cards</h1>
         <p>{text.card.intro}</p>
         <p>
-            <a href={`${import.meta.env.BASE_URL}editor/`}>{text.card.makeOwn}</a>
+            <a href={`${appRoot}editor/`}>{text.card.makeOwn}</a>
         </p>
     </div>
 );

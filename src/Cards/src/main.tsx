@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { App } from "./app/app";
 import { openRememberedCard, registerServiceWorker } from "./app/effects";
+import { appRoot } from "./app/root";
 import { lang } from "./i18n/lang";
 import "./styles.css";
 
@@ -18,5 +19,5 @@ if (root) {
 
 // Only the built site works offline; in development it would cache stale modules
 if (import.meta.env.PROD) {
-    registerServiceWorker(import.meta.env.BASE_URL);
+    registerServiceWorker(appRoot);
 }

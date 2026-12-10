@@ -1,5 +1,6 @@
 import { render } from "preact";
 import { registerServiceWorker } from "../app/effects";
+import { appRoot } from "../app/root";
 import { lang } from "../i18n/lang";
 import { Editor } from "./editor";
 import { text } from "./text";
@@ -17,5 +18,5 @@ if (root) {
 }
 
 if (import.meta.env.PROD) {
-    registerServiceWorker(import.meta.env.BASE_URL);
+    registerServiceWorker(appRoot);
 }
