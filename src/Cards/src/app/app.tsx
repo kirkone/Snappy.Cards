@@ -12,6 +12,14 @@ import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds } from "./menu";
 import { QrPage } from "./qr-page";
 import { editorLink, isApple, shareMode, themeStyle, windowTitle } from "./view-model";
+import { WelcomePage } from "./welcome-page";
+
+/** The card behind "See an example" on the start page */
+const exampleParams =
+    "name=Alex%20Example&job=Designer&sub=Made%20with%20Snappy%20Cards&avatar=snappy:1027&background=snappy:1056&mail=alex@example.com&web=example.com&in=example";
+
+/** The backdrop of the start page */
+const welcomeBackground = backgroundOf({ kind: "snappy", id: "1056" });
 
 const errorMessage = (error: ExpandError): string =>
     error.type === "UnknownVersion"
@@ -66,12 +74,38 @@ export const App = () => {
         O.flatMap((result) => (result._tag === "Ok" ? O.some(result.value) : O.none)),
     );
 
+    const base = import.meta.env.BASE_URL;
+    const params = paramsFromLocation(window.location);
+
     useEffect(() => {
         document.title = pipe(
-            loaded,
+            params === "" ? O.none : loaded,
             O.match({ onNone: () => "Snappy Cards", onSome: windowTitle }),
         );
     });
+
+    // A link without a card: say what this is and lead to the editor (#4)
+    if (params === "") {
+        return (
+            <div class="app">
+                {O.isSome(welcomeBackground) ? (
+                    <img
+                        class="backdrop"
+                        src={welcomeBackground.value.src}
+                        srcset={O.toUndefined(welcomeBackground.value.srcset)}
+                        sizes="100vmax"
+                        alt=""
+                    />
+                ) : null}
+                <section class="page welcome-page">
+                    <WelcomePage
+                        newLink={editorLink(base, "")}
+                        exampleLink={`${base}#${exampleParams}`}
+                    />
+                </section>
+            </div>
+        );
+    }
 
     const url = window.location.href;
     const mode = shareMode(navigator, url);
@@ -146,13 +180,7 @@ export const App = () => {
             )}
             {page(
                 "info",
-                <InfoPage
-                    newLink={editorLink(import.meta.env.BASE_URL, "")}
-                    editLink={editorLink(
-                        import.meta.env.BASE_URL,
-                        paramsFromLocation(window.location),
-                    )}
-                />,
+                <InfoPage newLink={editorLink(base, "")} editLink={editorLink(base, params)} />,
             )}
             <Menu
                 active={active}

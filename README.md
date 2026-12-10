@@ -11,6 +11,8 @@ To make sharing easier a QR code is also generated.
 
 This site is hosted on GitHub Pages under [snappy.cards/#...](https://snappy.cards/#name=Max%20Mustermann&phone=%2b49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&sub=Mustermann&avatar=snappy:1023.jpeg&background=snappy:1067.jpeg) and can be modified by using several [parameters](#parameters).
 
+The easiest way to make a card is the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
+
 > **Important**:
 > The parameters coming after the `#` will never be sent to the server.
 > So **everything** stays on **your** client!
