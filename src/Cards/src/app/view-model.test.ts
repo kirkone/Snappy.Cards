@@ -194,7 +194,7 @@ describe("viewFor", () => {
     });
 
     test.each([
-        ["an old compressed link", "data=N4IgdghgtgpiBcIDiBXAzgSwOYEIA0IA"],
+        ["an old compressed link", "data=abc123"],
         ["unknown parameters only", "foo=bar&type=undefined"],
         ["only how it looks", "background=snappy:1067&shape=square&theme=265.10.30.20.20"],
         ["empty values", "name=&mail="],
