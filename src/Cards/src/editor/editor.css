@@ -22,11 +22,13 @@
     display: grid;
     grid-template-columns: minmax(32rem, 48rem) 1fr;
     height: 100dvh;
-    background: radial-gradient(
+    /* Also behind the preview on phones, so the form does not show through it */
+    --editor-backdrop: radial-gradient(
         circle at top -30% left -10%,
         oklch(from var(--color-primary) l c h / 35%),
         #000
     );
+    background: var(--editor-backdrop);
 
     @media (width < 800px) {
         grid-template-columns: 1fr;
@@ -50,6 +52,11 @@
     @media (width < 800px) {
         order: 1;
         overflow: visible;
+        /*
+         * Room below "Done": an installed app on Android can reach under the
+         * navigation bar, which then covers the end of the form
+         */
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
     }
 
     > h1 {
@@ -428,6 +435,8 @@
         /* A tall card scrolls instead of losing its top */
         align-items: safe center;
         overflow: auto;
+        /* The gradient is partly transparent; black keeps the form from showing through */
+        background: var(--editor-backdrop), #000;
         border-bottom: 1px solid var(--panel-line);
 
         > .backdrop {
