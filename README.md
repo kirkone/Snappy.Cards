@@ -6,18 +6,20 @@
 [![GitHub last commit (branch)](https://img.shields.io/github/last-commit/kirkone/snappy.cards/main)](https://github.com/kirkone/Snappy.Cards/commits/main)
 
 Snappy Cards is a digital business card that lives **entirely in its link**.
-It is made to go **from device to device without a server in between**: you show the QR code, the other phone scans it, opens your card in the browser and saves you as a contact with one tap.
-There is no account, no app to install, and no database your data could end up in.
+Show its QR code or send the link, and anyone can open your card in the browser and save you as a contact with one tap.
+
+> **You keep control of your data.**
+> With most digital business cards you hand your data over: it sits in the provider's database, next to everyone else's, under their rules.
+> A database like that is a target. When it leaks, your data leaks with it, and you have no say in it.
+> A Snappy Card is its link. There is no database, so there is nothing to leak.
+>
+> - **Nothing to leak.** No account, no database, nothing stored on our side. Your data is only where you put it.
+> - **Nothing seen.** The part of a link after `#` never reaches a server ([why](https://en.wikipedia.org/wiki/URI_fragment)). snappy.cards only delivers the app and never learns whose card is opened.
+> - **You decide who gets it.** Show the QR code, and your card goes to the phone in front of you. Send the link, and it goes where that message goes. Nobody but you can change your card.
+>
+> An image from another website lets that website see the visit, as any image on the web does.
 
 Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
-
-> **Where your data goes**:
-> Everything after the `#` in a link stays in the browser. snappy.cards only delivers the app and never sees what is on a card. More about this on [Wikipedia](https://en.wikipedia.org/wiki/URI_fragment).
->
-> - **Shown as a QR code**, the card goes straight from your device to the other one.
-> - **Sent as a link** by mail, messenger or a post, it travels like any message: whoever carries or keeps that message can read the card.
->
-> So put on your card only what you would print on a paper business card.
 
 What changed with the rebuild in December 2026 is in the [release notes](/doc/release-notes.md).
 

@@ -46,8 +46,8 @@ export const de: CardText = {
         lead: "Deine Kontaktkarte als Link. Teile sie als QR-Code oder Link, und jeder kann sie im Browser öffnen.",
         features: [
             {
-                title: "Privat von Grund auf",
-                text: "Alles auf der Karte steckt in ihrem Link, und Snappy Cards sieht davon nichts. Als QR-Code gezeigt, geht sie direkt von deinem Handy auf das andere.",
+                title: "Du behältst die Kontrolle",
+                text: "Deine Daten liegen bei uns in keiner Datenbank, also gibt es dort nichts, was ein Datenleck preisgeben könnte. Die Karte steckt in ihrem Link, und du entscheidest, wer ihn bekommt.",
             },
             {
                 title: "Im Nu geteilt",
