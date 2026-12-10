@@ -223,11 +223,6 @@ button {
     border: 1px solid var(--color-border);
     border-radius: 2rem;
     box-shadow: var(--shadow);
-    transition: opacity 0.6s;
-
-    @starting-style {
-        opacity: 0;
-    }
 }
 
 /* A strip along the bottom of a glass surface */

@@ -1,7 +1,10 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { pipe } from "../fp/function";
+import * as O from "../fp/option";
 import { Icon } from "./icon";
+import type { QrCode } from "./qr";
 import { text } from "./text";
-import { qrCode, type ShareMode } from "./view-model";
+import type { ShareMode } from "./view-model";
 
 type QrPageProps = Readonly<{
     url: string;
@@ -49,10 +52,28 @@ const statusText = (share: Status<ShareMode>, download: Status<void>): string | 
             ? text.qr.vCardFailed
             : null;
 
+/** The QR code of a link, made once the generator has loaded after the card */
+const useQrCode = (url: string): O.Option<QrCode> => {
+    const [qr, setQr] = useState<O.Option<QrCode>>(O.none);
+    useEffect(() => {
+        let current = true;
+        void import("./qr").then(({ qrCode }) => current && setQr(O.some(qrCode(url))));
+
+        return () => {
+            current = false;
+        };
+    }, [url]);
+
+    return qr;
+};
+
 export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) => {
-    const { size, path } = qrCode(url);
-    // A quiet zone of 2 modules around the code, as scanners need it
-    const viewBox = `-2 -2 ${size + 4} ${size + 4}`;
+    const qr = useQrCode(url);
+    // A quiet zone of 2 modules around the code, as scanners need it; an empty square until it is there
+    const viewBox = pipe(
+        qr,
+        O.match({ onNone: () => "0 0 1 1", onSome: ({ size }) => `-2 -2 ${size + 4} ${size + 4}` }),
+    );
     const [shareStatus, share] = useAction(onShare);
     const [downloadStatus, download] = useAction(onDownload);
     const status = statusText(shareStatus, downloadStatus);
@@ -61,7 +82,7 @@ export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) =
         <div class="glass qr-card">
             <div class="qr">
                 <svg viewBox={viewBox} role="img" aria-label={text.qr.label}>
-                    <path d={path} shape-rendering="crispEdges" />
+                    {O.isSome(qr) ? <path d={qr.value.path} shape-rendering="crispEdges" /> : null}
                 </svg>
             </div>
             <div class="footer actions">
