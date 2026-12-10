@@ -7,6 +7,7 @@ import type { ExpandError } from "../model/compression";
 import { paramsFromLocation } from "../model/url-codec";
 import { CardPage } from "./card-page";
 import { downloadVCard, loadCard, share } from "./effects";
+import { Icon } from "./icon";
 import { backgroundOf } from "./images";
 import { InfoPage } from "./info-page";
 import { Menu, type PageId, pageIds, pageLabels } from "./menu";
@@ -168,19 +169,33 @@ export const App = () => {
         O.flatMap(backgroundOf),
     );
 
-    const page = (id: PageId, content: preact.ComponentChild) => (
-        <section
-            class="page"
-            id={id}
-            aria-label={pageLabels[id]}
-            tabIndex={-1}
-            ref={(element) => {
-                pages.current[id] = element;
-            }}
-        >
-            {content}
-        </section>
-    );
+    const page = (id: PageId, content: preact.ComponentChild) => {
+        const next = pageIds[pageIds.indexOf(id) + 1];
+
+        return (
+            <section
+                class="page"
+                id={id}
+                aria-label={pageLabels[id]}
+                tabIndex={-1}
+                ref={(element) => {
+                    pages.current[id] = element;
+                }}
+            >
+                {content}
+                {next ? (
+                    <button
+                        type="button"
+                        class="next-page"
+                        aria-label={`Next: ${pageLabels[next]}`}
+                        onClick={() => goTo(next)}
+                    >
+                        <Icon id="arrow-down-s-line" />
+                    </button>
+                ) : null}
+            </section>
+        );
+    };
 
     return (
         <main class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
