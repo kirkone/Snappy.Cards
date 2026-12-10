@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Icon } from "./icon";
+import { text } from "./text";
 import { qrCode, type ShareMode } from "./view-model";
 
 type QrPageProps = Readonly<{
@@ -41,11 +42,11 @@ export const shareIcon = (mode: ShareMode, apple: boolean): string =>
 
 const statusText = (share: Status<ShareMode>, download: Status<void>): string | null =>
     share.state === "done" && share.value === "clipboard"
-        ? "Link copied"
+        ? text.qr.copied
         : share.state === "failed"
-          ? "Sharing did not work"
+          ? text.qr.shareFailed
           : download.state === "failed"
-            ? "The vCard could not be created"
+            ? text.qr.vCardFailed
             : null;
 
 export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) => {
@@ -59,7 +60,7 @@ export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) =
     return (
         <div class="glass qr-card">
             <div class="qr">
-                <svg viewBox={viewBox} role="img" aria-label="QR code with the link to this card">
+                <svg viewBox={viewBox} role="img" aria-label={text.qr.label}>
                     <path d={path} shape-rendering="crispEdges" />
                 </svg>
             </div>
@@ -67,7 +68,7 @@ export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) =
                 {mode === "none" ? null : (
                     <button type="button" onClick={share}>
                         <Icon id={shareIcon(mode, apple)} />
-                        {mode === "clipboard" ? "Copy link" : "Share"}
+                        {mode === "clipboard" ? text.qr.copyLink : text.qr.share}
                     </button>
                 )}
                 <button type="button" onClick={download}>

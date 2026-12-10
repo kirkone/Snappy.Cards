@@ -1,4 +1,5 @@
 import { Icon } from "./icon";
+import { text } from "./text";
 
 type InfoPageProps = Readonly<{
     /** The editor, empty */
@@ -9,14 +10,10 @@ type InfoPageProps = Readonly<{
 
 export const InfoPage = ({ newLink, editLink }: InfoPageProps) => (
     <div class="glass info">
-        <h1>About Snappy Cards</h1>
+        <h1>{text.pages.info}</h1>
+        <p>{text.info.text}</p>
         <p>
-            Snappy Cards is for sharing your contact information with others. All the data of this
-            card is stored in its link, nowhere else. To make sharing easier, a QR code is generated
-            as well.
-        </p>
-        <p>
-            It is open source, the code can be found on{" "}
+            {text.info.openSource}{" "}
             <a
                 href="https://github.com/kirkone/Snappy.Cards"
                 target="_blank"
@@ -29,11 +26,11 @@ export const InfoPage = ({ newLink, editLink }: InfoPageProps) => (
         <div class="footer actions">
             <a href={newLink}>
                 <Icon id="id-card-line" />
-                Make your own card
+                {text.info.makeOwn}
             </a>
             <a href={editLink}>
                 <Icon id="quill-pen-line" />
-                Edit this card
+                {text.info.edit}
             </a>
         </div>
     </div>

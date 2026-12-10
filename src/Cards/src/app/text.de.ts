@@ -1,0 +1,77 @@
+import type { CardText } from "./text";
+
+/** The texts of the card, its QR code and the start page, in German */
+export const de: CardText = {
+    defaultTitle: "Snappy Cards",
+    pages: {
+        card: "Karte",
+        qr: "QR-Code und Teilen",
+        info: "Über Snappy Cards",
+    },
+    pagesLabel: "Seiten",
+    next: (page) => `Weiter: ${page}`,
+    title: {
+        nameAndJob: (name, job) => `Eine Karte von ${name} (${job})`,
+        name: (name) => `Eine Karte von ${name}`,
+        job: (job) => `Eine Karte: ${job}`,
+        none: "Eine Karte über mich",
+    },
+    errors: {
+        unknownVersion:
+            "Dieser Link stammt aus einer neueren Version von Snappy Cards. Lade die Seite bitte neu.",
+        damaged: "Dieser Link ist beschädigt. Frag bitte nach einem neuen.",
+    },
+    platforms: { phone: "Telefon", mail: "E-Mail", web: "Website" },
+    card: {
+        intro: "Eine Visitenkarte, die ganz in ihrem Link steckt.",
+        makeOwn: "Eigene Karte erstellen",
+        collapse: "weniger",
+        more: (n) => `${n} weitere`,
+    },
+    qr: {
+        label: "QR-Code mit dem Link zu dieser Karte",
+        copyLink: "Link kopieren",
+        share: "Teilen",
+        copied: "Link kopiert",
+        shareFailed: "Teilen hat nicht geklappt",
+        vCardFailed: "Die vCard konnte nicht erstellt werden",
+    },
+    info: {
+        text: "Mit Snappy Cards teilst du deine Kontaktdaten mit anderen. Alle Daten dieser Karte stecken in ihrem Link und nirgends sonst. Damit das Teilen leichter geht, gibt es dazu einen QR-Code.",
+        openSource: "Snappy Cards ist Open Source, den Code gibt es auf",
+        makeOwn: "Eigene Karte erstellen",
+        edit: "Diese Karte bearbeiten",
+    },
+    welcome: {
+        lead: "Deine Kontaktkarte als Link. Teile sie als QR-Code oder Link, und jeder kann sie im Browser öffnen.",
+        features: [
+            {
+                title: "Privat von Grund auf",
+                text: "Alles auf der Karte steckt in ihrem Link. Nichts wird an einen Server geschickt oder dort gespeichert, niemand kann sie verfolgen.",
+            },
+            {
+                title: "Im Nu geteilt",
+                text: "Zeig den QR-Code, schick den Link oder teile ihn direkt vom Handy.",
+            },
+            {
+                title: "Ab ins Adressbuch",
+                text: "Wer deine Karte öffnet, speichert dich mit einem Tipp als Kontakt.",
+            },
+            {
+                title: "Immer zur Hand",
+                text: "Leg deine Karte als Lesezeichen ab oder auf den Startbildschirm.",
+            },
+            {
+                title: "Läuft überall",
+                text: "Jeder aktuelle Browser öffnet sie, auf jeder Plattform. Keine App, kein Konto.",
+            },
+            {
+                title: "Ganz dein Stil",
+                text: "Wähle Hintergrund, Farben und Glas, und verlinke all deine Profile.",
+            },
+        ],
+        openSource: "Kostenlos und Open Source auf",
+        make: "Eigene Karte erstellen",
+        example: "Beispiel ansehen",
+    },
+};

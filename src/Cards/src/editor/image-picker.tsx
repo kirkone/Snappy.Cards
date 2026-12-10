@@ -4,6 +4,7 @@ import { avatarOf, snappyImages, thumbnailOf } from "../app/images";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { parseImage } from "../model/url-codec";
+import { text } from "./text";
 
 type ImagePickerProps = Readonly<{
     label: string;
@@ -35,7 +36,7 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                 <button
                     type="button"
                     class="image-current"
-                    aria-label={`Choose the ${label.toLowerCase()}`}
+                    aria-label={text.images.choose(label)}
                     onClick={() => dialog.current?.showModal()}
                 >
                     {O.isSome(thumbnail) ? (
@@ -45,23 +46,19 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                     )}
                 </button>
                 <input
-                    aria-label={`${label} as built-in image or URL`}
+                    aria-label={text.images.input(label)}
                     value={value}
-                    placeholder="snappy:0001 or https://…"
+                    placeholder={text.images.placeholder}
                     onInput={(event) => onChange(event.currentTarget.value)}
                 />
             </div>
-            <dialog
-                ref={dialog}
-                class="image-dialog"
-                aria-label={`Choose the ${label.toLowerCase()}`}
-            >
+            <dialog ref={dialog} class="image-dialog" aria-label={text.images.choose(label)}>
                 <header>
-                    <h2>Choose the {label.toLowerCase()}</h2>
+                    <h2>{text.images.choose(label)}</h2>
                     <button
                         type="button"
                         class="image-close"
-                        aria-label="Close"
+                        aria-label={text.images.close}
                         onClick={() => dialog.current?.close()}
                     >
                         <Icon id="close-line" />
@@ -73,7 +70,7 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                         class="image-option image-none"
                         onClick={() => choose("")}
                     >
-                        No image
+                        {text.images.none}
                     </button>
                     {snappyImages.map((image) => {
                         const ref = `snappy:${image.id}`;
@@ -83,7 +80,7 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                                 key={image.id}
                                 type="button"
                                 class="image-option"
-                                aria-label={`Image ${image.id}`}
+                                aria-label={text.images.image(image.id)}
                                 aria-pressed={value.trim() === ref}
                                 onClick={() => choose(ref)}
                             >

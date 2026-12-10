@@ -3,6 +3,7 @@ import * as O from "../fp/option";
 import type { Card } from "../model/card";
 import { Icon } from "./icon";
 import { avatarOf } from "./images";
+import { text } from "./text";
 import { entryLink, isEmptyCard, visibleEntries } from "./view-model";
 
 type CardPageProps = Readonly<{
@@ -17,9 +18,9 @@ const optional = <A,>(value: O.Option<A>, view: (a: A) => preact.ComponentChild)
 const Intro = () => (
     <div class="details">
         <h1 class="name">Snappy Cards</h1>
-        <p>A business card that lives entirely in its link.</p>
+        <p>{text.card.intro}</p>
         <p>
-            <a href={`${import.meta.env.BASE_URL}editor/`}>Make your own card</a>
+            <a href={`${import.meta.env.BASE_URL}editor/`}>{text.card.makeOwn}</a>
         </p>
     </div>
 );
@@ -94,7 +95,7 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
                             onClick={onToggle}
                         >
                             <Icon id={expanded ? "arrow-up-s-line" : "arrow-down-s-line"} />
-                            {expanded ? "collapse" : `${hidden} more`}
+                            {expanded ? text.card.collapse : text.card.more(hidden)}
                         </button>
                     ) : null}
                 </address>

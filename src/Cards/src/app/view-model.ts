@@ -2,9 +2,14 @@ import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { Card, Entry, ImageRef, Theme } from "../model/card";
 import { freeIconId } from "../model/free-icons";
-import { platformHref, platforms } from "../model/platforms";
+import { type PlatformKey, platformHref, platforms } from "../model/platforms";
 import { isHttpUrl } from "../model/url-codec";
 import qrcodegen from "../vendor/qrcodegen/qrcodegen";
+import { text } from "./text";
+
+/** The name of a platform in the language of the interface; brands keep theirs */
+export const platformName = (key: PlatformKey): string =>
+    text.platforms[key] ?? platforms[key].label;
 
 // Pure functions behind the views. Everything here is tested without a browser.
 
@@ -59,16 +64,16 @@ export const backgroundSource =
 
 export const windowTitle = (card: Pick<Card, "name" | "job">): string => {
     if (O.isSome(card.name) && O.isSome(card.job)) {
-        return `A card about ${card.name.value} (${card.job.value})`;
+        return text.title.nameAndJob(card.name.value, card.job.value);
     }
     if (O.isSome(card.name)) {
-        return `A card about ${card.name.value}`;
+        return text.title.name(card.name.value);
     }
     if (O.isSome(card.job)) {
-        return `A card for ${card.job.value}`;
+        return text.title.job(card.job.value);
     }
 
-    return "A card about myself";
+    return text.title.none;
 };
 
 export type VisibleEntries = Readonly<{
@@ -126,7 +131,7 @@ export const entryLink = ({ type, value, label }: Entry): EntryLink => {
         href: O.some(platformHref(type.platform, value)),
         caption,
         icon: definition.icon,
-        label: definition.label,
+        label: platformName(type.platform),
         external: definition.kind !== "phone" && definition.kind !== "mail",
     };
 };
