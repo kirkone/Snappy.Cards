@@ -7,7 +7,6 @@ export const de: EditorText = {
     preview: "Vorschau",
     link: {
         heading: "Dein Link",
-        short: "Kurzer Link, ergibt einen kleineren QR-Code",
         copy: "Kopieren",
         copied: "Kopiert",
         copyFailed: "Kopieren fehlgeschlagen",

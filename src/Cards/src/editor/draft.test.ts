@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
 import { freeEntry, platformEntry } from "../model/card";
-import { expandParams } from "../model/compression";
+import { expandParams, packedLink } from "../model/compression";
 import { decodeCard } from "../model/url-codec";
 import {
     addEntry,
@@ -136,17 +136,17 @@ describe("cardLink", () => {
         entries: [{ id: 0, type: { kind: "free", icon: "cake" }, value: "12 March", label: "" }],
     });
 
-    test("puts readable parameters into the fragment", async () => {
-        expect(await cardLink("https://snappy.cards/", card, false)).toBe(
+    test("puts readable parameters into the fragment", () => {
+        expect(cardLink("https://snappy.cards/", card)).toBe(
             "https://snappy.cards/#name=Max%20Mustermann&x-cake=12%20March",
         );
     });
 
-    test("a short link expands to the same card", async () => {
-        const link = await cardLink("https://snappy.cards/", card, true);
+    test("its packed form for the QR code expands to the same card", async () => {
+        const link = await packedLink(cardLink("https://snappy.cards/", card));
         const hash = link.slice(link.indexOf("#") + 1);
 
-        expect(hash).toMatch(/^c=1\./);
+        expect(hash).toMatch(/^1\d+$/);
         const expanded = await expandParams(hash);
         expect(expanded._tag === "Ok" && decodeCard(expanded.value)).toEqual(card);
         expect(card.entries).toEqual([freeEntry("cake", "12 March")]);

@@ -3,8 +3,8 @@ import { describe, expect, test } from "vitest";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import * as R from "../fp/result";
-import { type Card, platformEntry } from "./card";
-import { compressParams, expandParams } from "./compression";
+import { type Card, freeEntry, platformEntry } from "./card";
+import { expandParams, packedLink, packParams } from "./compression";
 import { platformHref, platformKeys, platforms } from "./platforms";
 import { decodeCard, encodeCard, parseImage } from "./url-codec";
 import { foldLine, toVCard } from "./vcard";
@@ -102,26 +102,44 @@ describe("url codec", () => {
     });
 });
 
-describe("compression", () => {
-    const params = encodeCard({
+describe("packed links", () => {
+    const card: Card = {
         ...emptyCard,
         name: O.some("Zoë Ångström 🙂"),
-        job: O.some("Engineer"),
-        entries: Array.from({ length: 10 }, (_, i) =>
-            platformEntry("github", `account-number-${i}`),
-        ),
+        job: O.some("Engineer & Co = 100% +1"),
+        avatar: O.some({ kind: "snappy", id: "1023" }),
+        entries: [
+            ...Array.from({ length: 10 }, (_, i) => platformEntry("github", `account-number-${i}`)),
+            freeEntry("cake", "12 March"),
+        ],
+    };
+    const roundTrip = async (params: string) =>
+        pipe(await expandParams(await packParams(params)), R.map(decodeCard));
+
+    test("reads what it writes: the same card, also with non-ASCII and URL characters", async () => {
+        expect(await roundTrip(encodeCard(card))).toEqual(R.ok(card));
     });
 
-    test("reads what it writes, including non-ASCII characters", async () => {
-        expect(await expandParams(await compressParams(params))).toEqual(R.ok(params));
+    test("keeps the order of the entries and entries that occur more than once", async () => {
+        const params = "mail=a%40b.de&phone=1&mail=c%40d.de&name=Ada";
+        expect(await expandParams(await packParams(params))).toEqual(
+            R.ok("mail=a%40b.de&phone=1&mail=c%40d.de&name=Ada"),
+        );
     });
 
-    test("makes long links shorter", async () => {
-        expect((await compressParams(params)).length).toBeLessThan(params.length);
+    test("keeps unknown parameters and free lines", async () => {
+        expect(await expandParams(await packParams("x-bike=Tour&foo=bar"))).toEqual(
+            R.ok("x-bike=Tour&foo=bar"),
+        );
     });
 
-    test("uses a version and URL-safe characters", async () => {
-        expect(await compressParams(params)).toMatch(/^c=1\.[\w-]+$/);
+    test("short cards stay raw, long ones are deflated; both read back", async () => {
+        expect(await roundTrip("name=Ada")).toEqual(R.ok(decodeCard("name=Ada")));
+        expect(await roundTrip(encodeCard(card))).toEqual(R.ok(card));
+    });
+
+    test("is digits only, starting with the format version", async () => {
+        expect(await packParams(encodeCard(card))).toMatch(/^1\d+$/);
     });
 
     test("passes plain parameters through unchanged", async () => {
@@ -129,18 +147,36 @@ describe("compression", () => {
     });
 
     test("rejects unknown versions", async () => {
-        expect(await expandParams("c=9.abc")).toEqual(
-            R.err({ type: "UnknownVersion", version: "9" }),
-        );
+        expect(await expandParams("9123")).toEqual(R.err({ type: "UnknownVersion", version: "9" }));
     });
 
-    test("rejects broken data", async () => {
-        expect(await expandParams("c=1.not-deflate")).toEqual(R.err({ type: "InvalidData" }));
+    test.each(["1", "10", "1999999999999", "13", "1256"])(
+        "rejects broken data: %s",
+        async (params) => {
+            expect(await expandParams(params)).toEqual(R.err({ type: "InvalidData" }));
+        },
+    );
+
+    test("an entry with a code it does not know is skipped, the rest is read", async () => {
+        // raw (1), code 200 with "x", then name (1) "Ada"
+        const bytes = [1, 200, 1, 120, 1, 3, 65, 100, 97];
+        const digits = BigInt(`0x${bytes.map((b) => b.toString(16).padStart(2, "0")).join("")}`);
+        expect(await expandParams(`1${digits}`)).toEqual(R.ok("name=Ada"));
     });
 
     test("ignores the old lz format", async () => {
         expect(await expandParams("data=N4IgdghgtgpiBcIBiBXAdgUwI4")).toEqual(
             R.ok("data=N4IgdghgtgpiBcIBiBXAdgUwI4"),
+        );
+    });
+
+    test("packedLink packs a card link and leaves others alone", async () => {
+        const link = await packedLink("https://example.com/cards/#name=Ada&mail=a%40b.de");
+        expect(link).toMatch(/^https:\/\/example\.com\/cards\/#1\d+$/);
+        expect(await packedLink(link)).toBe(link);
+        expect(await packedLink("https://example.com/cards/")).toBe("https://example.com/cards/");
+        expect(await packedLink("https://example.com/?name=Ada")).toMatch(
+            /^https:\/\/example\.com\/#1\d+$/,
         );
     });
 });

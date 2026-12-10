@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import * as O from "../fp/option";
 import * as R from "../fp/result";
 import { type Card, type Entry, freeEntry, platformEntry } from "../model/card";
+import { packedLink } from "../model/compression";
 import { NEUTRAL_ICON } from "../model/free-icons";
 import { decodeCard } from "../model/url-codec";
 import { qrCode, qrPngSize, qrSvg, scannableLink } from "./qr";
@@ -287,6 +288,26 @@ describe("editorLink", () => {
     test("opens the editor empty or with the parameters of a card", () => {
         expect(editorLink("/", "")).toBe("/editor/");
         expect(editorLink("/cards/", "name=Max&c=1.x")).toBe("/cards/editor/#name=Max&c=1.x");
+    });
+});
+
+describe("packed QR codes", () => {
+    // The example card of the README
+    const link =
+        "https://snappy.cards/#name=Max%20Mustermann&job=Developer&phone=%2B49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067";
+
+    test("are smaller than the QR code of the readable link", async () => {
+        const packed = await packedLink(link);
+
+        expect(qrCode(packed).size).toBeLessThan(qrCode(link).size);
+        expect(qrCode(packed).size).toBe(49);
+    });
+
+    test("store the digits in numeric mode: more digits than a byte code could hold", async () => {
+        const packed = await packedLink(link);
+        // In byte mode the same text would need a larger code than in numeric mode
+        expect(packed.length).toBeGreaterThan(link.length);
+        expect(qrCode(packed).size).toBeLessThan(qrCode(link).size);
     });
 });
 

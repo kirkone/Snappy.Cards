@@ -8,7 +8,6 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type { AvatarShape, Card, EntryType, ImageRef, Theme } from "../model/card";
-import { compressParams } from "../model/compression";
 import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
 import { encodeCard, entryParam, parseImage, parseMaxDetails } from "../model/url-codec";
@@ -215,9 +214,5 @@ export const visibleOptions = (count: number, current: string): ReadonlyArray<Vi
 // Link
 // ============================================================================
 
-/** The link to a card: readable parameters, or compressed into `c=` for a smaller QR code. */
-export const cardLink = async (base: string, card: Card, short: boolean): Promise<string> => {
-    const params = encodeCard(card);
-
-    return `${base}#${short ? await compressParams(params) : params}`;
-};
+/** The link to a card, with readable parameters; its QR code holds it packed (`packedLink`). */
+export const cardLink = (base: string, card: Card): string => `${base}#${encodeCard(card)}`;

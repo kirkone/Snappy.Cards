@@ -22,9 +22,29 @@ export const scannableLink = (link: string): string => {
               link.slice(hash + 1).replace(/[^A-Za-z0-9._~%&=+-]/g, (c) => encodeURIComponent(c));
 };
 
+/**
+ * The content of a QR code for a link. A packed link (digits after the `#`, see
+ * `model/compression.ts`) is stored in two parts: the address as bytes, the
+ * digits in numeric mode, which needs 3.3 bits per digit instead of 8.
+ */
+const segments = (link: string): Array<qrcodegen.QrSegment> => {
+    const text = scannableLink(link);
+    const hash = text.indexOf("#");
+    const digits = hash < 0 ? "" : text.slice(hash + 1);
+
+    return /^\d+$/.test(digits)
+        ? [
+              qrcodegen.QrSegment.makeBytes(
+                  Array.from(new TextEncoder().encode(text.slice(0, hash + 1))),
+              ),
+              qrcodegen.QrSegment.makeNumeric(digits),
+          ]
+        : qrcodegen.QrSegment.makeSegments(text);
+};
+
 /** The QR code of a link, written so scanners recognize it as one: one SVG path with a 1×1 square per dark module. */
 export const qrCode = (link: string): QrCode => {
-    const qr = qrcodegen.QrCode.encodeText(scannableLink(link), qrcodegen.QrCode.Ecc.MEDIUM);
+    const qr = qrcodegen.QrCode.encodeSegments(segments(link), qrcodegen.QrCode.Ecc.MEDIUM);
     const squares = Array.from({ length: qr.size * qr.size }, (_, i) => {
         const x = i % qr.size;
         const y = Math.floor(i / qr.size);

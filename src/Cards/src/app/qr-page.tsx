@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
+import { packedLink } from "../model/compression";
 import { Icon } from "./icon";
 import type { QrCode } from "./qr";
 import { text } from "./text";
@@ -52,12 +53,17 @@ const statusText = (share: Status<ShareMode>, download: Status<void>): string | 
             ? text.qr.vCardFailed
             : null;
 
-/** The QR code of a link, made once the generator has loaded after the card */
+/**
+ * The QR code of a link, made once the generator has loaded after the card. It
+ * holds the card packed, however the card was opened: the smallest code to scan.
+ */
 const useQrCode = (url: string): O.Option<QrCode> => {
     const [qr, setQr] = useState<O.Option<QrCode>>(O.none);
     useEffect(() => {
         let current = true;
-        void import("./qr").then(({ qrCode }) => current && setQr(O.some(qrCode(url))));
+        void Promise.all([import("./qr"), packedLink(url).catch(() => url)]).then(
+            ([{ qrCode }, link]) => current && setQr(O.some(qrCode(link))),
+        );
 
         return () => {
             current = false;
