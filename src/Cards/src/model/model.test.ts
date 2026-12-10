@@ -174,6 +174,29 @@ describe("vCard", () => {
         expect(vCard).toContain("\r\nPHOTO;ENCODING=b;TYPE=JPEG:QUJD\r\n");
     });
 
+    // Every platform reaches the address book (#37, the tests of #98): contacts as
+    // their own properties, profiles as X-SOCIALPROFILE with the platform and its link
+    const lineFor = (key: (typeof platformKeys)[number]) =>
+        toVCard({ ...emptyCard, entries: [platformEntry(key, "someone")] })
+            .split("\r\n")
+            .filter((line) => /^(TEL|EMAIL|URL|X-SOCIALPROFILE)[;:]/.test(line));
+
+    test.each(platformKeys.filter((key) => platforms[key].kind === "profile"))(
+        "%s becomes a social profile with its link",
+        (key) => {
+            expect(lineFor(key)).toEqual([
+                `X-SOCIALPROFILE;TYPE=${key.toLowerCase()}:${platformHref(key, "someone")}`,
+            ]);
+        },
+    );
+
+    test.each(platformKeys.filter((key) => platforms[key].kind !== "profile"))(
+        "%s becomes exactly one contact property",
+        (key) => {
+            expect(lineFor(key)).toHaveLength(1);
+        },
+    );
+
     test("repeated entries become repeated properties", () => {
         const vCard = toVCard({
             ...emptyCard,
