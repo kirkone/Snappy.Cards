@@ -194,10 +194,19 @@ button {
     font-size: 2.4rem;
     color: var(--color-text);
     opacity: 0.75;
+    transition:
+        opacity 0.3s,
+        visibility 0.3s;
     animation: nudge 2.4s ease-in-out 1s 3;
 
     &:hover {
         opacity: 1;
+    }
+
+    /* Off the card: out of sight, out of the tab order and away from screen readers */
+    &.away {
+        opacity: 0;
+        visibility: hidden;
     }
 }
 
@@ -620,9 +629,9 @@ button {
     .entry.appear,
     .scroll-hint {
         animation: none;
+        transition: none;
     }
 
-    .glass,
     .menu button,
     .menu::before {
         transition: none;
