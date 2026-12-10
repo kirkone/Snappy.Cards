@@ -188,7 +188,7 @@ const EntryRow = ({ entry, index, count, change }: EntryRowProps) => {
 };
 
 const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
-    <fieldset>
+    <fieldset class="panel">
         <legend>Entries</legend>
         <ol class="entry-rows">
             {entries.map((entry, index) => (
@@ -233,7 +233,7 @@ const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
 ];
 
 const Look = ({ draft, change }: { draft: Draft; change: Change }) => (
-    <fieldset>
+    <fieldset class="panel">
         <legend>Look</legend>
         {themeSliders.map(([key, label, max]) => (
             <label key={key} class="slider">
@@ -295,9 +295,14 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
     useEffect(() => setCopy("idle"), [link]);
 
     return (
-        <section class="link-box" aria-label="Your link">
+        <section class="panel link-box" aria-label="Your link">
+            <h2>Your link</h2>
             <output class="link">{link}</output>
-            <div class="link-actions">
+            <label class="toggle">
+                <input type="checkbox" checked={short} onChange={onShort} />
+                Short link, gives a smaller QR code
+            </label>
+            <div class="panel-footer">
                 <button
                     type="button"
                     onClick={() =>
@@ -308,25 +313,26 @@ const LinkBox = ({ link, name, short, onShort }: LinkBoxProps) => {
                     }
                 >
                     <Icon id="file-copy-line" />
-                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy link"}
+                    {copy === "copied" ? "Copied" : copy === "failed" ? "Copy failed" : "Copy"}
                 </button>
                 <a href={link} target="_blank" rel="noopener">
                     <Icon id="external-link-line" />
-                    Open card
+                    Open
                 </a>
-                <label class="toggle">
-                    <input type="checkbox" checked={short} onChange={onShort} />
-                    Short link
-                </label>
-            </div>
-            <div class="link-actions">
-                <span>QR code:</span>
-                <button type="button" onClick={() => void downloadQr(link, name, "svg")}>
-                    <Icon id="download-2-line" />
+                <button
+                    type="button"
+                    aria-label="Download the QR code as SVG"
+                    onClick={() => void downloadQr(link, name, "svg")}
+                >
+                    <Icon id="qr-code-line" />
                     SVG
                 </button>
-                <button type="button" onClick={() => void downloadQr(link, name, "png")}>
-                    <Icon id="download-2-line" />
+                <button
+                    type="button"
+                    aria-label="Download the QR code as PNG"
+                    onClick={() => void downloadQr(link, name, "png")}
+                >
+                    <Icon id="qr-code-line" />
                     PNG
                 </button>
             </div>
@@ -369,8 +375,20 @@ export const Editor = () => {
     const text = (key: "name" | "job" | "sub") => (value: string) =>
         setDraft((d) => ({ ...d, [key]: value }));
 
+    const backdrop = O.isSome(background) ? (
+        <img
+            class="backdrop"
+            src={background.value.src}
+            srcset={O.toUndefined(background.value.srcset)}
+            sizes="100vw"
+            alt=""
+        />
+    ) : null;
+
     return (
         <div class="editor">
+            {/* The card's background lies behind the whole editor */}
+            {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
                 <h1>Make your card</h1>
                 <LinkBox
@@ -379,7 +397,7 @@ export const Editor = () => {
                     short={short}
                     onShort={() => setShort((s) => !s)}
                 />
-                <fieldset>
+                <fieldset class="panel">
                     <legend>About you</legend>
                     <TextField label="Name" value={draft.name} onChange={text("name")} />
                     <TextField label="Job" value={draft.job} onChange={text("job")} />
@@ -390,7 +408,7 @@ export const Editor = () => {
                         onChange={text("sub")}
                     />
                 </fieldset>
-                <fieldset>
+                <fieldset class="panel">
                     <legend>Images</legend>
                     <ImagePicker
                         label="Avatar"
@@ -410,15 +428,8 @@ export const Editor = () => {
                 <Look draft={draft} change={setDraft} />
             </form>
             <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
-                {O.isSome(background) ? (
-                    <img
-                        class="backdrop"
-                        src={background.value.src}
-                        srcset={O.toUndefined(background.value.srcset)}
-                        sizes="100vw"
-                        alt=""
-                    />
-                ) : null}
+                {/* Its own copy for small screens, where the form scrolls below it */}
+                {backdrop}
                 <CardPage card={card} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />
             </section>
         </div>

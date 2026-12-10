@@ -1,20 +1,28 @@
 /*
- * Editor: the form on the left, the card as it will look on the right.
- * On small screens the preview stays on top while the form scrolls below it.
+ * Editor: the form on the left, the card as it will look on the right, both as
+ * glass on the card's background.
+ *
+ * The form uses its own fixed glass and not the card's theme: a light theme with
+ * little opacity would make it unreadable, and it would flicker with every slider.
  */
 
 .editor {
-    --form-bg: oklch(0.2 0.01 265);
-    --form-field: oklch(0.27 0.012 265);
-    --form-line: oklch(0.4 0.015 265);
-    --form-text: oklch(0.95 0 0);
-    --form-muted: oklch(0.75 0.01 265);
-    --form-accent: oklch(0.75 0.12 265);
+    --panel-glass: oklch(0.2 0.01 265 / 0.72);
+    --panel-field: oklch(1 0 0 / 0.08);
+    --panel-line: oklch(1 0 0 / 0.16);
+    --panel-text: oklch(0.97 0 0);
+    --panel-muted: oklch(0.97 0 0 / 0.65);
+    --panel-accent: oklch(0.82 0.1 265);
+    --panel-blur: 24px;
 
     display: grid;
-    grid-template-columns: minmax(32rem, 46rem) 1fr;
+    grid-template-columns: minmax(32rem, 48rem) 1fr;
     height: 100dvh;
-    background: #000;
+    background: radial-gradient(
+        circle at top -30% left -10%,
+        oklch(from var(--color-primary) l c h / 35%),
+        #000
+    );
 
     @media (width < 800px) {
         grid-template-columns: 1fr;
@@ -23,45 +31,87 @@
     }
 }
 
+.form {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2rem;
+    overflow: auto;
+    color: var(--panel-text);
+    accent-color: var(--panel-accent);
+
+    @media (width < 800px) {
+        order: 1;
+        overflow: visible;
+    }
+
+    > h1 {
+        font-size: 2.5rem;
+        font-weight: 600;
+        line-height: 1;
+        padding: 1rem 0.5rem 0;
+        text-shadow: 0 1px 8px oklch(0 0 0 / 0.5);
+    }
+}
+
+/* A section of the form, the same glass as the card */
+.panel {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1.2rem;
+    min-width: 0;
+    padding: 2rem;
+    overflow: hidden;
+    background-color: var(--panel-glass);
+    backdrop-filter: blur(var(--panel-blur));
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+
+    /* `float` puts the legend inside the panel instead of on its border */
+    > legend,
+    > h2 {
+        float: left;
+        width: 100%;
+        padding: 0 0 0.5rem;
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1;
+    }
+}
+
+/* A strip along the bottom of a panel, like the footers of the card and QR code */
+.panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2rem;
+    margin: 0.8rem -2rem -2rem;
+    padding: 0.8rem 2rem;
+    line-height: 2;
+    background-color: var(--panel-field);
+    border-top: 1px solid var(--panel-line);
+}
+
 .field {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
 }
 
-.link-box {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
-    background: var(--form-field);
-    border-radius: 1rem;
-}
-
 .link {
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
     font-size: 1.3rem;
     overflow-wrap: anywhere;
-    color: var(--form-muted);
-}
-
-.link-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 2rem;
-
-    button,
-    a {
-        color: var(--form-accent);
-    }
+    color: var(--panel-muted);
 }
 
 .toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
+    gap: 0.8rem;
 }
 
 .entry-rows {
@@ -76,7 +126,7 @@
     grid-template-columns: 1fr auto;
     gap: 0.5rem;
     padding-bottom: 1.2rem;
-    border-bottom: 1px solid var(--form-line);
+    border-bottom: 1px solid var(--panel-line);
 
     input {
         grid-column: 1 / -1;
@@ -106,10 +156,10 @@
 
 .link-button {
     align-self: flex-start;
-    color: var(--form-accent);
+    color: var(--panel-accent);
 }
 
-/* The preview is a small copy of the card page, with its own theme */
+/* The preview shows the card with its own theme on the shared background */
 .preview {
     position: relative;
     display: grid;
@@ -117,14 +167,9 @@
     padding: 2rem;
     overflow: auto;
     color: var(--color-text);
-    background: radial-gradient(
-        circle at top -30% left -10%,
-        oklch(from var(--color-primary) l c h / 35%),
-        #000
-    );
 
-    .backdrop {
-        position: absolute;
+    > .backdrop {
+        display: none;
     }
 
     @media (width < 800px) {
@@ -132,6 +177,15 @@
         top: 0;
         z-index: 1;
         height: 50svh;
+        /* A tall card scrolls instead of losing its top */
+        align-items: safe center;
+        overflow: auto;
+        border-bottom: 1px solid var(--panel-line);
+
+        > .backdrop {
+            display: block;
+            position: absolute;
+        }
     }
 }
 
@@ -155,9 +209,9 @@
     height: 4.8rem;
     overflow: hidden;
     font-size: 2.4rem;
-    color: var(--form-muted);
-    background: var(--form-field);
-    border: 1px solid var(--form-line);
+    color: var(--panel-muted);
+    background: var(--panel-field);
+    border: 1px solid var(--panel-line);
     border-radius: 50%;
 
     img {
@@ -172,13 +226,15 @@
     max-height: 85dvh;
     margin: auto;
     padding: 0;
-    color: var(--form-text);
-    background: var(--form-bg);
-    border: 1px solid var(--form-line);
-    border-radius: 1rem;
+    color: var(--panel-text);
+    background-color: var(--panel-glass);
+    backdrop-filter: blur(var(--panel-blur));
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
 
     &::backdrop {
-        background: oklch(0 0 0 / 0.6);
+        background: oklch(0 0 0 / 0.5);
     }
 
     header {
@@ -189,16 +245,17 @@
         justify-content: space-between;
         align-items: center;
         padding: 1.5rem 2rem;
-        background: var(--form-bg);
+        background-color: var(--panel-glass);
+        backdrop-filter: blur(var(--panel-blur));
 
         h2 {
             font-size: 2rem;
             font-weight: 600;
         }
+    }
 
-        .image-close {
-            font-size: 2.4rem;
-        }
+    .image-close {
+        font-size: 2.4rem;
     }
 }
 
@@ -212,14 +269,14 @@
         aspect-ratio: 1;
         overflow: hidden;
         border: 2px solid transparent;
-        border-radius: 0.8rem;
+        border-radius: 1rem;
 
         &[aria-pressed="true"] {
-            border-color: var(--form-accent);
+            border-color: var(--panel-accent);
         }
 
         &:focus-visible {
-            outline: 2px solid var(--form-accent);
+            outline: 2px solid var(--panel-accent);
         }
     }
 
@@ -233,68 +290,46 @@
 
 .image-none {
     justify-content: center;
-    background: var(--form-field);
+    background: var(--panel-field);
 }
 
 /* Generic form controls last, so the more specific rules above do not depend on order */
 .form {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    padding: 2rem;
-    overflow: auto;
-    color: var(--form-text);
-    background: var(--form-bg);
-    accent-color: var(--form-accent);
-
-    @media (width < 800px) {
-        order: 1;
-        overflow: visible;
-    }
-
-    h1 {
-        font-size: 2.5rem;
-        font-weight: 600;
-    }
-
-    fieldset {
-        display: flex;
-        flex-direction: column;
-        gap: 1.2rem;
-        padding: 1.5rem;
-        border: 1px solid var(--form-line);
-        border-radius: 1rem;
-    }
-
-    legend {
-        padding: 0 0.5rem;
-        font-weight: 600;
-    }
-
     input:not([type="checkbox"], [type="range"]),
     select {
         width: 100%;
         min-width: 0;
-        padding: 0.6rem 0.8rem;
+        padding: 0.6rem 1rem;
         font: inherit;
         color: inherit;
-        background: var(--form-field);
-        border: 1px solid var(--form-line);
-        border-radius: 0.6rem;
+        background: var(--panel-field);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+
+        &::placeholder {
+            color: var(--panel-muted);
+        }
 
         &:focus-visible {
-            outline: 2px solid var(--form-accent);
+            outline: 2px solid var(--panel-accent);
             outline-offset: 1px;
         }
     }
 
+    /* The open list of a select is drawn by the system: keep it readable */
+    option,
+    optgroup {
+        color: #000;
+        background: #fff;
+    }
+
     small {
-        color: var(--form-muted);
+        color: var(--panel-muted);
         font-size: 1.3rem;
     }
 
     button,
-    .link-actions a {
+    .panel-footer a {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
@@ -303,6 +338,11 @@
         &:disabled {
             opacity: 0.3;
             cursor: default;
+        }
+
+        &:hover:not(:disabled) {
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
         }
     }
 }
