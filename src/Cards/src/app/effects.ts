@@ -130,3 +130,64 @@ export const shareWith =
 
 export const share = (mode: ShareMode, url: string): Promise<ShareMode> =>
     shareWith(navigator)(mode, url);
+
+/**
+ * Installs the service worker for offline use (#20), and hands it what the page
+ * loaded before the worker took over, so the first visit works offline too.
+ */
+export const registerServiceWorker = (base: string): void => {
+    if (!("serviceWorker" in navigator)) {
+        return;
+    }
+    window.addEventListener("load", () => {
+        navigator.serviceWorker
+            .register(`${base}sw.js`)
+            .then(() => navigator.serviceWorker.ready)
+            .then((registration) => {
+                const loaded = performance.getEntriesByType("resource").map((entry) => entry.name);
+                registration.active?.postMessage({
+                    type: "cache",
+                    urls: [...loaded, window.location.href.split("#")[0]],
+                });
+            })
+            .catch(() => undefined);
+    });
+};
+
+// ============================================================================
+// Installed app: it opens the card it was installed with. A card edited inside
+// the app is remembered on this device and opened from then on.
+// ============================================================================
+
+const INSTALLED_CARD_KEY = "snappy-cards-installed-card";
+
+/** Whether the page runs as an installed app, not in a browser tab */
+export const isInstalledApp = (): boolean =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+/** Remembers the card a "Done" in the installed app leads to */
+export const rememberInstalledCard = (link: string): void => {
+    if (isInstalledApp()) {
+        try {
+            localStorage.setItem(INSTALLED_CARD_KEY, new URL(link).hash);
+        } catch {
+            // Storage may be off; the app then keeps opening the installed card
+        }
+    }
+};
+
+/** At the start of the installed app: switch to the card edited last */
+export const openRememberedCard = (): void => {
+    if (!isInstalledApp()) {
+        return;
+    }
+    try {
+        const hash = localStorage.getItem(INSTALLED_CARD_KEY);
+        if (hash && hash !== window.location.hash) {
+            history.replaceState(null, "", `${window.location.pathname}${hash}`);
+        }
+    } catch {
+        // Without storage the installed card stays
+    }
+};

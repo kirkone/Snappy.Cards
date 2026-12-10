@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
-import { downloadBlob, loadCard, svgToPng } from "../app/effects";
+import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { cardFileName, qrPngSize, qrSvg, themeStyle } from "../app/view-model";
@@ -491,6 +491,11 @@ export const Editor = () => {
                 </fieldset>
                 <Entries entries={draft.entries} change={setDraft} />
                 <Look draft={draft} change={setDraft} />
+                {/* The end of the form: leaves the editor for the finished card, in the same window */}
+                <a class="done" href={link} onClick={() => rememberInstalledCard(link)}>
+                    <Icon id="id-card-line" />
+                    Done, show my card
+                </a>
             </form>
             <section class="preview" style={themeStyle(card.theme)} aria-label="Preview">
                 {/* Its own copy for small screens, where the form scrolls below it */}
