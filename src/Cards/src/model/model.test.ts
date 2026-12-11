@@ -142,11 +142,20 @@ describe("packed links", () => {
     });
 
     test("a small link that would unpack into far more than any card is refused", async () => {
-        // 200 000 letters deflate to a few hundred bytes
-        const bomb = await packParams(`name=${"a".repeat(200_000)}`);
+        // Built by hand, as packing refuses this: version 1, deflated (2), 200 000 zero bytes
+        const zeros = new Blob([new Uint8Array(200_000)])
+            .stream()
+            .pipeThrough(new CompressionStream("deflate-raw"));
+        const deflated = new Uint8Array(await new Response(zeros).arrayBuffer());
+        const hex = Array.from([2, ...deflated], (b) => b.toString(16).padStart(2, "0")).join("");
+        const bomb = `1${BigInt(`0x${hex}`).toString(10)}`;
 
         expect(bomb.length).toBeLessThan(2000);
         expect(await expandParams(bomb)).toEqual(R.err({ type: "InvalidData" }));
+    });
+
+    test("a card too large to unpack again is not packed: its QR code is too long", async () => {
+        await expect(packParams(`name=${"a".repeat(70_000)}`)).rejects.toBeInstanceOf(RangeError);
     });
 
     test("a packed link longer than any QR code holds is refused", async () => {
