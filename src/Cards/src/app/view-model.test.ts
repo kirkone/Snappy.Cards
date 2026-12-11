@@ -20,6 +20,7 @@ import {
     isEmptyCard,
     pageForKey,
     photoFromDataUrl,
+    qrFailure,
     shareMode,
     themeStyle,
     vCardFileName,
@@ -296,8 +297,11 @@ describe("background color or image", () => {
         });
     });
 
-    test("an image or no background leaves the light to the glass", () => {
-        expect(backgroundStyle(O.some(image))).toEqual({});
+    test("behind the glass, an image is not known: the glass decides the text", () => {
+        expect(backgroundStyle(O.some(image))).toEqual({ "--behind": "var(--color-primary)" });
+    });
+
+    test("no background leaves the light to the glass", () => {
         expect(backgroundStyle(O.none)).toEqual({});
     });
 
@@ -361,6 +365,24 @@ describe("qrPngSize", () => {
         expect(size).toBeGreaterThanOrEqual(1024);
         expect(size % modules).toBe(0);
         expect(size - modules).toBeLessThan(1024);
+    });
+});
+
+describe("qrFailure", () => {
+    test("a link longer than any QR code can carry is too long", () => {
+        const link = `https://snappy.cards/#name=${"x".repeat(5000)}`;
+        let error: unknown;
+        try {
+            qrCode(link);
+        } catch (thrown) {
+            error = thrown;
+        }
+
+        expect(qrFailure(error)).toBe("tooLong");
+    });
+
+    test("any other error is a plain failure", () => {
+        expect(qrFailure(new TypeError("Failed to fetch"))).toBe("failed");
     });
 });
 

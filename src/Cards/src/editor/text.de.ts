@@ -27,6 +27,9 @@ export const de: EditorText = {
         qrHeading: "QR-Code",
         qr: "QR-Code deiner Karte",
         qrHint: "Als Datei für Druck, Visitenkarten oder Folien. Die Karte selbst zeigt ihn auch.",
+        qrTooLong:
+            "Die Karte enthält mehr, als ein QR-Code tragen kann. Weniger oder kürzere Einträge helfen; der Link funktioniert trotzdem.",
+        qrFailed: "Der QR-Code konnte nicht erstellt werden. Der Link funktioniert trotzdem.",
         svg: "QR-Code als SVG herunterladen",
         png: "QR-Code als PNG herunterladen",
     },

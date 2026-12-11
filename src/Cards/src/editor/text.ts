@@ -29,6 +29,9 @@ const en = {
         qrHeading: "QR code",
         qr: "QR code of your card",
         qrHint: "As a file for print, cards or slides. The card itself shows it too.",
+        qrTooLong:
+            "The card holds more than a QR code can carry. Fewer or shorter entries help; the link works all the same.",
+        qrFailed: "The QR code could not be made. The link works all the same.",
         svg: "Download the QR code as SVG",
         png: "Download the QR code as PNG",
     },

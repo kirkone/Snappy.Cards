@@ -222,13 +222,23 @@ export const backgroundStyle = (
                     ? {
                           "--background-color": `oklch(${b.lightness / 100} ${b.chroma / 250} ${b.hue})`,
                       }
-                    : {},
+                    : // Behind the glass is an image, whose colors are not known: the glass decides
+                      { "--behind": "var(--color-primary)" },
         }),
     );
 
 /** The editor next to the card, optionally starting from the given parameters. */
 export const editorLink = (base: string, params: string): string =>
     params === "" ? `${base}editor/` : `${base}editor/#${params}`;
+
+/**
+ * Why a QR code could not be made: the card holds more than a QR code can carry
+ * (the generator says so with a RangeError), or anything else, e.g. offline.
+ */
+export type QrFailure = "tooLong" | "failed";
+
+export const qrFailure = (error: unknown): QrFailure =>
+    error instanceof RangeError ? "tooLong" : "failed";
 
 export type ShareMode = "share" | "clipboard" | "none";
 
