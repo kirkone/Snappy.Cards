@@ -12,6 +12,7 @@ import {
     emptyDraft,
     fromCard,
     moveEntry,
+    moveEntryTo,
     removeEntry,
     toCard,
     typeFromValue,
@@ -134,6 +135,10 @@ describe("entries", () => {
         expect(moveEntry(draft, 0, -1)).toBe(draft);
         expect(moveEntry(draft, 2, 1)).toBe(draft);
         expect(moveEntry(draft, 9, 1)).toBe(draft);
+        expect(values(moveEntryTo(draft, 0, 2))).toEqual(["b", "c", "a"]);
+        expect(values(moveEntryTo(draft, 2, 0))).toEqual(["c", "a", "b"]);
+        expect(moveEntryTo(draft, 1, 1)).toBe(draft);
+        expect(moveEntryTo(draft, 1, 3)).toBe(draft);
     });
 });
 

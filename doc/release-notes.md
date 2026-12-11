@@ -14,7 +14,7 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 
 ### New
 
-- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own or a color, contact lines for every platform, free lines with icons, colors, glass and blur, the link to copy, and the QR code as SVG or PNG.
+- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with the card on a live stage: tabs for content, images and look, undo and redo, entries to drag into order, built-in images or your own or a color, contact lines for every platform, free lines with icons, colors, glass and blur, and a share dialog with the link, the QR code and its download as SVG or PNG. It follows the light or dark mode of the system.
 - **Start page** for a link without a card: what Snappy Cards is, an example, and the way to the editor (#4, #80).
 - **Free lines** `x-<icon>=<text>` with a choice of icons, as text or link (#52).
 - **Display text** for every line: `web=blog.example.com|My blog` (#96).

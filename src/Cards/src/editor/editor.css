@@ -1,71 +1,234 @@
 /*
- * Editor: the form on the left, the card as it will look on the right, both as
- * glass on the card's background.
+ * Editor: a bar with the actions on top, the form in tabs on the left and the card
+ * on its own background as a stage on the right. On a phone the stage sits above
+ * the form, so the card stays in sight while it is edited.
  *
- * The form uses its own fixed glass and not the card's theme: a light theme with
- * little opacity would make it unreadable, and it would flicker with every slider.
+ * Only the stage shows the card's colors. The rest is calm and neutral and follows
+ * the light or dark mode of the system: every image, color and theme stays readable
+ * beside it, and nothing flickers while a slider moves.
  */
 
 .editor {
-    --panel-glass: oklch(0.2 0.01 265 / 0.72);
-    --panel-field: oklch(1 0 0 / 0.08);
-    --panel-field-hover: oklch(1 0 0 / 0.14);
-    --panel-line: oklch(1 0 0 / 0.16);
-    --panel-text: oklch(0.97 0 0);
-    --panel-muted: oklch(0.97 0 0 / 0.65);
-    --panel-accent: oklch(0.82 0.1 265);
-    --panel-blur: 24px;
+    color-scheme: light dark;
 
-    /* Thin, quiet scrollbars everywhere in the editor; the color is inherited */
+    --panel-bg: light-dark(oklch(0.965 0.004 265), oklch(0.16 0.006 265));
+    --panel-surface: light-dark(oklch(1 0 0), oklch(0.2 0.007 265));
+    --panel-field: light-dark(oklch(0.95 0.005 265), oklch(0.25 0.008 265));
+    --panel-field-hover: light-dark(oklch(0.92 0.006 265), oklch(0.29 0.009 265));
+    --panel-line: light-dark(oklch(0.89 0.005 265), oklch(0.31 0.008 265));
+    --panel-text: light-dark(oklch(0.22 0.01 265), oklch(0.96 0.003 265));
+    --panel-muted: light-dark(oklch(0.47 0.01 265), oklch(0.74 0.008 265));
+    --panel-accent: light-dark(oklch(0.5 0.17 265), oklch(0.8 0.11 265));
+    --panel-on-accent: light-dark(oklch(1 0 0), oklch(0.2 0.02 265));
+    --panel-shadow: 0 1px 2px oklch(0 0 0 / 0.12), 0 8px 24px oklch(0 0 0 / 0.12);
+
+    /* Thin, quiet scrollbars everywhere in the editor */
     scrollbar-color: var(--panel-line) transparent;
 
     display: grid;
-    grid-template-columns: minmax(32rem, 48rem) 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100dvh;
-    /* The card's own background, with the colors of its glass */
-    background: var(--backdrop);
+    color: var(--panel-text);
+    background: var(--panel-bg);
+    accent-color: var(--panel-accent);
+}
 
-    @media (width < 800px) {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto;
-        overflow: auto;
-        /* Focused fields scroll into view below the preview, not under it */
-        scroll-padding-top: 50svh;
+/* The width is not inherited, so every scrolling area gets it */
+:where(.editor, .editor *) {
+    scrollbar-width: thin;
+}
+
+/* ============================================================================
+ * Bar: the heading, undo and redo, done and share
+ * ========================================================================= */
+
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1rem 1.6rem;
+    background: var(--panel-surface);
+    border-bottom: 1px solid var(--panel-line);
+
+    h1 {
+        flex: 1;
+        min-width: 0;
+        font-size: 1.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }
 
-.form {
-    position: relative;
+.toolbar {
     display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    padding: 2rem;
-    overflow: auto;
-    color: var(--panel-text);
-    accent-color: var(--panel-accent);
+    align-items: center;
+    gap: 0.6rem;
+}
 
-    @media (width < 800px) {
-        order: 1;
-        overflow: visible;
-        /*
-         * Room below "Done": an installed app on Android can reach under the
-         * navigation bar, which then covers the end of the form
-         */
-        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+/* Buttons and links that look like buttons, in the bar and the dialogs */
+.editor :is(.button, .icon-button, .share-actions > *) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: 3.6rem;
+    padding: 0 1.4rem;
+    font-weight: 400;
+    text-decoration: none;
+    white-space: nowrap;
+    background: var(--panel-surface);
+    border: 1px solid var(--panel-line);
+    border-radius: 1rem;
+    transition: background-color 0.15s;
+
+    &:hover:not(:disabled) {
+        background: var(--panel-field-hover);
     }
 
-    > h1 {
-        font-size: 2.5rem;
+    &:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
+    &.primary {
+        color: var(--panel-on-accent);
+        background: var(--panel-accent);
+        border-color: transparent;
+
+        &:hover {
+            background: oklch(from var(--panel-accent) calc(l + 0.05) c h);
+        }
+    }
+
+    .icon {
+        font-size: 1.8rem;
+    }
+}
+
+.editor .icon-button {
+    width: 3.6rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+}
+
+/* On a phone the icons of done and share stand for themselves */
+@media (width < 480px) {
+    .toolbar .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .toolbar .button {
+        width: 3.6rem;
+        padding: 0;
+    }
+}
+
+/* ============================================================================
+ * Workspace: the form beside the stage
+ * ========================================================================= */
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(34rem, 44rem) minmax(0, 1fr);
+    min-height: 0;
+
+    @media (width < 800px) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+}
+
+.inspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--panel-surface);
+    border-right: 1px solid var(--panel-line);
+
+    @media (width < 800px) {
+        border-top: 1px solid var(--panel-line);
+        border-right: none;
+    }
+}
+
+/* Three tabs in one row, the chosen one raised */
+.tabs {
+    display: flex;
+    flex: none;
+    gap: 0.3rem;
+    margin: 1.2rem 1.6rem 0;
+    padding: 0.3rem;
+    background: var(--panel-field);
+    border-radius: 1rem;
+
+    [role="tab"] {
+        flex: 1;
+        padding: 0.7rem 1rem;
+        color: var(--panel-muted);
+        border-radius: 0.8rem;
+        transition:
+            background-color 0.15s,
+            color 0.15s;
+
+        &:hover {
+            color: var(--panel-text);
+        }
+
+        &[aria-selected="true"] {
+            font-weight: 400;
+            color: var(--panel-text);
+            background: var(--panel-surface);
+            box-shadow: 0 1px 2px oklch(0 0 0 / 0.12);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 1px;
+        }
+    }
+}
+
+.tab-panel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 2.8rem;
+    padding: 2rem 1.6rem;
+    /* Room below the last field: an installed app on Android reaches under the bar */
+    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* A part of a tab: its fields, maybe with a small heading */
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+
+    > h2 {
+        font-size: 1.3rem;
         font-weight: 600;
-        line-height: 1;
-        padding: 1rem 0.5rem 0;
-        text-shadow: 0 1px 8px oklch(0 0 0 / 0.5);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--panel-muted);
     }
 }
 
 /*
  * Generic form controls, without weight (`:where`), so the rules below can refine
- * them. Fields are filled glass without a frame; focus shows the accent.
+ * them. Fields are filled without a frame; focus shows the accent.
  */
 .form {
     :where(input:not([type="checkbox"], [type="range"]), select) {
@@ -96,102 +259,20 @@
         }
     }
 
-    /* The open list of a select is drawn by the system: keep it readable */
-    :where(option, optgroup) {
-        color: #000;
-        background: #fff;
-    }
-
     :where(small) {
         color: var(--panel-muted);
         font-size: 1.3rem;
     }
 
-    :where(button, .panel-footer a) {
+    :where(button) {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        text-decoration: none;
 
-        &:disabled {
-            opacity: 0.3;
-            cursor: default;
-        }
-
-        &:hover:not(:disabled) {
+        &:hover {
             text-decoration: underline;
             text-underline-offset: 0.3em;
         }
-    }
-}
-
-/* The width is not inherited, so every scrolling area gets it */
-:where(.editor, .editor *) {
-    scrollbar-width: thin;
-}
-
-/* A section of the form, the same glass as the card */
-.panel {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    gap: 1.2rem;
-    min-width: 0;
-    padding: 2rem;
-    overflow: hidden;
-    background-color: var(--panel-glass);
-    backdrop-filter: blur(var(--panel-blur));
-    border: 1px solid var(--panel-line);
-    border-radius: 2rem;
-    box-shadow: var(--shadow);
-
-    /* `float` puts the legend inside the panel instead of on its border */
-    > legend,
-    > h2 {
-        float: left;
-        width: 100%;
-        padding: 0 0 0.5rem;
-        font-size: 2rem;
-        font-weight: 600;
-        line-height: 1;
-    }
-}
-
-/* A strip along the bottom of a panel, like the footers of the card and QR code */
-.panel-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem 2rem;
-    margin: 0.8rem -2rem -2rem;
-    padding: 0.8rem 2rem;
-    line-height: 2;
-    background-color: var(--panel-field);
-    border-top: 1px solid var(--panel-line);
-}
-
-/* The last thing in the form: the one way out, so it stands out in the accent */
-.done {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 0.8rem;
-    padding: 1.4rem 2rem;
-    font-weight: 600;
-    color: oklch(0.2 0.01 265);
-    text-decoration: none;
-    background-color: var(--panel-accent);
-    border-radius: 2rem;
-    box-shadow: var(--shadow);
-
-    &:hover {
-        background-color: oklch(from var(--panel-accent) calc(l + 0.06) c h);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--panel-text);
-        outline-offset: 3px;
     }
 }
 
@@ -199,7 +280,48 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+
+    > span {
+        font-size: 1.4rem;
+        color: var(--panel-muted);
+    }
 }
+
+/* ============================================================================
+ * Stage: the card as it will look, on its own background
+ * ========================================================================= */
+
+.stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: safe center;
+    margin: 1.2rem;
+    padding: 3rem 2rem;
+    overflow: auto;
+    color: var(--color-text);
+    background: var(--backdrop);
+    border-radius: 2rem;
+
+    > .backdrop {
+        position: absolute;
+        z-index: -1;
+        border-radius: inherit;
+    }
+
+    @media (width < 800px) {
+        /* Above the form, so the card stays in sight while it is edited */
+        order: -1;
+        height: 38svh;
+        margin: 0.8rem;
+        padding: 1.6rem;
+        border-radius: 1.6rem;
+    }
+}
+
+/* ============================================================================
+ * Entries, sliders and the parts of the image and background pickers
+ * ========================================================================= */
 
 .link {
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -281,6 +403,23 @@
     button {
         padding: 0.4rem;
         font-size: 1.8rem;
+    }
+}
+
+/* The handle moves the entry: drag it, or use the arrow keys */
+.entry-handle {
+    cursor: grab;
+    touch-action: none;
+}
+
+.entry-tile.dragging {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--panel-shadow);
+    outline: 2px solid var(--panel-accent);
+
+    .entry-handle {
+        cursor: grabbing;
     }
 }
 
@@ -403,38 +542,6 @@
     color: var(--panel-accent);
 }
 
-/* The preview shows the card with its own theme on the shared background */
-.preview {
-    position: relative;
-    display: grid;
-    place-items: center;
-    padding: 2rem;
-    overflow: auto;
-    color: var(--color-text);
-
-    > .backdrop {
-        display: none;
-    }
-
-    @media (width < 800px) {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        height: 50svh;
-        /* A tall card scrolls instead of losing its top */
-        align-items: safe center;
-        overflow: auto;
-        /* The same background, so the form scrolling under it does not show through */
-        background: var(--backdrop);
-        border-bottom: 1px solid var(--panel-line);
-
-        > .backdrop {
-            display: block;
-            position: absolute;
-        }
-    }
-}
-
 /* Image picker: the chosen image, its value, and a dialog with all built-in images */
 .image-picker {
     display: flex;
@@ -490,9 +597,9 @@
     width: 1.8rem;
     height: 1.8rem;
     font-size: 1.1rem;
-    color: oklch(0.2 0.01 265);
+    color: var(--panel-on-accent);
     background: var(--panel-accent);
-    border: 2px solid oklch(0.2 0.01 265);
+    border: 2px solid var(--panel-surface);
     border-radius: 50%;
     transition: transform 0.15s ease;
 
@@ -513,39 +620,6 @@
 .image-dialog {
     width: min(90vw, 80rem);
     max-height: 85dvh;
-    margin: auto;
-    padding: 0;
-    color: var(--panel-text);
-    background-color: var(--panel-glass);
-    backdrop-filter: blur(var(--panel-blur));
-    border: 1px solid var(--panel-line);
-    border-radius: 2rem;
-    box-shadow: var(--shadow);
-
-    &::backdrop {
-        background: oklch(0 0 0 / 0.5);
-    }
-
-    header {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1.5rem 2rem;
-        background-color: var(--panel-glass);
-        backdrop-filter: blur(var(--panel-blur));
-
-        h2 {
-            font-size: 2rem;
-            font-weight: 600;
-        }
-    }
-
-    .image-close {
-        font-size: 2.4rem;
-    }
 }
 
 .image-grid {
@@ -671,11 +745,10 @@
         margin-block: 0.4rem;
         padding: 0.6rem;
         color: var(--panel-text);
-        background-color: oklch(0.22 0.01 265 / 0.88);
-        backdrop-filter: blur(var(--panel-blur));
+        background-color: var(--panel-surface);
         border: 1px solid var(--panel-line);
         border-radius: 1.4rem;
-        box-shadow: var(--shadow);
+        box-shadow: var(--panel-shadow);
         transition:
             opacity 0.15s,
             translate 0.15s,
@@ -754,4 +827,84 @@
             color: var(--panel-accent);
         }
     }
+}
+
+/* ============================================================================
+ * Dialogs: share, and the images to choose from
+ * ========================================================================= */
+
+.editor dialog {
+    margin: auto;
+    padding: 0;
+    color: var(--panel-text);
+    background: var(--panel-surface);
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--panel-shadow);
+
+    &::backdrop {
+        background: oklch(0 0 0 / 0.45);
+    }
+
+    > header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: var(--panel-surface);
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 600;
+        }
+    }
+}
+
+.dialog-close,
+.image-close {
+    font-size: 2.4rem;
+}
+
+.share-dialog {
+    width: min(92vw, 46rem);
+}
+
+.share-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.6rem;
+    padding: 0 2rem 2rem;
+}
+
+/* Dark modules on white, as every scanner expects */
+.share-qr {
+    width: min(24rem, 60vw);
+    aspect-ratio: 1;
+    padding: 1.2rem;
+    background: #fff;
+    border-radius: 1.4rem;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.share-dialog .link {
+    align-self: stretch;
+    padding: 0.8rem 1.2rem;
+    background: var(--panel-field);
+    border-radius: 1rem;
+}
+
+.share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
 }

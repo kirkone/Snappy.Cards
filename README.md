@@ -38,7 +38,7 @@ https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&ma
 
 ## Features
 
-- **Editor** with a live preview: built-in images or your own, a background color, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur.
+- **Editor** with the card on a live stage beside the form: tabs for content, images and look, undo and redo, entries to drag into order, built-in images or your own, a background color, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur. It follows the light or dark mode of the system.
 - **Three pages**: the card, its QR code with sharing and a vCard download, and a page about Snappy Cards. Scroll, swipe, use the menu at the bottom or the arrow keys.
 - **Into the address book**: the vCard holds name, job, phone, mail, web, every profile and the avatar.
 - **Install it**: add a card to your home screen or desktop. It opens that card, and edits made in the installed app stay.
