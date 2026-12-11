@@ -235,6 +235,10 @@ const fromDigits = (digits: string): Uint8Array<ArrayBuffer> => {
 /** Packs a parameter string into the digits that follow the `#` of a packed link. */
 export const packParams = async (params: string): Promise<string> => {
     const raw = toBytes(params);
+    // What could not be unpacked again must not be packed: the QR code says it is too long
+    if (raw.length > MAX_UNPACKED) {
+        throw new RangeError("The card is too large to pack");
+    }
     const deflated = await transform(raw, new CompressionStream("deflate-raw"));
     const packed =
         deflated.length < raw.length
