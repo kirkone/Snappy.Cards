@@ -209,7 +209,7 @@ export const Editor = () => {
             <header class="top-bar">
                 <h1>
                     <EditorIcon id="snappy-line" />
-                    <span>{text.heading}</span>
+                    <span class="title">{text.heading}</span>
                 </h1>
                 <div class="toolbar">
                     <button

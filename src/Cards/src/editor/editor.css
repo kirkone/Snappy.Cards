@@ -64,7 +64,7 @@
         }
 
         /* A long heading shortens on a phone, the buttons stay in view */
-        span {
+        .title {
             min-width: 0;
             white-space: nowrap;
             overflow: hidden;
