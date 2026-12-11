@@ -13,11 +13,23 @@ const en = {
         content: "Content",
         images: "Images",
         look: "Look",
+        link: "Link",
     },
     toolbar: {
         undo: "Undo",
         redo: "Redo",
         previewOnly: "Show only the card",
+    },
+    link: {
+        heading: "Your link",
+        copy: "Copy link",
+        copied: "Copied",
+        copyFailed: "Copy failed",
+        qrHeading: "QR code",
+        qr: "QR code of your card",
+        qrHint: "As a file for print, cards or slides. The card itself shows it too.",
+        svg: "Download the QR code as SVG",
+        png: "Download the QR code as PNG",
     },
     about: {
         name: "Name",

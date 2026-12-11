@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
-import { loadCard, rememberInstalledCard } from "../app/effects";
+import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
-import { backgroundImage, backgroundStyle, platformName, themeStyle } from "../app/view-model";
+import {
+    backgroundImage,
+    backgroundStyle,
+    cardFileName,
+    platformName,
+    themeStyle,
+} from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
+import { packedLink } from "../model/compression";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard, parseShape } from "../model/url-codec";
@@ -427,7 +434,7 @@ const LookTab = ({ draft, change }: { draft: Draft; change: Change }) => (
 // Tabs
 // ============================================================================
 
-const tabs = ["content", "images", "look"] as const;
+const tabs = ["content", "images", "look", "link"] as const;
 type Tab = (typeof tabs)[number];
 
 /** Arrow keys, Home and End move between the tabs, as in every tab list */
@@ -472,6 +479,105 @@ const TabList = ({ active, select }: { active: Tab; select: (tab: Tab) => void }
 );
 
 // ============================================================================
+// Link: the whole link, and its QR code as files to print
+// ============================================================================
+
+type CopyState = "idle" | "copied" | "failed";
+
+/** Smallest PNG in pixels: sharp enough for print at a few centimeters */
+const QR_PNG_MINIMUM = 1024;
+
+/** The QR code of the card; the generator loads only when it is needed */
+const qrCode = async (link: string) => {
+    const [{ qrPngSize, qrSvg }, packed] = await Promise.all([
+        import("../app/qr"),
+        packedLink(link),
+    ]);
+
+    return { svg: qrSvg(packed), pngSize: qrPngSize(packed, QR_PNG_MINIMUM) };
+};
+
+const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | "png") => {
+    const { svg, pngSize } = await qrCode(link);
+    const blob =
+        format === "svg"
+            ? new Blob([svg], { type: "image/svg+xml" })
+            : await svgToPng(svg, pngSize);
+
+    downloadBlob(blob, cardFileName(name, format));
+};
+
+const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }) => {
+    const [copy, setCopy] = useState<CopyState>("idle");
+    const [qr, setQr] = useState<string>();
+    useEffect(() => setCopy("idle"), [link]);
+
+    // Drawn while the tab is open, and again when the card changes
+    useEffect(() => {
+        let current = true;
+        void qrCode(link).then(({ svg }) => {
+            if (current) {
+                setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+            }
+        });
+
+        return () => {
+            current = false;
+        };
+    }, [link]);
+
+    return (
+        <>
+            <section class="group" aria-labelledby="link-heading">
+                <h2 id="link-heading">{text.link.heading}</h2>
+                <output class="link">{link}</output>
+                <div class="link-actions">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            navigator.clipboard.writeText(link).then(
+                                () => setCopy("copied"),
+                                () => setCopy("failed"),
+                            )
+                        }
+                    >
+                        <Icon id="file-copy-line" />
+                        {copy === "copied"
+                            ? text.link.copied
+                            : copy === "failed"
+                              ? text.link.copyFailed
+                              : text.link.copy}
+                    </button>
+                </div>
+            </section>
+            <section class="group" aria-labelledby="qr-heading">
+                <h2 id="qr-heading">{text.link.qrHeading}</h2>
+                <div class="link-qr">{qr ? <img src={qr} alt={text.link.qr} /> : null}</div>
+                <small>{text.link.qrHint}</small>
+                <div class="link-actions">
+                    <button
+                        type="button"
+                        aria-label={text.link.svg}
+                        onClick={() => void downloadQr(link, name, "svg")}
+                    >
+                        <Icon id="download-2-line" />
+                        SVG
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={text.link.png}
+                        onClick={() => void downloadQr(link, name, "png")}
+                    >
+                        <Icon id="download-2-line" />
+                        PNG
+                    </button>
+                </div>
+            </section>
+        </>
+    );
+};
+
+// ============================================================================
 // Editor
 // ============================================================================
 
@@ -503,7 +609,12 @@ export const Editor = () => {
 
     const background = pipe(card.background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
     const look = { ...themeStyle(card.theme), ...backgroundStyle(card.background) };
-    const Panel = { content: ContentTab, images: ImagesTab, look: LookTab }[tab];
+    const panel = {
+        content: <ContentTab draft={draft} change={change} />,
+        images: <ImagesTab draft={draft} change={change} />,
+        look: <LookTab draft={draft} change={change} />,
+        link: <LinkTab link={link} name={card.name} />,
+    }[tab];
 
     return (
         <div class={`editor ${previewOnly ? "preview-only" : ""}`}>
@@ -560,7 +671,7 @@ export const Editor = () => {
                         aria-labelledby={`tab-${tab}`}
                     >
                         <form class="form" onSubmit={(event) => event.preventDefault()}>
-                            <Panel draft={draft} change={change} />
+                            {panel}
                         </form>
                     </div>
                 </section>

@@ -427,6 +427,43 @@
     }
 }
 
+/* ============================================================================
+ * Link: the whole link, the QR code and its files
+ * ========================================================================= */
+
+.link {
+    padding-bottom: 0.8rem;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 1.3rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    color: var(--panel-muted);
+    border-bottom: 1px solid var(--panel-line);
+    user-select: all;
+}
+
+/* Dark modules on white, as every scanner expects */
+.link-qr {
+    width: min(20rem, 100%);
+    aspect-ratio: 1;
+    padding: 1rem;
+    background: #fff;
+    border-radius: 0.8rem;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.link-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 2.4rem;
+    color: var(--panel-accent);
+}
+
 .form .add-entry {
     appearance: none;
     color: var(--panel-accent);

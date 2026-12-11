@@ -10,11 +10,23 @@ export const de: EditorText = {
         content: "Inhalt",
         images: "Bilder",
         look: "Aussehen",
+        link: "Link",
     },
     toolbar: {
         undo: "Rückgängig",
         redo: "Wiederholen",
         previewOnly: "Nur die Karte zeigen",
+    },
+    link: {
+        heading: "Dein Link",
+        copy: "Link kopieren",
+        copied: "Kopiert",
+        copyFailed: "Kopieren fehlgeschlagen",
+        qrHeading: "QR-Code",
+        qr: "QR-Code deiner Karte",
+        qrHint: "Als Datei für Druck, Visitenkarten oder Folien. Die Karte selbst zeigt ihn auch.",
+        svg: "QR-Code als SVG herunterladen",
+        png: "QR-Code als PNG herunterladen",
     },
     about: {
         name: "Name",
