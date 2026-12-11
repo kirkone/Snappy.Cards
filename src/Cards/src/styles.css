@@ -94,8 +94,7 @@ button {
  * ========================================================================= */
 
 .app,
-.editor,
-.preview {
+.stage {
     /* Chroma 100 is 0.4, about the most a screen can show */
     --color-primary: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
     --color-shadow: oklch(from var(--color-primary) calc(l * 0.5) calc(c * 0.2) h);

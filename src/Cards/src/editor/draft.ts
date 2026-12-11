@@ -177,10 +177,13 @@ export const removeEntry = (draft: Draft, id: number): Draft => ({
 });
 
 /** Moves an entry one place up (`-1`) or down (`1`); at the ends nothing changes. */
-export const moveEntry = (draft: Draft, id: number, by: -1 | 1): Draft => {
+export const moveEntry = (draft: Draft, id: number, by: -1 | 1): Draft =>
+    moveEntryTo(draft, id, draft.entries.findIndex((entry) => entry.id === id) + by);
+
+/** Moves an entry to a place in the list, e.g. where it was dragged to. */
+export const moveEntryTo = (draft: Draft, id: number, to: number): Draft => {
     const from = draft.entries.findIndex((entry) => entry.id === id);
-    const to = from + by;
-    if (from < 0 || to < 0 || to >= draft.entries.length) {
+    if (from < 0 || from === to || to < 0 || to >= draft.entries.length) {
         return draft;
     }
     const entries = [...draft.entries];

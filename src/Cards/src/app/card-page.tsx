@@ -10,12 +10,14 @@ type CardPageProps = Readonly<{
     card: Card;
     expanded: boolean;
     onToggle: () => void;
+    /** The name heads the page; in the editor it sits below the editor's own heading */
+    heading?: "h1" | "h2";
 }>;
 
 const optional = <A,>(value: O.Option<A>, view: (a: A) => preact.ComponentChild) =>
     pipe(value, O.match({ onNone: () => null, onSome: view }));
 
-export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
+export const CardPage = ({ card, expanded, onToggle, heading: Heading = "h1" }: CardPageProps) => {
     const { visible, hidden } = visibleEntries(card.entries, card.maxDetails, expanded);
     const collapsible = visibleEntries(card.entries, card.maxDetails, false).hidden > 0;
     return (
@@ -32,7 +34,7 @@ export const CardPage = ({ card, expanded, onToggle }: CardPageProps) => {
                 ))}
                 <address class="details">
                     {optional(card.name, (n) => (
-                        <h1 class="name ellipsis">{n}</h1>
+                        <Heading class="name ellipsis">{n}</Heading>
                     ))}
                     {optional(card.job, (j) => (
                         <p class="job ellipsis">{j}</p>

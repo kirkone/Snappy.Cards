@@ -21,7 +21,7 @@ Show its QR code or send the link, and anyone can open your card in the browser 
 >
 > Want nobody in between at all? [Host it yourself](#host-it-yourself).
 
-Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form, watch the card change, then copy the link or download the QR code.
+Make your card in the editor at [snappy.cards/editor/](https://snappy.cards/editor/): fill in the form and watch the card change beside it. Its link tab has the whole link to copy and the QR code as SVG or PNG for print.
 
 What changed with the rebuild in December 2026 is in the [release notes](/doc/release-notes.md).
 
@@ -38,7 +38,7 @@ https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&ma
 
 ## Features
 
-- **Editor** with a live preview: built-in images or your own, a background color, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur.
+- **Editor** with the card on a live stage beside the form: tabs for content, images, look and the link with its QR code, undo and redo, entries to drag into order, the card alone at a click, built-in images or your own, a background color, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur. It follows the light or dark mode of the system.
 - **Three pages**: the card, its QR code with sharing and a vCard download, and a page about Snappy Cards. Scroll, swipe, use the menu at the bottom or the arrow keys.
 - **Into the address book**: the vCard holds name, job, phone, mail, web, every profile and the avatar.
 - **Install it**: add a card to your home screen or desktop. It opens that card, and edits made in the installed app stay.

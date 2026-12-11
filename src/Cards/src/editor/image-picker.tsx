@@ -1,9 +1,10 @@
-import { useRef } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 import { Icon } from "../app/icon";
 import { avatarOf, snappyImages, thumbnailOf } from "../app/images";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { parseImage } from "../model/url-codec";
+import { EditorIcon } from "./editor-icon";
 import { text } from "./text";
 
 type ImagePickerProps = Readonly<{
@@ -33,7 +34,14 @@ export const ImagePicker = ({
     none = true,
 }: ImagePickerProps) => {
     const dialog = useRef<HTMLDialogElement>(null);
+    const headingId = useId();
+    // The grid of images is only built while the dialog is open
+    const [open, setOpen] = useState(false);
     const thumbnail = preview(value);
+    const show = () => {
+        setOpen(true);
+        dialog.current?.showModal();
+    };
     const choose = (next: string) => {
         onChange(next);
         dialog.current?.close();
@@ -47,7 +55,7 @@ export const ImagePicker = ({
                     type="button"
                     class="image-current"
                     aria-label={text.images.choose(label)}
-                    onClick={() => dialog.current?.showModal()}
+                    onClick={show}
                 >
                     {O.isSome(thumbnail) ? (
                         <img src={thumbnail.value} alt="" />
@@ -70,51 +78,58 @@ export const ImagePicker = ({
                     onInput={(event) => onChange(event.currentTarget.value)}
                 />
             </div>
-            <dialog ref={dialog} class="image-dialog" aria-label={text.images.choose(label)}>
+            <dialog
+                ref={dialog}
+                class="image-dialog"
+                aria-labelledby={headingId}
+                onClose={() => setOpen(false)}
+            >
                 <header>
-                    <h2>{text.images.choose(label)}</h2>
+                    <h2 id={headingId}>{text.images.choose(label)}</h2>
                     <button
                         type="button"
                         class="image-close"
                         aria-label={text.images.close}
                         onClick={() => dialog.current?.close()}
                     >
-                        <Icon id="close-line" />
+                        <EditorIcon id="close-line" />
                     </button>
                 </header>
-                <div class="image-grid">
-                    {none ? (
-                        <button
-                            type="button"
-                            class="image-option image-none"
-                            onClick={() => choose("")}
-                        >
-                            {text.images.none}
-                        </button>
-                    ) : null}
-                    {snappyImages.map((image) => {
-                        const ref = `snappy:${image.id}`;
-
-                        return (
+                {open ? (
+                    <div class="image-grid">
+                        {none ? (
                             <button
-                                key={image.id}
                                 type="button"
-                                class="image-option"
-                                aria-label={text.images.image(image.id)}
-                                aria-pressed={value.trim() === ref}
-                                onClick={() => choose(ref)}
+                                class="image-option image-none"
+                                onClick={() => choose("")}
                             >
-                                <img
-                                    src={thumbnailOf(image)}
-                                    alt=""
-                                    loading="lazy"
-                                    width={180}
-                                    height={180}
-                                />
+                                {text.images.none}
                             </button>
-                        );
-                    })}
-                </div>
+                        ) : null}
+                        {snappyImages.map((image) => {
+                            const ref = `snappy:${image.id}`;
+
+                            return (
+                                <button
+                                    key={image.id}
+                                    type="button"
+                                    class="image-option"
+                                    aria-label={text.images.image(image.id)}
+                                    aria-pressed={value.trim() === ref}
+                                    onClick={() => choose(ref)}
+                                >
+                                    <img
+                                        src={thumbnailOf(image)}
+                                        alt=""
+                                        loading="lazy"
+                                        width={180}
+                                        height={180}
+                                    />
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
             </dialog>
         </div>
     );

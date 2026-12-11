@@ -3,26 +3,40 @@ import type { EditorText } from "./text";
 /** The texts of the editor, in German */
 export const de: EditorText = {
     title: "Snappy Cards Editor",
-    heading: "Gestalte deine Karte",
+    heading: "Gestalte dir eine Snappy Card",
     preview: "Vorschau",
+    tabs: {
+        label: "Teile der Karte",
+        content: "Inhalt",
+        images: "Bilder",
+        look: "Aussehen",
+        link: "Link",
+    },
+    toolbar: {
+        undo: "Rückgängig",
+        redo: "Wiederholen",
+        previewOnly: "Nur die Karte zeigen",
+    },
     link: {
         heading: "Dein Link",
-        copy: "Kopieren",
-        copied: "Kopiert",
-        copyFailed: "Kopieren fehlgeschlagen",
-        open: "Öffnen",
+        copy: "Link kopieren",
+        copied: "Link kopiert",
+        copyFailed: "Kopieren fehlgeschlagen. Markiere den Link und kopiere ihn von Hand.",
+        downloadFailed:
+            "Der Download ist fehlgeschlagen. Versuch es noch einmal oder mit dem anderen Format.",
+        qrHeading: "QR-Code",
+        qr: "QR-Code deiner Karte",
+        qrHint: "Als Datei für Druck, Visitenkarten oder Folien. Die Karte selbst zeigt ihn auch.",
         svg: "QR-Code als SVG herunterladen",
         png: "QR-Code als PNG herunterladen",
     },
     about: {
-        heading: "Über dich",
         name: "Name",
         job: "Beruf",
         footer: "Fußzeile",
         footerHint: "Eine kurze Zeile unten auf der Karte.",
     },
     images: {
-        heading: "Profilbild und Hintergrund",
         avatar: "Profilbild",
         shape: "Form des Profilbilds",
         shapes: {
@@ -53,13 +67,15 @@ export const de: EditorText = {
         username: "Benutzername",
         display: "Anzeigetext",
         displayOptional: "Anzeigetext, optional",
-        up: (name) => `${name} nach oben`,
-        down: (name) => `${name} nach unten`,
+        move: (name) => `${name} verschieben`,
+        moveHint: "Ziehen, oder mit den Pfeiltasten hoch und runter.",
+        moved: (name, place, count) => `${name}: Platz ${place} von ${count}`,
+        removed: (name) => `${name} entfernt`,
         remove: (name) => `${name} entfernen`,
         add: "Eintrag hinzufügen",
     },
     look: {
-        heading: "Aussehen",
+        glass: "Glas",
         sliders: {
             hue: "Farbton",
             chroma: "Farbigkeit",
@@ -74,5 +90,5 @@ export const de: EditorText = {
         folded: "Keine, alle eingeklappt",
         visibleHint: "Die übrigen Einträge sind auf der Karte hinter einem Knopf eingeklappt.",
     },
-    done: "Fertig, Karte zeigen",
+    done: "Zur Karte",
 };

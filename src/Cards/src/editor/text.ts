@@ -6,26 +6,39 @@ import { de } from "./text.de";
 /** The texts of the editor, in English */
 const en = {
     title: "Snappy Cards Editor",
-    heading: "Make your card",
+    heading: "Make yourself a Snappy Card",
     preview: "Preview",
+    tabs: {
+        label: "Parts of the card",
+        content: "Content",
+        images: "Images",
+        look: "Look",
+        link: "Link",
+    },
+    toolbar: {
+        undo: "Undo",
+        redo: "Redo",
+        previewOnly: "Show only the card",
+    },
     link: {
         heading: "Your link",
-        copy: "Copy",
-        copied: "Copied",
-        copyFailed: "Copy failed",
-        open: "Open",
+        copy: "Copy link",
+        copied: "Link copied",
+        copyFailed: "Copying failed. Select the link and copy it by hand.",
+        downloadFailed: "The download failed. Try again, or try the other format.",
+        qrHeading: "QR code",
+        qr: "QR code of your card",
+        qrHint: "As a file for print, cards or slides. The card itself shows it too.",
         svg: "Download the QR code as SVG",
         png: "Download the QR code as PNG",
     },
     about: {
-        heading: "About you",
         name: "Name",
         job: "Job",
         footer: "Footer",
         footerHint: "A short line at the bottom of the card.",
     },
     images: {
-        heading: "Avatar and background",
         avatar: "Avatar",
         shape: "Avatar shape",
         shapes: {
@@ -58,13 +71,16 @@ const en = {
         username: "Username",
         display: "Display text",
         displayOptional: "Display text, optional",
-        up: (name: string) => `Move ${name} up`,
-        down: (name: string) => `Move ${name} down`,
+        move: (name: string) => `Move ${name}`,
+        moveHint: "Drag, or use the arrow keys up and down.",
+        moved: (name: string, place: number, count: number) =>
+            `${name}: place ${place} of ${count}`,
+        removed: (name: string) => `${name} removed`,
         remove: (name: string) => `Remove ${name}`,
         add: "Add an entry",
     },
     look: {
-        heading: "Look",
+        glass: "Glass",
         sliders: {
             hue: "Hue",
             chroma: "Colorfulness",
@@ -79,7 +95,7 @@ const en = {
         folded: "None, all folded away",
         visibleHint: "The other entries are folded away behind a button on the card.",
     },
-    done: "Done, show my card",
+    done: "View card",
 };
 
 export type EditorText = typeof en;
