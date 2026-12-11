@@ -449,22 +449,65 @@
 }
 
 .image-current {
+    position: relative;
     flex: none;
     justify-content: center;
     width: 4.8rem;
     height: 4.8rem;
-    overflow: hidden;
     font-size: 2.4rem;
     color: var(--panel-muted);
+    cursor: pointer;
     background: var(--panel-field);
     border: 1px solid var(--panel-line);
     border-radius: 50%;
+    transition: background-color 0.15s ease;
 
     img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        border-radius: 50%;
     }
+
+    &:hover {
+        color: var(--panel-text);
+        background: var(--panel-field-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--panel-accent);
+        outline-offset: 2px;
+    }
+}
+
+/* Add or change: sits on the edge of the circle, bottom right */
+.image-badge {
+    position: absolute;
+    right: -0.3rem;
+    bottom: -0.3rem;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1.1rem;
+    color: oklch(0.2 0.01 265);
+    background: var(--panel-accent);
+    border: 2px solid oklch(0.2 0.01 265);
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+
+    .image-current:hover & {
+        transform: scale(1.12);
+    }
+}
+
+/* A plus drawn from two bars, so no icon is needed for it */
+.image-plus {
+    width: 0.9rem;
+    height: 0.9rem;
+    background:
+        linear-gradient(currentcolor, currentcolor) center / 100% 2px no-repeat,
+        linear-gradient(currentcolor, currentcolor) center / 2px 100% no-repeat;
 }
 
 .image-dialog {

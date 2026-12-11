@@ -54,6 +54,14 @@ export const ImagePicker = ({
                     ) : (
                         <Icon id="image-line" />
                     )}
+                    {/* A small badge says what a click does: add an image, or change it */}
+                    <span class="image-badge" aria-hidden="true">
+                        {O.isSome(thumbnail) ? (
+                            <Icon id="quill-pen-line" />
+                        ) : (
+                            <span class="image-plus" />
+                        )}
+                    </span>
                 </button>
                 <input
                     aria-label={text.images.input(label)}
