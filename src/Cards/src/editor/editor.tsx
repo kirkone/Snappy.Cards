@@ -4,7 +4,7 @@ import { loadCard, rememberInstalledCard } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
-import { backgroundImage, backgroundStyle, themeStyle } from "../app/view-model";
+import { backgroundImage, backgroundStyle, textStyle, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type Theme } from "../model/card";
@@ -27,6 +27,7 @@ import { ImagePicker } from "./image-picker";
 import { LinkTab } from "./link-tab";
 import { type Tab, TabList } from "./tabs";
 import { text } from "./text";
+import { TextColorPicker } from "./text-color-picker";
 
 /** Where the cards live: the folder above the editor */
 const CARD_BASE = appRoot;
@@ -146,6 +147,10 @@ const LookTab = ({ draft, change }: { draft: Draft; change: Change }) => (
                 {text.look.reset}
             </button>
         </section>
+        <TextColorPicker
+            value={draft.textColor}
+            onChange={(textColor) => change((d) => ({ ...d, textColor }))}
+        />
         <div class="group">
             <label class="field">
                 <span>{text.look.visible}</span>
@@ -196,7 +201,11 @@ export const Editor = () => {
     }, [card]);
 
     const background = pipe(card.background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
-    const look = { ...themeStyle(card.theme), ...backgroundStyle(card.background) };
+    const look = {
+        ...themeStyle(card.theme),
+        ...backgroundStyle(card.background),
+        ...textStyle(card.textColor),
+    };
     const panel = {
         content: <ContentTab draft={draft} change={change} />,
         images: <ImagesTab draft={draft} change={change} />,

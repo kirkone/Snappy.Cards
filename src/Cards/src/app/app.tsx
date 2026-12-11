@@ -21,6 +21,7 @@ import {
     isApple,
     pageForKey,
     shareMode,
+    textStyle,
     themeStyle,
     viewFor,
     windowTitle,
@@ -206,6 +207,7 @@ export const App = () => {
             style={{
                 ...themeStyle(O.flatMap((c: Card) => c.theme)(loaded)),
                 ...backgroundStyle(cardBackground),
+                ...textStyle(O.flatMap((c: Card) => c.textColor)(loaded)),
             }}
         >
             {O.isSome(background) ? (

@@ -104,19 +104,14 @@ button {
      * White on a dark surface, black on a light one. The surface is the glass over
      * what is behind it, as much of each as the glass covers. Behind it is the
      * backdrop, which is known without an image: about the middle of its light.
-     * An image is not known, so there the glass alone decides (see the halo).
+     * An image is not known, so there the glass alone decides. Where that is
+     * wrong, the card sets a color of its own (`text=h.c.l`).
      * Not contrast-color(): this works in older browsers too. Fully opaque: over a
      * bright background softer text falls below a contrast of 4.5:1.
      */
     --behind: oklch(from var(--light) calc(l * 0.6) c h);
     --surface: color-mix(in oklab, var(--color-primary) calc(var(--a) * 1%), var(--behind));
-    --color-text: oklch(from var(--surface) clamp(0, (0.6 - l) * 1000, 1) 0 0);
-    /*
-     * The less the glass covers, the more an image behind it shows, and its colors
-     * are not known. A halo of the other color keeps the text readable on any
-     * background; on opaque glass it is gone.
-     */
-    --color-halo: oklch(from var(--color-text) calc(1 - l) 0 0 / calc((1 - var(--a) / 100) * 0.9));
+    --color-text: var(--text-color, oklch(from var(--surface) clamp(0, (0.6 - l) * 1000, 1) 0 0));
     --blur: calc(var(--b) * 1px);
     /*
      * Without a background image: light from the top left, so it fits the shadow
@@ -250,13 +245,6 @@ button {
     border: 1px solid var(--color-border);
     border-radius: 2rem;
     box-shadow: var(--shadow);
-    text-shadow:
-        0 0 0.1em var(--color-halo),
-        0 0 0.4em var(--color-halo);
-
-    .icon {
-        filter: drop-shadow(0 0 0.1em var(--color-halo));
-    }
 }
 
 /* A strip along the bottom of a glass surface */

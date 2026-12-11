@@ -157,12 +157,17 @@ The look of the card as five whole numbers separated by dots:
 
 - **hue** 0 - 360: the color of the glass (OKLCH hue)
 - **chroma** 0 - 100: how colorful the glass is
-- **lightness** 0 - 100: how light the glass is; the text switches between light and dark on its own
+- **lightness** 0 - 100: how light the glass is; the text switches between white and black on its own, unless [`text`](#text) sets a color
 - **alpha** 0 - 100: how opaque the glass is
 - **blur** 0 - 100: how much the background behind the glass is blurred
 
 Example: `theme=60.30.90.55.30` gives a light, warm glass.
 Default is `265.10.30.20.20`. A theme with a missing or out of range value is ignored.
+
+### text
+
+The color of the text: `text=<hue>.<chroma>.<lightness>`, three whole numbers on the scale of [`theme`](#theme), *e.g. `text=330.60.70`* for pink. The icons take it too.
+Left out, the text is white or black, whichever the glass needs; with a background color, glass and color together decide. Over an image the glass alone decides, as the image is not known: where that reads badly, set a color. Any color is allowed, also one that is hard to read; the editor shows at once how it looks. A color with a missing or out of range value is ignored.
 
 ### QR codes
 

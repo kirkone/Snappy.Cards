@@ -22,6 +22,7 @@ import {
     photoFromDataUrl,
     qrFailure,
     shareMode,
+    textStyle,
     themeStyle,
     vCardFileName,
     viewFor,
@@ -38,6 +39,7 @@ const emptyCard: Card = {
     shape: O.none,
     maxDetails: O.none,
     theme: O.none,
+    textColor: O.none,
     entries: [],
 };
 
@@ -450,5 +452,17 @@ describe("scannableLink", () => {
         const params = (l: string) => l.slice(l.indexOf("#") + 1);
 
         expect(decodeCard(params(scannableLink(link)))).toEqual(decodeCard(params(link)));
+    });
+});
+
+describe("textStyle", () => {
+    test("a text color of its own, in the scale of the theme", () => {
+        expect(textStyle(O.some({ hue: 330, chroma: 60, lightness: 70 }))).toEqual({
+            "--text-color": "oklch(0.7 0.24 330)",
+        });
+    });
+
+    test("without one the stylesheet picks white or black", () => {
+        expect(textStyle(O.none)).toEqual({});
     });
 });

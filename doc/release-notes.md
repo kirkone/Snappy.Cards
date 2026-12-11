@@ -20,7 +20,8 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 - **Display text** for every line: `web=blog.example.com|My blog` (#96).
 - **The same line more than once**, in the order of the link (#51, #81).
 - **Avatar shapes**: `shape=round|square|portrait|landscape|original` (#87).
-- **Theme**: hue, colorfulness, lightness, opacity and blur of the glass, `theme=265.10.30.20.20`; the text color follows the glass on its own.
+- **Theme**: hue, colorfulness, lightness, opacity and blur of the glass, `theme=265.10.30.20.20`; the text is white or black as the glass and a background color need.
+- **Text color** of your own: `text=330.60.70`, any color, for the text and the icons.
 - **Background color** instead of an image: `background=color:200.40.45`, a light from the top left in that color. Without a background the light is a quiet gray tinted by the glass, also on dark glass, and the editor shows it as the card does.
 - **`cfgMaxDetails=0`** folds all lines away (#95).
 - **Install** a card on your home screen or desktop; it opens that card, and edits made in the installed app stay. **Offline** once a card has been opened (#20).

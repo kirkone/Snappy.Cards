@@ -7,16 +7,15 @@ export type ImageRef =
     /** An image on another host */
     | Readonly<{ kind: "url"; url: string }>;
 
-/**
- * A color instead of a background image, whole numbers like the theme: `hue` 0-360
- * (hue in OKLCH), `chroma` and `lightness` 0-100. `color:h.c.l` in the URL.
- */
-export type BackgroundColor = Readonly<{
-    kind: "color";
+/** A color, whole numbers like the theme: `hue` 0-360 (hue in OKLCH), `chroma` and `lightness` 0-100 */
+export type Color = Readonly<{
     hue: number;
     chroma: number;
     lightness: number;
 }>;
+
+/** A color instead of a background image. `color:h.c.l` in the URL. */
+export type BackgroundColor = Readonly<{ kind: "color" } & Color>;
 
 /** Behind the card: an image or a color, never both */
 export type Background = ImageRef | BackgroundColor;
@@ -68,6 +67,8 @@ export type Card = Readonly<{
     maxDetails: O.Option<number>;
     /** Without a theme the card uses the default look */
     theme: O.Option<Theme>;
+    /** The color of the text; without it, white or black, whichever the glass needs */
+    textColor: O.Option<Color>;
     entries: ReadonlyArray<Entry>;
 }>;
 

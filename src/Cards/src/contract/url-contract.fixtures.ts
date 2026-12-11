@@ -59,6 +59,8 @@ export type ExpectedCard = Readonly<{
     maxDetails?: number;
     /** `[hue, chroma, lightness, alpha, blur]` */
     theme?: readonly [number, number, number, number, number];
+    /** `[hue, chroma, lightness]` */
+    textColor?: readonly [number, number, number];
     /** Contact entries in the order they are shown */
     entries: ReadonlyArray<ExpectedEntry>;
 }>;
@@ -336,6 +338,19 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         hash: "#theme=360.100.100.100.0",
         card: { theme: [360, 100, 100, 100, 0], entries: [] },
         change: { changedIn: "#15, #60", before: "the look could not be changed" },
+    },
+    {
+        description: "text sets the color of the text: hue, chroma and lightness",
+        search: "",
+        hash: "#text=330.60.70",
+        card: { textColor: [330, 60, 70], entries: [] },
+    },
+    {
+        description:
+            "a text color with a wrong number of values or a value out of range is ignored",
+        search: "",
+        hash: "#text=330.60&text=0.101.0",
+        card: { entries: [] },
     },
     {
         description: "a theme with a wrong number of values or a value out of range is ignored",
