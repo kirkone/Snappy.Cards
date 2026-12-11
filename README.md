@@ -51,7 +51,7 @@ https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&ma
 
 ## Parameters
 
-All parameters are optional, in any order. They can follow `#` (recommended, never sent to a server) or `?`.
+All parameters are optional, in any order. They follow `#`, so they never reach a server. Parameters after `?` are not read.
 
 ```
 https://snappy.cards/#name={name}&job={job}&phone={phone}&mail={mail}&web={web}&sub={footer}&avatar={image}&background={image}
@@ -167,7 +167,7 @@ A QR code holds the card packed, so it gets as small as it can: `https://snappy.
 
 The link to copy and send stays readable. Both open the same card.
 
-The compressed links of the old Snappy Cards (`data=…`) do not open anymore; they show the start page, saying there is no card to read in the link. Plain links from back then, and every QR code printed with them, still work.
+The compressed links of the old Snappy Cards (`data=…`) do not open anymore; they show the start page, saying there is no card to read in the link. Plain `#` links from back then, and every QR code printed with them, still work.
 
 ## Host it yourself
 

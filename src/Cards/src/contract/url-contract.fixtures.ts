@@ -154,20 +154,18 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         card: { entries: [["phone", " 49 123"]] },
     },
     {
-        description: "parameters in the query string",
+        description: "parameters in the query string are not read: they would reach the server",
         search: "?name=Katherine%20Johnson&mail=katherine%40example.com",
         hash: "",
-        card: {
-            name: "Katherine Johnson",
-            entries: [["mail", "katherine@example.com"]],
-        },
+        card: { entries: [] },
+        change: { changedIn: "#99", before: "the query string was read like the fragment" },
     },
     {
-        description:
-            "query string and fragment: the query string wins, the fragment is ignored completely",
-        search: "?name=From%20Query",
+        description: "query string and fragment: only the fragment is read",
+        search: "?ref=abc123&name=From%20Query",
         hash: "#name=From%20Fragment&job=Only%20In%20Fragment",
-        card: { name: "From Query", entries: [] },
+        card: { name: "From Fragment", job: "Only In Fragment", entries: [] },
+        change: { changedIn: "#99", before: "the query string won, the fragment was ignored" },
     },
     {
         description: "deprecated twt is read as twitter",
