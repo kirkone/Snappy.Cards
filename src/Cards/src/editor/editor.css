@@ -26,6 +26,8 @@
 
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
+    /* As wide as the window, whatever is inside */
+    grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
     color: var(--panel-text);
     background: var(--panel-surface);
@@ -56,17 +58,23 @@
         min-width: 0;
         font-size: 1.8rem;
         font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
 
         .icon {
             font-size: 2.4rem;
+        }
+
+        /* A long heading shortens on a phone, the buttons stay in view */
+        span {
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
     }
 }
 
 .toolbar {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 0.4rem;

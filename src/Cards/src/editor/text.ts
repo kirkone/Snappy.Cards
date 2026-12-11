@@ -6,7 +6,7 @@ import { de } from "./text.de";
 /** The texts of the editor, in English */
 const en = {
     title: "Snappy Cards Editor",
-    heading: "Make your card",
+    heading: "Make yourself a Snappy Card",
     preview: "Preview",
     tabs: {
         label: "Parts of the card",

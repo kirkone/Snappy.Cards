@@ -3,7 +3,7 @@ import type { EditorText } from "./text";
 /** The texts of the editor, in German */
 export const de: EditorText = {
     title: "Snappy Cards Editor",
-    heading: "Gestalte deine Karte",
+    heading: "Gestalte dir eine Snappy Card",
     preview: "Vorschau",
     tabs: {
         label: "Teile der Karte",
