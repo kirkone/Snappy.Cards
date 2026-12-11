@@ -444,7 +444,8 @@
 
 /* Dark modules on white, as every scanner expects */
 .link-qr {
-    width: min(20rem, 100%);
+    /* As wide as the column: big enough to scan from the screen */
+    width: 100%;
     aspect-ratio: 1;
     padding: 1rem;
     background: #fff;
