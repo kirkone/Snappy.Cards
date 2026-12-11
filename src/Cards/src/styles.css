@@ -109,6 +109,16 @@ button {
      */
     --color-text: oklch(from var(--color-primary) clamp(0, (0.6 - l) * 1000, 1) 0 0);
     --blur: calc(var(--b) * 1px);
+    /*
+     * Without a background image: light from the top left, so it fits the shadow
+     * of the card. Its brightness is fixed, so dark glass gets a glow too; the
+     * glass only gives it its hue and a little of its color.
+     */
+    --backdrop: radial-gradient(
+        circle at top -30% left -10%,
+        oklch(from var(--color-primary) 0.6 min(c, 0.05) h),
+        oklch(0.12 0 0)
+    );
     --shadow:
         0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.1),
         5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.1),
@@ -147,11 +157,7 @@ button {
     scroll-snap-type: y mandatory;
     scroll-behavior: smooth;
     color: var(--color-text);
-    background: radial-gradient(
-        circle at top -30% left -10%,
-        oklch(from var(--color-primary) l c h / 35%),
-        #000
-    );
+    background: var(--backdrop);
 }
 
 /* The background image stays in place while the pages scroll over it */

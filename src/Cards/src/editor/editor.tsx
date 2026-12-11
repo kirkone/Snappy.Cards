@@ -427,7 +427,7 @@ export const Editor = () => {
     ) : null;
 
     return (
-        <div class="editor">
+        <div class="editor" style={themeStyle(card.theme)}>
             {/* The card's background lies behind the whole editor */}
             {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
