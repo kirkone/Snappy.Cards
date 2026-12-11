@@ -11,6 +11,7 @@ import {
     type Draft,
     emptyDraft,
     fromCard,
+    linkedCard,
     moveEntry,
     moveEntryTo,
     removeEntry,
@@ -212,5 +213,15 @@ describe("avatar shape", () => {
 
     test("a card without shape opens as round", () => {
         expect(fromCard(toCard(emptyDraft)).shape).toBe("round");
+    });
+});
+
+describe("linkedCard", () => {
+    test("shows a value as its link reads it: a pipe starts the display text", () => {
+        const draft = addEntry(emptyDraft, { kind: "free", icon: "cake" });
+        const [entry] = draft.entries;
+        const card = linkedCard(entry ? updateEntry(draft, entry.id, { value: "A|B" }) : draft);
+
+        expect(card.entries).toEqual([freeEntry("cake", "A", O.some("B"))]);
     });
 });

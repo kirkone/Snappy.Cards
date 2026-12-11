@@ -5,6 +5,7 @@ import { type ExpandError, expandParams } from "../model/compression";
 import { decodeCard, paramsFromLocation } from "../model/url-codec";
 import { toVCard } from "../model/vcard";
 import { avatarOf } from "./images";
+import { appRoot } from "./root";
 import { photoFromDataUrl, type ShareMode, vCardFileName } from "./view-model";
 
 // The only places that talk to the browser: reading the location, sharing,
@@ -164,7 +165,8 @@ export const registerServiceWorker = (base: string): void => {
 // the app is remembered on this device and opened from then on.
 // ============================================================================
 
-const INSTALLED_CARD_KEY = "snappy-cards-installed-card";
+/** One per folder: the storage is shared by every app on the site, as are the caches */
+const INSTALLED_CARD_KEY = `snappy-cards-installed-card ${appRoot}`;
 
 /** Whether the page runs as an installed app, not in a browser tab */
 export const isInstalledApp = (): boolean =>
@@ -188,8 +190,9 @@ export const openRememberedCard = (): void => {
         return;
     }
     try {
+        // An empty card is a card too: only nothing stored means nothing to open
         const hash = localStorage.getItem(INSTALLED_CARD_KEY);
-        if (hash && hash !== window.location.hash) {
+        if (hash !== null && hash !== window.location.hash) {
             history.replaceState(null, "", `${window.location.pathname}${hash}`);
         }
     } catch {

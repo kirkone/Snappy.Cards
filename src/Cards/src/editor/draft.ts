@@ -12,6 +12,7 @@ import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
 import {
     backgroundToParam,
+    decodeCard,
     encodeCard,
     entryParam,
     parseBackground,
@@ -154,6 +155,12 @@ export const toCard = (draft: Draft): Card => ({
         ),
     ),
 });
+
+/**
+ * The card as its link will show it. The preview uses this, so what the form
+ * allows but the link reads differently, e.g. a `|` in a value, shows as it will be.
+ */
+export const linkedCard = (draft: Draft): Card => decodeCard(encodeCard(toCard(draft)));
 
 // ============================================================================
 // Entries

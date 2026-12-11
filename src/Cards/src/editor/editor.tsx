@@ -16,7 +16,7 @@ import {
     type Draft,
     emptyDraft,
     fromCard,
-    toCard,
+    linkedCard,
     visibleOptions,
 } from "./draft";
 import { EditorIcon } from "./editor-icon";
@@ -181,7 +181,7 @@ export const Editor = () => {
     // The form folded away, so the card is seen as a whole
     const [previewOnly, setPreviewOnly] = useState(false);
     const draft = steps.present;
-    const card = useMemo(() => toCard(draft), [draft]);
+    const card = useMemo(() => linkedCard(draft), [draft]);
     const change: Change = (update) => setSteps((h) => H.record(h, update(h.present), Date.now()));
 
     // Start from the card in the editor's own link, e.g. "Edit this card"

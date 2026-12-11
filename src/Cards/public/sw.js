@@ -53,14 +53,27 @@ const trim = async (cache, limit) => {
 /** The built-in images, in every size */
 const isImage = (url) => new URL(url, self.location.href).pathname.includes("/images/snappy/");
 
+/**
+ * Keeps a response. Best effort: storage may be full or off, and that must never
+ * cost a response the network has already given.
+ */
 const put = async (request, response) => {
     if (response.ok && response.type === "basic") {
-        const name = isImage(typeof request === "string" ? request : request.url) ? IMAGES : APP;
-        const cache = await caches.open(name);
-        await cache.put(request, response);
-        await trim(cache, LIMITS[name]);
+        try {
+            const name = isImage(typeof request === "string" ? request : request.url)
+                ? IMAGES
+                : APP;
+            const cache = await caches.open(name);
+            await cache.put(request, response);
+            await trim(cache, LIMITS[name]);
+        } catch {
+            // Not kept this time; the network answered all the same
+        }
     }
 };
+
+/** A kept copy, or none: a cache that cannot be read is a cache without the file */
+const cached = (request, options) => caches.match(request, options).catch(() => undefined);
 
 /** Files with a hash in their name and the built-in images never change */
 const isImmutable = (url) => url.pathname.includes("/assets/") || isImage(url.href);
@@ -68,34 +81,40 @@ const isImmutable = (url) => url.pathname.includes("/assets/") || isImage(url.hr
 // A cached copy fits whatever headers the request has, as the files never vary
 const MATCH = { ignoreVary: true };
 
-/** Where a file is kept: its address without query string and fragment */
+/**
+ * A page of this app: the card itself is after the "#", the query string never
+ * tells one page from another. For other files it may, so they keep it.
+ */
+const isPage = (url) => url.pathname.endsWith("/") || url.pathname.endsWith(".html");
+
+/** Where a file is kept: its address without fragment, and a page without query string */
 const keyOf = (link) => {
     const url = new URL(link, self.location.href);
-    return `${url.origin}${url.pathname}`;
+    return `${url.origin}${url.pathname}${isPage(url) ? "" : url.search}`;
 };
 
-const networkFirst = async (request) => {
+const networkFirst = async (request, later) => {
     try {
         const response = await fetch(request);
-        await put(keyOf(request.url), response.clone());
+        later(put(keyOf(request.url), response.clone()));
         return response;
     } catch (error) {
-        const cached = await caches.match(request, { ...MATCH, ignoreSearch: true });
-        if (cached) {
-            return cached;
+        const copy = await cached(keyOf(request.url), MATCH);
+        if (copy) {
+            return copy;
         }
         throw error;
     }
 };
 
-const cacheFirst = async (request) => {
-    const cached = await caches.match(request, MATCH);
-    if (cached) {
-        return cached;
+const cacheFirst = async (request, later) => {
+    const copy = await cached(keyOf(request.url), MATCH);
+    if (copy) {
+        return copy;
     }
     const response = await fetch(request);
     // Kept once per file: `icons.svg#a` and `icons.svg#b` are the same file
-    await put(keyOf(request.url), response.clone());
+    later(put(keyOf(request.url), response.clone()));
     return response;
 };
 
@@ -109,7 +128,7 @@ self.addEventListener("message", (event) => {
     }
     const keep = async (link) => {
         const url = new URL(keyOf(link));
-        if (url.origin !== self.location.origin || (await caches.match(url.href, MATCH))) {
+        if (url.origin !== self.location.origin || (await cached(url.href, MATCH))) {
             return;
         }
         try {
@@ -128,5 +147,7 @@ self.addEventListener("fetch", (event) => {
     if (request.method !== "GET" || url.origin !== self.location.origin) {
         return;
     }
-    event.respondWith(isImmutable(url) ? cacheFirst(request) : networkFirst(request));
+    // The answer goes out at once; keeping a copy may finish after it
+    const later = (work) => event.waitUntil(work);
+    event.respondWith(isImmutable(url) ? cacheFirst(request, later) : networkFirst(request, later));
 });

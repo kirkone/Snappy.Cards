@@ -12,9 +12,11 @@
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { availableParallelism, EOL } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const root = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Z]:)/i, "$1");
+// Spaces and other characters in the path stay as they are, on every system
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const originals = join(root, "images/originals");
 const output = join(root, "src/Cards/public/images/snappy");
 const manifest = join(root, "src/Cards/src/assets/snappy-images.json");
