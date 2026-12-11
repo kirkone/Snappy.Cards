@@ -14,19 +14,7 @@ export const de: EditorText = {
     toolbar: {
         undo: "Rückgängig",
         redo: "Wiederholen",
-        share: "Teilen",
-    },
-    link: {
-        heading: "Teile deine Karte",
-        copy: "Link kopieren",
-        copied: "Kopiert",
-        copyFailed: "Kopieren fehlgeschlagen",
-        open: "In neuem Tab öffnen",
-        system: "Teilen…",
-        qr: "QR-Code deiner Karte",
-        svg: "QR-Code als SVG herunterladen",
-        png: "QR-Code als PNG herunterladen",
-        close: "Schließen",
+        previewOnly: "Nur die Karte zeigen",
     },
     about: {
         name: "Name",
@@ -86,5 +74,5 @@ export const de: EditorText = {
         folded: "Keine, alle eingeklappt",
         visibleHint: "Die übrigen Einträge sind auf der Karte hinter einem Knopf eingeklappt.",
     },
-    done: "Fertig",
+    done: "Zur Karte",
 };

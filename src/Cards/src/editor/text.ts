@@ -17,19 +17,7 @@ const en = {
     toolbar: {
         undo: "Undo",
         redo: "Redo",
-        share: "Share",
-    },
-    link: {
-        heading: "Share your card",
-        copy: "Copy link",
-        copied: "Copied",
-        copyFailed: "Copy failed",
-        open: "Open in a new tab",
-        system: "Share…",
-        qr: "QR code of your card",
-        svg: "Download the QR code as SVG",
-        png: "Download the QR code as PNG",
-        close: "Close",
+        previewOnly: "Show only the card",
     },
     about: {
         name: "Name",
@@ -91,7 +79,7 @@ const en = {
         folded: "None, all folded away",
         visibleHint: "The other entries are folded away behind a button on the card.",
     },
-    done: "Done",
+    done: "View card",
 };
 
 export type EditorText = typeof en;

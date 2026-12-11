@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
-import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/effects";
+import { loadCard, rememberInstalledCard } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
-import {
-    backgroundImage,
-    backgroundStyle,
-    cardFileName,
-    platformName,
-    themeStyle,
-} from "../app/view-model";
+import { backgroundImage, backgroundStyle, platformName, themeStyle } from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
-import { packedLink } from "../model/compression";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard, parseShape } from "../model/url-codec";
@@ -479,136 +472,6 @@ const TabList = ({ active, select }: { active: Tab; select: (tab: Tab) => void }
 );
 
 // ============================================================================
-// Share: the link, its QR code and the downloads
-// ============================================================================
-
-type CopyState = "idle" | "copied" | "failed";
-
-/** Smallest PNG in pixels: sharp enough for print at a few centimeters */
-const QR_PNG_MINIMUM = 1024;
-
-/** The QR code of the card; the generator loads only when it is needed */
-const qrCode = async (link: string) => {
-    const [{ qrPngSize, qrSvg }, packed] = await Promise.all([
-        import("../app/qr"),
-        packedLink(link),
-    ]);
-
-    return { svg: qrSvg(packed), pngSize: qrPngSize(packed, QR_PNG_MINIMUM) };
-};
-
-const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | "png") => {
-    const { svg, pngSize } = await qrCode(link);
-    const blob =
-        format === "svg"
-            ? new Blob([svg], { type: "image/svg+xml" })
-            : await svgToPng(svg, pngSize);
-
-    downloadBlob(blob, cardFileName(name, format));
-};
-
-type ShareDialogProps = Readonly<{
-    dialog: preact.RefObject<HTMLDialogElement | null>;
-    open: boolean;
-    onClose: () => void;
-    link: string;
-    name: O.Option<string>;
-}>;
-
-const ShareDialog = ({ dialog, open, onClose, link, name }: ShareDialogProps) => {
-    const [copy, setCopy] = useState<CopyState>("idle");
-    const [qr, setQr] = useState<string>();
-    useEffect(() => setCopy("idle"), [link]);
-
-    // The code is drawn while the dialog is open, and again when the card changes
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-        let current = true;
-        void qrCode(link).then(({ svg }) => {
-            if (current) {
-                setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`);
-            }
-        });
-
-        return () => {
-            current = false;
-        };
-    }, [open, link]);
-
-    return (
-        <dialog ref={dialog} class="share-dialog" aria-labelledby="share-heading" onClose={onClose}>
-            <header>
-                <h2 id="share-heading">{text.link.heading}</h2>
-                <button
-                    type="button"
-                    class="dialog-close"
-                    aria-label={text.link.close}
-                    onClick={() => dialog.current?.close()}
-                >
-                    <Icon id="close-line" />
-                </button>
-            </header>
-            <div class="share-body">
-                <div class="share-qr">
-                    {open && qr ? <img src={qr} alt={text.link.qr} /> : null}
-                </div>
-                <output class="link">{link}</output>
-                <div class="share-actions">
-                    <button
-                        type="button"
-                        class="primary"
-                        onClick={() =>
-                            navigator.clipboard.writeText(link).then(
-                                () => setCopy("copied"),
-                                () => setCopy("failed"),
-                            )
-                        }
-                    >
-                        <Icon id="file-copy-line" />
-                        {copy === "copied"
-                            ? text.link.copied
-                            : copy === "failed"
-                              ? text.link.copyFailed
-                              : text.link.copy}
-                    </button>
-                    {"share" in navigator ? (
-                        <button
-                            type="button"
-                            onClick={() => void navigator.share({ url: link }).catch(() => {})}
-                        >
-                            <Icon id="share-box-line" />
-                            {text.link.system}
-                        </button>
-                    ) : null}
-                    <a class="button" href={link} target="_blank" rel="noopener">
-                        <Icon id="external-link-line" />
-                        {text.link.open}
-                    </a>
-                    <button
-                        type="button"
-                        aria-label={text.link.svg}
-                        onClick={() => void downloadQr(link, name, "svg")}
-                    >
-                        <Icon id="download-2-line" />
-                        SVG
-                    </button>
-                    <button
-                        type="button"
-                        aria-label={text.link.png}
-                        onClick={() => void downloadQr(link, name, "png")}
-                    >
-                        <Icon id="download-2-line" />
-                        PNG
-                    </button>
-                </div>
-            </div>
-        </dialog>
-    );
-};
-
-// ============================================================================
 // Editor
 // ============================================================================
 
@@ -616,8 +479,8 @@ export const Editor = () => {
     const [steps, setSteps] = useState(() => H.start<Draft>(emptyDraft));
     const [tab, setTab] = useState<Tab>("content");
     const [expanded, setExpanded] = useState(false);
-    const share = useRef<HTMLDialogElement>(null);
-    const [sharing, setSharing] = useState(false);
+    // The form folded away, so the card is seen as a whole
+    const [previewOnly, setPreviewOnly] = useState(false);
     const draft = steps.present;
     const card = useMemo(() => toCard(draft), [draft]);
     const change: Change = (update) => setSteps((h) => H.record(h, update(h.present), Date.now()));
@@ -643,9 +506,12 @@ export const Editor = () => {
     const Panel = { content: ContentTab, images: ImagesTab, look: LookTab }[tab];
 
     return (
-        <div class="editor">
+        <div class={`editor ${previewOnly ? "preview-only" : ""}`}>
             <header class="top-bar">
-                <h1>{text.heading}</h1>
+                <h1>
+                    <Icon id="snappy-line" />
+                    {text.heading}
+                </h1>
                 <div class="toolbar">
                     <button
                         type="button"
@@ -667,26 +533,25 @@ export const Editor = () => {
                     >
                         <Icon id="arrow-go-forward-line" />
                     </button>
+                    <button
+                        type="button"
+                        class="icon-button"
+                        aria-label={text.toolbar.previewOnly}
+                        title={text.toolbar.previewOnly}
+                        aria-pressed={previewOnly}
+                        onClick={() => setPreviewOnly((p) => !p)}
+                    >
+                        <Icon id="layout-left-line" />
+                    </button>
                     {/* Leaves the editor for the finished card, in the same window */}
                     <a class="button" href={link} onClick={() => rememberInstalledCard(link)}>
                         <Icon id="id-card-line" />
                         <span class="label">{text.done}</span>
                     </a>
-                    <button
-                        type="button"
-                        class="button primary"
-                        onClick={() => {
-                            setSharing(true);
-                            share.current?.showModal();
-                        }}
-                    >
-                        <Icon id="share-fill" />
-                        <span class="label">{text.toolbar.share}</span>
-                    </button>
                 </div>
             </header>
             <main class="workspace">
-                <section class="inspector">
+                <section class="inspector" hidden={previewOnly}>
                     <TabList active={tab} select={setTab} />
                     <div
                         class="tab-panel"
@@ -718,13 +583,6 @@ export const Editor = () => {
                     />
                 </section>
             </main>
-            <ShareDialog
-                dialog={share}
-                open={sharing}
-                onClose={() => setSharing(false)}
-                link={link}
-                name={card.name}
-            />
         </div>
     );
 };
