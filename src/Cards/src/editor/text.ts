@@ -20,6 +20,12 @@ const en = {
         redo: "Redo",
         previewOnly: "Show only the card",
     },
+    /** When the editor's link holds no card it can read; the link stays until something changes */
+    unreadable: {
+        newer: "This link was made by a newer version of Snappy Cards, so the editor starts empty. Try reloading the page. The link stays in the address bar until you change something.",
+        unreadable:
+            "This link holds no card that can be read, so the editor starts empty. The link stays in the address bar until you change something.",
+    },
     link: {
         heading: "Your link",
         copy: "Copy link",

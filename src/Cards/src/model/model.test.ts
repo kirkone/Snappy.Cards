@@ -58,6 +58,17 @@ describe("platforms", () => {
         expect(platformHref("phone", "+49 123/456.789")).toBe("tel:+49123456789");
     });
 
+    test("mail links hold the address alone, nothing that fills in the message", () => {
+        expect(platformHref("mail", "ada@example.com")).toBe("mailto:ada@example.com");
+        expect(platformHref("mail", " ada@example.com ")).toBe("mailto:ada@example.com");
+        expect(platformHref("mail", "ada@example.com?bcc=eve@example.com&body=Hi")).toBe(
+            "mailto:ada@example.com",
+        );
+        expect(platformHref("mail", "ada@example.com,eve@example.com")).toBe(
+            "mailto:ada@example.com",
+        );
+    });
+
     test("phone links keep extensions, pauses and service codes", () => {
         expect(platformHref("phone", "+1 202 555 0100;ext=42")).toBe("tel:+12025550100;ext=42");
         expect(platformHref("phone", "+1 202 555 0100,42")).toBe("tel:+12025550100,42");
