@@ -22,13 +22,8 @@
     display: grid;
     grid-template-columns: minmax(32rem, 48rem) 1fr;
     height: 100dvh;
-    /* Also behind the preview on phones, so the form does not show through it */
-    --editor-backdrop: radial-gradient(
-        circle at top -30% left -10%,
-        oklch(from var(--color-primary) l c h / 35%),
-        #000
-    );
-    background: var(--editor-backdrop);
+    /* The card's own background, with the colors of its glass */
+    background: var(--backdrop);
 
     @media (width < 800px) {
         grid-template-columns: 1fr;
@@ -429,8 +424,8 @@
         /* A tall card scrolls instead of losing its top */
         align-items: safe center;
         overflow: auto;
-        /* The gradient is partly transparent; black keeps the form from showing through */
-        background: var(--editor-backdrop), #000;
+        /* The same background, so the form scrolling under it does not show through */
+        background: var(--backdrop);
         border-bottom: 1px solid var(--panel-line);
 
         > .backdrop {
