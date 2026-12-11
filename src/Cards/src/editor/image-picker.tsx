@@ -4,6 +4,7 @@ import { avatarOf, snappyImages, thumbnailOf } from "../app/images";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { parseImage } from "../model/url-codec";
+import { EditorIcon } from "./editor-icon";
 import { text } from "./text";
 
 type ImagePickerProps = Readonly<{
@@ -90,7 +91,7 @@ export const ImagePicker = ({
                         aria-label={text.images.close}
                         onClick={() => dialog.current?.close()}
                     >
-                        <Icon id="close-line" />
+                        <EditorIcon id="close-line" />
                     </button>
                 </header>
                 {open ? (

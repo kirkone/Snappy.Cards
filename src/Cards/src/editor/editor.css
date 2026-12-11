@@ -427,44 +427,6 @@
     }
 }
 
-/* ============================================================================
- * Link: the whole link, the QR code and its files
- * ========================================================================= */
-
-.link {
-    padding-bottom: 0.8rem;
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-    font-size: 1.3rem;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-    color: var(--panel-muted);
-    border-bottom: 1px solid var(--panel-line);
-    user-select: all;
-}
-
-/* Dark modules on white, as every scanner expects */
-.link-qr {
-    /* As wide as the column: big enough to scan from the screen */
-    width: 100%;
-    aspect-ratio: 1;
-    padding: 1rem;
-    background: #fff;
-    border-radius: 0.8rem;
-
-    img {
-        display: block;
-        width: 100%;
-        height: 100%;
-    }
-}
-
-.link-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 2.4rem;
-    color: var(--panel-accent);
-}
-
 .form .add-entry {
     appearance: none;
     color: var(--panel-accent);
@@ -474,117 +436,11 @@
     cursor: pointer;
 }
 
-.slider {
-    display: grid;
-    grid-template-columns: 11rem 1fr 3.5rem;
-    align-items: center;
-    gap: 1rem;
+/* ============================================================================
+ * Images: the image picker, its dialog, and the choice of background
+ * ========================================================================= */
 
-    output {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-    }
-}
-
-/*
- * Sliders as glass: the track shows what the slider does, with the current values
- * (set as --h, --c, --l and --a on the Look panel), the knob is the glass color.
- */
-.range {
-    --track: var(--panel-field);
-    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
-
-    appearance: none;
-    width: 100%;
-    height: 2.4rem;
-    background: transparent;
-    cursor: pointer;
-
-    &::-webkit-slider-runnable-track {
-        height: 0.8rem;
-        background: var(--track);
-        border: 1px solid var(--panel-line);
-        border-radius: 1rem;
-    }
-
-    &::-moz-range-track {
-        height: 0.8rem;
-        background: var(--track);
-        border: 1px solid var(--panel-line);
-        border-radius: 1rem;
-    }
-
-    &::-webkit-slider-thumb {
-        appearance: none;
-        width: 2rem;
-        height: 2rem;
-        /* Centers the knob on the track, which Chromium and Safari do not do */
-        margin-top: calc(-0.6rem - 1px);
-        background: var(--knob);
-        border: 2px solid oklch(1 0 0 / 0.9);
-        border-radius: 50%;
-        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
-    }
-
-    &::-moz-range-thumb {
-        width: 2rem;
-        height: 2rem;
-        background: var(--knob);
-        border: 2px solid oklch(1 0 0 / 0.9);
-        border-radius: 50%;
-        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
-    }
-
-    &:focus-visible {
-        outline: none;
-
-        &::-webkit-slider-thumb {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: 2px;
-        }
-
-        &::-moz-range-thumb {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: 2px;
-        }
-    }
-}
-
-.range-hue {
-    --track: linear-gradient(
-        to right in oklch,
-        oklch(0.7 0.15 0),
-        oklch(0.7 0.15 60),
-        oklch(0.7 0.15 120),
-        oklch(0.7 0.15 180),
-        oklch(0.7 0.15 240),
-        oklch(0.7 0.15 300),
-        oklch(0.7 0.15 360)
-    );
-}
-
-.range-chroma {
-    --track: linear-gradient(to right in oklch, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
-}
-
-.range-lightness {
-    --track: linear-gradient(
-        to right in oklch,
-        oklch(0 calc(var(--c) / 250) var(--h)),
-        oklch(1 calc(var(--c) / 250) var(--h))
-    );
-}
-
-.range-alpha {
-    --track: linear-gradient(to right, transparent, var(--knob));
-}
-
-.link-button {
-    align-self: flex-start;
-    color: var(--panel-accent);
-}
-
-/* Image picker: the chosen image, its value, and a dialog with all built-in images */
+/* The chosen image, its value, and a dialog with all built-in images */
 .image-picker {
     display: flex;
     flex-direction: column;
@@ -698,7 +554,6 @@
     background: var(--panel-field);
 }
 
-/* A color instead of an image: the choice in the dialog, the swatch and its sliders */
 /* Background: the kind first, then only what that kind needs */
 .background-picker {
     display: flex;
@@ -706,7 +561,7 @@
     gap: 0.8rem;
 }
 
-/* Three choices in one row, the chosen one lit; real radio buttons underneath */
+/* Three choices as words on a line, the chosen one underlined; real radio buttons underneath */
 .segmented {
     display: flex;
     gap: 2rem;
@@ -751,9 +606,203 @@
     gap: 1.2rem;
 }
 
+/* ============================================================================
+ * Dialog: the frame of every dialog in the editor
+ * ========================================================================= */
+
+.editor dialog {
+    margin: auto;
+    padding: 0;
+    color: var(--panel-text);
+    background: var(--panel-surface);
+    border: 1px solid var(--panel-line);
+    border-radius: 2rem;
+    box-shadow: var(--panel-shadow);
+
+    &::backdrop {
+        background: oklch(0 0 0 / 0.45);
+    }
+
+    > header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        background: var(--panel-surface);
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 600;
+        }
+    }
+}
+
+.image-close {
+    font-size: 2.4rem;
+}
+
+/* ============================================================================
+ * Look: the sliders of the glass
+ * ========================================================================= */
+
+.slider {
+    display: grid;
+    grid-template-columns: 11rem 1fr 3.5rem;
+    align-items: center;
+    gap: 1rem;
+
+    output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
 /*
- * Customizable select: the open list as glass, options with their icons. Browsers
- * without it keep the system list.
+ * The track shows what the slider does, with the current values (set as --h,
+ * --c, --l and --a on the Look tab); the knob is the color of the glass.
+ */
+.range {
+    --track: var(--panel-field);
+    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+
+    appearance: none;
+    width: 100%;
+    height: 2.4rem;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-moz-range-track {
+        height: 0.8rem;
+        background: var(--track);
+        border: 1px solid var(--panel-line);
+        border-radius: 1rem;
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: 2rem;
+        height: 2rem;
+        /* Centers the knob on the track, which Chromium and Safari do not do */
+        margin-top: calc(-0.6rem - 1px);
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &::-moz-range-thumb {
+        width: 2rem;
+        height: 2rem;
+        background: var(--knob);
+        border: 2px solid oklch(1 0 0 / 0.9);
+        border-radius: 50%;
+        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::-webkit-slider-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+
+        &::-moz-range-thumb {
+            outline: 2px solid var(--panel-accent);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.range-hue {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0.7 0.15 0),
+        oklch(0.7 0.15 60),
+        oklch(0.7 0.15 120),
+        oklch(0.7 0.15 180),
+        oklch(0.7 0.15 240),
+        oklch(0.7 0.15 300),
+        oklch(0.7 0.15 360)
+    );
+}
+
+.range-chroma {
+    --track: linear-gradient(to right in oklch, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
+}
+
+.range-lightness {
+    --track: linear-gradient(
+        to right in oklch,
+        oklch(0 calc(var(--c) / 250) var(--h)),
+        oklch(1 calc(var(--c) / 250) var(--h))
+    );
+}
+
+.range-alpha {
+    --track: linear-gradient(to right, transparent, var(--knob));
+}
+
+.link-button {
+    align-self: flex-start;
+    color: var(--panel-accent);
+}
+
+/* ============================================================================
+ * Link: the whole link, the QR code and its files
+ * ========================================================================= */
+
+.link {
+    padding-bottom: 0.8rem;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 1.3rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    color: var(--panel-muted);
+    border-bottom: 1px solid var(--panel-line);
+    user-select: all;
+}
+
+/* Dark modules on white, as every scanner expects */
+.link-qr {
+    /* As wide as the column: big enough to scan from the screen */
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 1rem;
+    background: #fff;
+    border-radius: 0.8rem;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.link-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 2.4rem;
+    color: var(--panel-accent);
+}
+
+/* ============================================================================
+ * Selects: the open list in the editor's colors, where the browser allows it
+ * ========================================================================= */
+
+/*
+ * Customizable select: the open list on the editor's surface, options with their
+ * icons. Browsers without it keep the system list.
  */
 @supports (appearance: base-select) {
     .form select,
@@ -866,42 +915,4 @@
             color: var(--panel-accent);
         }
     }
-}
-
-/* ============================================================================
- * Dialog: the images to choose from
- * ========================================================================= */
-
-.editor dialog {
-    margin: auto;
-    padding: 0;
-    color: var(--panel-text);
-    background: var(--panel-surface);
-    border: 1px solid var(--panel-line);
-    border-radius: 2rem;
-    box-shadow: var(--panel-shadow);
-
-    &::backdrop {
-        background: oklch(0 0 0 / 0.45);
-    }
-
-    > header {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1.5rem 2rem;
-        background: var(--panel-surface);
-
-        h2 {
-            font-size: 2rem;
-            font-weight: 600;
-        }
-    }
-}
-
-.image-close {
-    font-size: 2.4rem;
 }
