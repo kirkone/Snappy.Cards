@@ -540,22 +540,59 @@
 }
 
 /* A color instead of an image: the choice in the dialog, the swatch and its sliders */
-.image-color {
-    justify-content: center;
-    /* The light a color gives, as the card behind the dialog has it now */
-    background: var(--backdrop);
+/* Background: the kind first, then only what that kind needs */
+.background-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
 }
 
-.image-swatch {
-    width: 100%;
-    height: 100%;
+/* Three choices in one row, the chosen one lit; real radio buttons underneath */
+.segmented {
+    display: flex;
+    padding: 0.3rem;
+    background: var(--panel-field);
+    border-radius: 0.8rem;
+
+    > label {
+        flex: 1;
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 0.6rem 1rem;
+        color: var(--panel-muted);
+        border-radius: 0.6rem;
+        cursor: pointer;
+        transition:
+            background-color 0.2s,
+            color 0.2s;
+
+        &:hover {
+            color: var(--panel-text);
+        }
+
+        &:has(:checked) {
+            color: var(--panel-text);
+            background: var(--panel-field-hover);
+        }
+
+        &:has(:focus-visible) {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+        }
+    }
+
+    input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
 }
 
 .color-sliders {
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
-    margin-top: 1.2rem;
 }
 
 /*

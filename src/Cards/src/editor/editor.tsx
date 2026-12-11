@@ -18,6 +18,7 @@ import { packedLink } from "../model/compression";
 import { freeIconId, freeIcons } from "../model/free-icons";
 import { platformKeys, platforms } from "../model/platforms";
 import { encodeCard, parseShape } from "../model/url-codec";
+import { BackgroundPicker } from "./background-picker";
 import {
     addEntry,
     cardLink,
@@ -483,13 +484,10 @@ export const Editor = () => {
                             ))}
                         </select>
                     </label>
-                    <ImagePicker
-                        label={text.images.background}
-                        colors
+                    <BackgroundPicker
                         value={draft.background}
                         onChange={(background) => setDraft((d) => ({ ...d, background }))}
                     />
-                    <small>{text.images.backgroundHint}</small>
                 </fieldset>
                 <Entries entries={draft.entries} change={setDraft} />
                 <Look draft={draft} change={setDraft} />

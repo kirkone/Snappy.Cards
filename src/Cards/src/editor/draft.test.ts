@@ -5,6 +5,7 @@ import { expandParams, packedLink } from "../model/compression";
 import { decodeCard } from "../model/url-codec";
 import {
     addEntry,
+    backgroundKind,
     cardLink,
     DEFAULT_THEME,
     type Draft,
@@ -29,6 +30,19 @@ const withEntries = (...values: ReadonlyArray<string>): Draft =>
 
         return last ? updateEntry(added, last.id, { value }) : added;
     }, emptyDraft as Draft);
+
+describe("backgroundKind", () => {
+    test("tells a color, an image and none apart", () => {
+        expect(backgroundKind("color:200.40.35", false)).toBe("color");
+        expect(backgroundKind("snappy:1027", false)).toBe("image");
+        expect(backgroundKind("https://example.com/a.jpg", false)).toBe("image");
+        expect(backgroundKind("", false)).toBe("none");
+    });
+
+    test("an empty field is an image while one is wanted", () => {
+        expect(backgroundKind("  ", true)).toBe("image");
+    });
+});
 
 describe("toCard", () => {
     test("an empty draft is an empty card without theme", () => {

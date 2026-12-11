@@ -42,6 +42,22 @@ export type Draft = Readonly<{
     entries: ReadonlyArray<DraftEntry>;
 }>;
 
+export type BackgroundKind = "none" | "image" | "color";
+
+/**
+ * What the background field holds. An empty field is "image" while an image is
+ * wanted but not chosen yet, and "none" otherwise.
+ */
+export const backgroundKind = (value: string, imageWanted: boolean): BackgroundKind => {
+    const trimmed = value.trim();
+
+    return trimmed.startsWith("color:")
+        ? "color"
+        : trimmed !== "" || imageWanted
+          ? "image"
+          : "none";
+};
+
 /** The look of a card without `theme`, as set in the stylesheet */
 export const DEFAULT_THEME: Theme = { hue: 265, chroma: 10, lightness: 30, alpha: 20, blur: 20 };
 
