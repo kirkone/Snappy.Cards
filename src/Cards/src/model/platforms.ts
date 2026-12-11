@@ -33,6 +33,19 @@ const profile =
     (handle: string): string =>
         `${prefix}${encodeURIComponent(handle)}`;
 
+/**
+ * A dial link. The number loses what only makes it readable (spaces, brackets,
+ * dots, dashes, slashes); what dials stays: digits, `+`, `*`, `#` and the pauses
+ * `,` `p` `w`. What follows a `;`, e.g. `;ext=42`, stays a parameter of the link.
+ */
+const phoneHref = (value: string): string => {
+    const [number = "", ...parameters] = value.split(";");
+    const dial = number.replaceAll(/[^\d+*#,pw]/gi, "");
+    const rest = parameters.map((parameter) => parameter.replaceAll(/\s/g, ""));
+
+    return `tel:${[dial, ...rest].join(";").replaceAll("#", "%23")}`;
+};
+
 const webHref = (value: string): string =>
     /^https?:\/\//i.test(value) ? value : `https://${value}`;
 
@@ -42,7 +55,7 @@ export const platforms = {
         label: "Phone",
         icon: "smartphone-line",
         kind: "phone",
-        href: (value) => `tel:${value.replaceAll(/[^\d+]/g, "")}`,
+        href: phoneHref,
     },
     mail: {
         param: "mail",

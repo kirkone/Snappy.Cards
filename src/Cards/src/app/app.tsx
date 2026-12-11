@@ -19,7 +19,9 @@ import {
     backgroundStyle,
     editorLink,
     isApple,
+    pageAt,
     pageForKey,
+    scrollWithin,
     shareMode,
     textStyle,
     themeStyle,
@@ -46,26 +48,38 @@ const useActivePage = (
     const [active, setActive] = useState<PageId>("card");
 
     useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                for (const entry of entries) {
-                    const page = pageIds.find((id) => pages[id] === entry.target);
-                    if (entry.isIntersecting && page) {
-                        setActive(page);
+        let observer: IntersectionObserver | undefined;
+        // The page across a line in the middle of the screen, however long it is. In
+        // pixels: browsers do not agree what a percentage of the height refers to.
+        const watch = () => {
+            observer?.disconnect();
+            const above = Math.floor(window.innerHeight / 2);
+            const below = window.innerHeight - above - 1;
+            observer = new IntersectionObserver(
+                (entries) => {
+                    for (const entry of entries) {
+                        const page = pageIds.find((id) => pages[id] === entry.target);
+                        if (entry.isIntersecting && page) {
+                            setActive(page);
+                        }
                     }
+                },
+                { rootMargin: `-${above}px 0px -${below}px 0px` },
+            );
+            for (const id of pageIds) {
+                const element = pages[id];
+                if (element) {
+                    observer.observe(element);
                 }
-            },
-            // The page across the middle of the screen, however long it is
-            { rootMargin: "-50% 0px" },
-        );
-        for (const id of pageIds) {
-            const element = pages[id];
-            if (element) {
-                observer.observe(element);
             }
-        }
+        };
+        watch();
+        window.addEventListener("resize", watch);
 
-        return () => observer.disconnect();
+        return () => {
+            window.removeEventListener("resize", watch);
+            observer?.disconnect();
+        };
     }, [pages, shown]);
 
     return active;
@@ -82,28 +96,32 @@ export const App = () => {
     const active = useActivePage(pages.current, shown);
 
     /** Brings a page into view and moves the focus there, so Tab goes on from it */
-    const goTo = (id: PageId) => {
+    const goTo = (id: PageId, from: "above" | "below" = "above") => {
         const element = pages.current[id];
-        // A page longer than the screen shows from its top
+        // A page longer than the screen shows the edge one comes from: going back, its end
         const long = (element?.offsetHeight ?? 0) > window.innerHeight;
-        element?.scrollIntoView({ block: long ? "start" : "center", inline: "center" });
+        const block = long ? (from === "below" ? "end" : "start") : "center";
+        element?.scrollIntoView({ block, inline: "center" });
         element?.focus({ preventScroll: true });
     };
 
-    /** The page nearest the middle of the screen, measured now rather than trusting the observer */
-    const pageInView = (): PageId => {
-        const middle = (rect: DOMRect) =>
-            Math.hypot(
-                rect.left + rect.width / 2 - window.innerWidth / 2,
-                rect.top + rect.height / 2 - window.innerHeight / 2,
-            );
-        const distance = (id: PageId) => {
-            const element = pages.current[id];
-            return element ? middle(element.getBoundingClientRect()) : Number.POSITIVE_INFINITY;
-        };
-
-        return pageIds.reduce((best, id) => (distance(id) < distance(best) ? id : best));
-    };
+    /** The page across the middle of the screen, measured now rather than trusting the observer */
+    const pageInView = (): O.Option<Readonly<{ id: PageId; element: HTMLElement }>> =>
+        pipe(
+            pageAt(
+                window.innerHeight / 2,
+                pageIds.flatMap((id) => {
+                    const box = pages.current[id]?.getBoundingClientRect();
+                    return box ? [{ id, top: box.top, bottom: box.bottom }] : [];
+                }),
+            ),
+            O.flatMap((id) =>
+                pipe(
+                    O.fromNullable(pages.current[id]),
+                    O.map((element) => ({ id, element })),
+                ),
+            ),
+        );
 
     // Arrow keys, Page Up/Down, Home and End move between the pages (#75)
     useEffect(() => {
@@ -121,12 +139,36 @@ export const App = () => {
                 return;
             }
             pipe(
-                pageForKey(event.key, pageInView(), pageIds),
+                pageInView(),
                 O.match({
                     onNone: () => undefined,
-                    onSome: (id) => {
-                        event.preventDefault();
-                        goTo(id);
+                    onSome: ({ id: current, element }) => {
+                        // A long page scrolls on first; only at its edge does the key change pages
+                        const by = scrollWithin(
+                            event.key,
+                            element.getBoundingClientRect(),
+                            window.innerHeight,
+                        );
+                        if (by !== 0) {
+                            event.preventDefault();
+                            element.parentElement?.scrollBy({ top: by });
+                            return;
+                        }
+                        pipe(
+                            pageForKey(event.key, current, pageIds),
+                            O.match({
+                                onNone: () => undefined,
+                                onSome: (id) => {
+                                    event.preventDefault();
+                                    goTo(
+                                        id,
+                                        pageIds.indexOf(id) < pageIds.indexOf(current)
+                                            ? "below"
+                                            : "above",
+                                    );
+                                },
+                            }),
+                        );
                     },
                 }),
             );
@@ -137,11 +179,23 @@ export const App = () => {
     });
 
     useEffect(() => {
-        const load = () => void loadCard(window.location).then((result) => setCard(O.some(result)));
+        // Unpacking takes a moment: only the card of the latest link may show
+        let latest = 0;
+        const load = () => {
+            const mine = ++latest;
+            void loadCard(window.location).then((result) => {
+                if (mine === latest) {
+                    setCard(O.some(result));
+                }
+            });
+        };
         load();
         window.addEventListener("hashchange", load);
 
-        return () => window.removeEventListener("hashchange", load);
+        return () => {
+            latest = Number.NaN;
+            window.removeEventListener("hashchange", load);
+        };
     }, []);
 
     const base = appRoot;
@@ -269,7 +323,7 @@ export const App = () => {
             >
                 <Icon id="arrow-down-s-line" />
             </button>
-            <Menu active={active} onSelect={goTo} />
+            <Menu active={active} onSelect={(id) => goTo(id)} />
         </main>
     );
 };

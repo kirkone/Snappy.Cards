@@ -18,9 +18,11 @@ import {
     findSnappyImage,
     isApple,
     isEmptyCard,
+    pageAt,
     pageForKey,
     photoFromDataUrl,
     qrFailure,
+    scrollWithin,
     shareMode,
     textStyle,
     themeStyle,
@@ -464,5 +466,48 @@ describe("textStyle", () => {
 
     test("without one the stylesheet picks white or black", () => {
         expect(textStyle(O.none)).toEqual({});
+    });
+});
+
+describe("pageAt", () => {
+    const pages = [
+        { id: "card", top: -2300, bottom: 900 },
+        { id: "qr", top: 900, bottom: 1700 },
+    ] as const;
+
+    test("the page across the line, even when another page's middle is nearer", () => {
+        // The card's middle is 1100 px away, the QR page's only 900: still the card is seen
+        expect(pageAt(400, pages)).toEqual(O.some("card"));
+    });
+
+    test("else the page nearest the line", () => {
+        expect(pageAt(2000, pages)).toEqual(O.some("qr"));
+    });
+
+    test("no page, no answer", () => {
+        expect(pageAt(400, [])).toEqual(O.none);
+    });
+});
+
+describe("scrollWithin", () => {
+    const height = 800;
+
+    test("a long page scrolls on with the arrow and page keys, at most to its edge", () => {
+        expect(scrollWithin("ArrowDown", { top: -100, bottom: 2000 }, height)).toBe(80);
+        expect(scrollWithin("PageDown", { top: -100, bottom: 2000 }, height)).toBe(720);
+        expect(scrollWithin("PageDown", { top: -100, bottom: 1000 }, height)).toBe(199);
+        expect(scrollWithin("ArrowUp", { top: -500, bottom: 1500 }, height)).toBe(-80);
+        expect(scrollWithin("PageUp", { top: -300, bottom: 1500 }, height)).toBe(-299);
+    });
+
+    test("at its edge, or on a page that fits, the key goes to the next page", () => {
+        expect(scrollWithin("ArrowDown", { top: -1200, bottom: 800 }, height)).toBe(0);
+        expect(scrollWithin("ArrowUp", { top: 0, bottom: 2000 }, height)).toBe(0);
+        expect(scrollWithin("ArrowDown", { top: 0, bottom: 800 }, height)).toBe(0);
+    });
+
+    test("other keys never scroll within", () => {
+        expect(scrollWithin("ArrowRight", { top: -100, bottom: 2000 }, height)).toBe(0);
+        expect(scrollWithin("End", { top: -100, bottom: 2000 }, height)).toBe(0);
     });
 });

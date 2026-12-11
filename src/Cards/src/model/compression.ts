@@ -165,7 +165,10 @@ const fromBytes = (bytes: Uint8Array): string => {
         }
     }
 
-    return pairs.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+    // The key too: a name that holds `&` or `=` must not become a parameter of its own
+    return pairs
+        .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+        .join("&");
 };
 
 // ============================================================================

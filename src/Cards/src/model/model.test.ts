@@ -53,8 +53,15 @@ describe("platforms", () => {
         expect(platformHref("web", "example.com")).toBe("https://example.com");
     });
 
-    test("phone links contain only digits and plus", () => {
+    test("phone links lose what only makes the number readable", () => {
         expect(platformHref("phone", "+49 (123) 456-789")).toBe("tel:+49123456789");
+        expect(platformHref("phone", "+49 123/456.789")).toBe("tel:+49123456789");
+    });
+
+    test("phone links keep extensions, pauses and service codes", () => {
+        expect(platformHref("phone", "+1 202 555 0100;ext=42")).toBe("tel:+12025550100;ext=42");
+        expect(platformHref("phone", "+1 202 555 0100,42")).toBe("tel:+12025550100,42");
+        expect(platformHref("phone", "*31#")).toBe("tel:*31%23");
     });
 });
 
@@ -132,6 +139,12 @@ describe("packed links", () => {
         const params = "theme=60.30.90.55.30&background=color:200.40.45&text=330.60.70";
         expect(await roundTrip(params)).toEqual(R.ok(decodeCard(params)));
         expect(O.isSome(decodeCard(params).textColor)).toBe(true);
+    });
+
+    test("an unknown name stays one name, whatever it holds", async () => {
+        const params = "name=Ada&unknown%26mail=attacker%40example.com";
+        expect(await roundTrip(params)).toEqual(R.ok(decodeCard(params)));
+        expect(decodeCard(params).entries).toEqual([]);
     });
 
     test("keeps unknown parameters and free lines", async () => {

@@ -275,6 +275,52 @@ export const photoFromDataUrl = (dataUrl: string): O.Option<PhotoData> =>
         O.flatMap(([, type, base64]) => (type && base64 ? O.some({ type, base64 }) : O.none)),
     );
 
+/** Where a page lies on the screen: its top and bottom edge, in pixels from the top */
+export type PageBounds<A> = Readonly<{ id: A; top: number; bottom: number }>;
+
+/**
+ * The page across a line of the screen, e.g. its middle; else the one nearest to
+ * it. By the edges, not the middle of a page: a long page has its middle far away.
+ */
+export const pageAt = <A>(line: number, pages: ReadonlyArray<PageBounds<A>>): O.Option<A> => {
+    const distance = ({ top, bottom }: PageBounds<A>) =>
+        top > line ? top - line : bottom < line ? line - bottom : 0;
+
+    return pipe(
+        pages.reduce<PageBounds<A> | undefined>(
+            (best, page) => (best === undefined || distance(page) < distance(best) ? page : best),
+            undefined,
+        ),
+        O.fromNullable,
+        O.map((page) => page.id),
+    );
+};
+
+const downKeys: ReadonlySet<string> = new Set(["ArrowDown", "PageDown"]);
+const upKeys: ReadonlySet<string> = new Set(["ArrowUp", "PageUp"]);
+
+/** How far an arrow key scrolls; a page key scrolls nearly a screen */
+const ARROW_STEP = 80;
+
+/**
+ * How far a key scrolls within a page longer than the screen, at most to its edge:
+ * none once the edge is reached, so the key goes on to the next page.
+ */
+export const scrollWithin = (
+    key: string,
+    page: Readonly<{ top: number; bottom: number }>,
+    height: number,
+): number => {
+    const step = key.startsWith("Page") ? Math.round(height * 0.9) : ARROW_STEP;
+    // A pixel of slack: the edges are rarely whole numbers
+    const below = Math.max(0, Math.floor(page.bottom - height - 1));
+    const above = Math.max(0, Math.floor(-page.top - 1));
+
+    const up = upKeys.has(key) ? Math.min(step, above) : 0;
+
+    return downKeys.has(key) ? Math.min(step, below) : up === 0 ? 0 : -up;
+};
+
 /** Keys that lead to the next page, whether the pages lie side by side or stacked (#75) */
 const nextKeys: ReadonlySet<string> = new Set(["ArrowRight", "ArrowDown", "PageDown"]);
 const previousKeys: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowUp", "PageUp"]);
