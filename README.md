@@ -33,7 +33,7 @@ What changed with the rebuild in December 2026 is in the [release notes](/doc/re
 Open it live: [snappy.cards/#name=Max Mustermann&…](https://snappy.cards/#name=Max%20Mustermann&job=Developer&phone=%2B49%20123%204567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067)
 
 ```
-https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067
+https://snappy.cards/#name=Max Mustermann&job=Developer&phone=%2B49 123 4567890&mail=no@mail.de&web=blog.undefined.de&gh=maxmustermann&sub=Mustermann&avatar=snappy:1023&background=snappy:1067
 ```
 
 ## Features
@@ -58,6 +58,8 @@ https://snappy.cards/#name={name}&job={job}&phone={phone}&mail={mail}&web={web}&
 ```
 
 Unknown parameters and values that make no sense are ignored, so a link never breaks the card.
+
+A `+` in a link stands for a space. Write a plus sign, as in an international phone number, as `%2B`: `phone=%2B49 123 4567890`. The editor does this for you.
 
 ### name
 
@@ -106,7 +108,7 @@ Every line can appear more than once and shows in the order of the link.
 
 | Parameter | Line | Example |
 |---|---|---|
-| `phone` | Phone | `phone=+49 123 4567890` |
+| `phone` | Phone | `phone=%2B49 123 4567890` |
 | `mail` | Email | `mail=me@example.com` |
 | `web` | Website | `web=blog.example.com` |
 | `li` | LinkedIn | `li=max-mustermann` |

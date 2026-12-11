@@ -46,6 +46,16 @@ const phoneHref = (value: string): string => {
     return `tel:${[dial, ...rest].join(";").replaceAll("#", "%23")}`;
 };
 
+/**
+ * A mail link to the address alone. Anything after it (`?bcc=`, `?body=`, a second
+ * address) would fill in the message unseen, as the card may show a display text.
+ */
+const mailHref = (value: string): string => {
+    const [address = ""] = value.trim().split(/[?,;\s]/);
+
+    return `mailto:${encodeURIComponent(address).replaceAll("%40", "@")}`;
+};
+
 const webHref = (value: string): string =>
     /^https?:\/\//i.test(value) ? value : `https://${value}`;
 
@@ -62,7 +72,7 @@ export const platforms = {
         label: "Email",
         icon: "mail-line",
         kind: "mail",
-        href: (value) => `mailto:${value}`,
+        href: mailHref,
     },
     web: {
         param: "web",

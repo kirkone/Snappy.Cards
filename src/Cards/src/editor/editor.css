@@ -184,6 +184,17 @@
     }
 }
 
+/* Why the editor starts empty although its link holds something */
+.load-notice {
+    margin: 2rem 2rem 0;
+    padding: 1.2rem 1.6rem;
+    border-radius: 1.2rem;
+    background: color-mix(in oklab, currentColor 10%, transparent);
+    font-size: 1.4rem;
+    line-height: 1.4;
+    text-wrap: pretty;
+}
+
 /* Tabs as words on a line, the chosen one underlined */
 .tabs {
     display: flex;

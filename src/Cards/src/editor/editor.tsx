@@ -4,7 +4,13 @@ import { loadCard, rememberInstalledCard } from "../app/effects";
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
-import { backgroundImage, backgroundStyle, textStyle, themeStyle } from "../app/view-model";
+import {
+    backgroundImage,
+    backgroundStyle,
+    textStyle,
+    themeStyle,
+    type Unreadable,
+} from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type Theme } from "../model/card";
@@ -180,25 +186,40 @@ export const Editor = () => {
     const [expanded, setExpanded] = useState(false);
     // The form folded away, so the card is seen as a whole
     const [previewOnly, setPreviewOnly] = useState(false);
+    // Whether the card of the editor's link is read yet, and could be
+    const [start, setStart] = useState<"loading" | "read" | Unreadable>("loading");
+    // Whether anything was changed here: from then on the work is what counts
+    const [touched, setTouched] = useState(false);
     const draft = steps.present;
     const card = useMemo(() => linkedCard(draft), [draft]);
-    const change: Change = (update) => setSteps((h) => H.record(h, update(h.present), Date.now()));
+    const change: Change = (update) => {
+        setTouched(true);
+        setSteps((h) => H.record(h, update(h.present), Date.now()));
+    };
 
     // Start from the card in the editor's own link, e.g. "Edit this card"
     useEffect(() => {
         void loadCard(window.location).then((result) => {
             if (result._tag === "Ok") {
-                setSteps(H.start(fromCard(result.value)));
+                // What was typed while the link was read is not thrown away
+                setSteps((h) => (H.canUndo(h) ? h : H.start(fromCard(result.value))));
+                setStart("read");
+            } else {
+                setStart(result.error.type === "UnknownVersion" ? "newer" : "unreadable");
             }
         });
     }, []);
 
     const link = cardLink(CARD_BASE, card);
 
-    // Keep the editor's link up to date, so a reload or bookmark keeps the work
+    // Keep the editor's link up to date, so a reload or bookmark keeps the work. Not
+    // before its card is read, and a link that could not be read stays until a change.
+    const keepsLink = start === "read" || (start !== "loading" && touched);
     useEffect(() => {
-        history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
-    }, [card]);
+        if (keepsLink) {
+            history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
+        }
+    }, [card, keepsLink]);
 
     const background = pipe(card.background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
     const look = {
@@ -267,6 +288,11 @@ export const Editor = () => {
                         role="tabpanel"
                         aria-labelledby={`tab-${tab}`}
                     >
+                        {(start === "newer" || start === "unreadable") && !touched ? (
+                            <p class="load-notice" role="alert">
+                                {text.unreadable[start]}
+                            </p>
+                        ) : null}
                         <form class="form" onSubmit={(event) => event.preventDefault()}>
                             {panel}
                         </form>

@@ -24,7 +24,40 @@ const readAsDataUrl = (blob: Blob): Promise<string> =>
         reader.readAsDataURL(blob);
     });
 
-/** The avatar as vCard photo; a missing or blocked image just leaves the photo out. */
+/**
+ * The largest avatar taken into a vCard. Contacts apps shrink photos to a few
+ * hundred pixels anyway, and an image from elsewhere may be any size.
+ */
+const MAX_PHOTO_BYTES = 1024 * 1024;
+
+/**
+ * The body of a response, unless it is larger than `limit` bytes: then reading
+ * stops there. A server need not say how large it is, so the bytes are counted.
+ */
+export const readUpTo = async (response: Response, limit: number): Promise<O.Option<Blob>> => {
+    const type = response.headers.get("content-type") ?? "";
+    if (Number(response.headers.get("content-length")) > limit || !response.body) {
+        await response.body?.cancel();
+        return O.none;
+    }
+    const reader = response.body.getReader();
+    const chunks: Array<Uint8Array<ArrayBuffer>> = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+            return O.some(new Blob(chunks, { type }));
+        }
+        size += value.length;
+        if (size > limit) {
+            await reader.cancel();
+            return O.none;
+        }
+        chunks.push(value);
+    }
+};
+
+/** The avatar as vCard photo; a missing, blocked or too large image just leaves the photo out. */
 const fetchPhoto = async (card: Card) => {
     const url = O.flatMap(avatarOf)(card.avatar);
     if (O.isNone(url)) {
@@ -32,8 +65,9 @@ const fetchPhoto = async (card: Card) => {
     }
     try {
         const response = await fetch(url.value);
+        const blob = response.ok ? await readUpTo(response, MAX_PHOTO_BYTES) : O.none;
 
-        return response.ok ? photoFromDataUrl(await readAsDataUrl(await response.blob())) : O.none;
+        return O.isSome(blob) ? photoFromDataUrl(await readAsDataUrl(blob.value)) : O.none;
     } catch {
         return O.none;
     }

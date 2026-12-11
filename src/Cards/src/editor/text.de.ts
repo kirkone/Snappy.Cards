@@ -17,6 +17,11 @@ export const de: EditorText = {
         redo: "Wiederholen",
         previewOnly: "Nur die Karte zeigen",
     },
+    unreadable: {
+        newer: "Dieser Link stammt aus einer neueren Version von Snappy Cards, deshalb beginnt der Editor leer. Lade die Seite bitte neu. Der Link bleibt in der Adresszeile, bis du etwas änderst.",
+        unreadable:
+            "In diesem Link steckt keine Karte, die sich lesen lässt, deshalb beginnt der Editor leer. Der Link bleibt in der Adresszeile, bis du etwas änderst.",
+    },
     link: {
         heading: "Dein Link",
         copy: "Link kopieren",

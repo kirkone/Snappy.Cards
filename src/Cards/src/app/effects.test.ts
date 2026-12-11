@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import * as O from "../fp/option";
 import { decodeCard } from "../model/url-codec";
-import { shareWith } from "./effects";
+import { readUpTo, shareWith } from "./effects";
 
 const url = "https://snappy.cards/?name=Ada";
 
@@ -61,4 +61,33 @@ describe("sharing", () => {
 test("unknown parameters such as type=undefined do not change the card (#64)", () => {
     expect(decodeCard("name=Ada&type=undefined")).toEqual(decodeCard("name=Ada"));
     expect(decodeCard("type=undefined&name=Ada").name).toEqual(O.some("Ada"));
+});
+
+describe("readUpTo", () => {
+    const chunks = (sizes: ReadonlyArray<number>) =>
+        new ReadableStream<Uint8Array>({
+            start(controller) {
+                for (const size of sizes) {
+                    controller.enqueue(new Uint8Array(size));
+                }
+                controller.close();
+            },
+        });
+
+    test("gives the body with its type when it fits", async () => {
+        const response = new Response(chunks([3, 4]), { headers: { "content-type": "image/png" } });
+        const blob = await readUpTo(response, 10);
+
+        expect(O.isSome(blob) && [blob.value.size, blob.value.type]).toEqual([7, "image/png"]);
+    });
+
+    test("stops counting a body without a length at the limit", async () => {
+        expect(await readUpTo(new Response(chunks([6, 6])), 10)).toEqual(O.none);
+    });
+
+    test("does not read a body said to be too large", async () => {
+        const response = new Response(chunks([1]), { headers: { "content-length": "11" } });
+
+        expect(await readUpTo(response, 10)).toEqual(O.none);
+    });
 });
