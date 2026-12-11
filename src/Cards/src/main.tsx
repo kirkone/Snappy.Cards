@@ -1,24 +1,23 @@
-import { debug, program } from "@fun-ts/elmish";
-import { init, sub, update, view } from "./components/app";
+import { render } from "preact";
+import { App } from "./app/app";
+import { openRememberedCard, registerServiceWorker } from "./app/effects";
+import { appRoot } from "./app/root";
+import { lang } from "./i18n/lang";
+import "./styles.css";
 
-import { pipe } from "fp-ts/function";
-import { withPreactSynchronous } from "@fun-ts/elmish-preact";
+// Before the first render, so the installed app shows the card edited last
+openRememberedCard();
 
-const appElement = document.getElementById("app");
+// Screen readers and hyphenation follow the language of the interface
+document.documentElement.lang = lang;
 
-if (!appElement) {
-    // eslint-disable-next-line functional/no-throw-statements
-    throw new Error("App element not found.");
+const root = document.getElementById("app");
+
+if (root) {
+    render(<App />, root);
 }
 
-pipe(
-    program.makeProgram({
-        init,
-        update,
-        view,
-    }),
-    program.withSubscription(sub),
-    debug.withConsoleDebug,
-    withPreactSynchronous(appElement),
-    program.run,
-);
+// Only the built site works offline; in development it would cache stale modules
+if (import.meta.env.PROD) {
+    registerServiceWorker(appRoot);
+}

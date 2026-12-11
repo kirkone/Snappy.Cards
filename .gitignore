@@ -28,3 +28,6 @@ dist-ssr
 .temp
 
 *storybook.log
+
+# Original images, kept outside git; see script/images/readme.md
+images/originals/

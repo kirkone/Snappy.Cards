@@ -1,42 +1,31 @@
 {
-    "extends": "@tsconfig/strictest/tsconfig.json",
     "compilerOptions": {
-        "target": "ESNext",
-        "useDefineForClassFields": true,
-        "lib": [
-            "DOM",
-            "DOM.Iterable",
-            "ESNext"
-        ],
-        "allowJs": false,
-        "checkJs": false,
-        "skipLibCheck": true,
-        "esModuleInterop": false,
-        "allowSyntheticDefaultImports": true,
-        "strict": true,
+        "target": "ES2024",
+        "lib": ["ES2024", "ESNext.Array", "DOM", "DOM.Iterable"],
         "module": "ESNext",
-        "moduleResolution": "Node",
-        "resolveJsonModule": true,
-        "isolatedModules": true,
-        "noEmit": true,
-        "jsx": "preserve",
-        "jsxFactory": "h",
+        "moduleResolution": "bundler",
+        "types": ["vite/client"],
+
+        "jsx": "react-jsx",
         "jsxImportSource": "preact",
-        "jsxFragmentFactory": "Fragment",
-        "noErrorTruncation": true,
-        "skipDefaultLibCheck": true,
-        "importHelpers": true,
-        "noFallthroughCasesInSwitch": false,
-        "noImplicitAny": true,
-        "noImplicitThis": true,
-        "verbatimModuleSyntax": false
+
+        "noEmit": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "skipLibCheck": true,
+
+        "strict": true,
+        "exactOptionalPropertyTypes": true,
+        "noUncheckedIndexedAccess": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false,
+        "useUnknownInCatchVariables": true
     },
-    "include": [
-        "src"
-    ],
-    "references": [
-        {
-            "path": "./tsconfig.node.json"
-        }
-    ]
+    "include": ["src", "vite.config.ts"]
 }

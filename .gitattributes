@@ -1,0 +1,2 @@
+# Vendored files are kept byte for byte as published
+src/Cards/src/vendor/** -text
