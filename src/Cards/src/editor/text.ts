@@ -41,7 +41,7 @@ const en = {
         inputWithColor: (what: string) => `${what} as built-in image, URL or color`,
         placeholder: "snappy:0001 or https://…",
         close: "Close",
-        none: "No image",
+        none: "No image / custom",
         color: "Color",
         image: (id: string) => `Image ${id}`,
     },

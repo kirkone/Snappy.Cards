@@ -40,7 +40,7 @@ export const de: EditorText = {
         inputWithColor: (what) => `${what} als eingebautes Bild, URL oder Farbe`,
         placeholder: "snappy:0001 oder https://…",
         close: "Schließen",
-        none: "Kein Bild",
+        none: "Kein Bild / eigenes",
         color: "Farbe",
         image: (id) => `Bild ${id}`,
     },
