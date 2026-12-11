@@ -35,6 +35,14 @@ describe("toCard", () => {
         expect(toCard(emptyDraft)).toEqual(decodeCard(""));
     });
 
+    test("a background color goes from the link into the form and back", () => {
+        const card = decodeCard("background=color:200.40.35");
+        const draft = fromCard(card);
+
+        expect(draft.background).toBe("color:200.40.35");
+        expect(toCard(draft)).toEqual(card);
+    });
+
     test("trims fields and leaves out empty ones", () => {
         const card = toCard({ ...emptyDraft, name: "  Max  ", job: "   " });
 

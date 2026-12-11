@@ -15,6 +15,8 @@ import { QrPage } from "./qr-page";
 import { appRoot } from "./root";
 import { text } from "./text";
 import {
+    backgroundImage,
+    backgroundStyle,
     editorLink,
     isApple,
     pageForKey,
@@ -169,11 +171,8 @@ export const App = () => {
     const url = window.location.href;
     const mode = shareMode(navigator, url);
     const apple = isApple(navigator.userAgent);
-    const background = pipe(
-        loaded,
-        O.flatMap((c) => c.background),
-        O.flatMap(backgroundOf),
-    );
+    const cardBackground = O.flatMap((c: Card) => c.background)(loaded);
+    const background = pipe(cardBackground, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
 
     const page = (id: PageId, content: preact.ComponentChild) => (
         <section
@@ -190,7 +189,13 @@ export const App = () => {
     );
 
     return (
-        <main class="app" style={themeStyle(O.flatMap((c: Card) => c.theme)(loaded))}>
+        <main
+            class="app"
+            style={{
+                ...themeStyle(O.flatMap((c: Card) => c.theme)(loaded)),
+                ...backgroundStyle(cardBackground),
+            }}
+        >
             {O.isSome(background) ? (
                 <img
                     class="backdrop"

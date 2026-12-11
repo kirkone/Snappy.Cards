@@ -111,13 +111,15 @@ button {
     --blur: calc(var(--b) * 1px);
     /*
      * Without a background image: light from the top left, so it fits the shadow
-     * of the card. Its brightness is fixed, so dark glass gets a glow too; the
-     * glass only gives it its hue and a little of its color.
+     * of the card, darkening to a fifth towards the far corner. A background color
+     * is that light. Without one its brightness is fixed, so dark glass gets a glow
+     * too; the glass only gives it its hue and a little of its color.
      */
+    --light: var(--background-color, oklch(from var(--color-primary) 0.6 min(c, 0.05) h));
     --backdrop: radial-gradient(
         circle at top -30% left -10%,
-        oklch(from var(--color-primary) 0.6 min(c, 0.05) h),
-        oklch(0.12 0 0)
+        var(--light),
+        oklch(from var(--light) calc(l * 0.2) calc(c * 0.5) h)
     );
     --shadow:
         0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.1),

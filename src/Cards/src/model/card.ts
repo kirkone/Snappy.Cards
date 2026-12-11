@@ -7,6 +7,20 @@ export type ImageRef =
     /** An image on another host */
     | Readonly<{ kind: "url"; url: string }>;
 
+/**
+ * A color instead of a background image, whole numbers like the theme: `hue` 0-360
+ * (hue in OKLCH), `chroma` and `lightness` 0-100. `color:h.c.l` in the URL.
+ */
+export type BackgroundColor = Readonly<{
+    kind: "color";
+    hue: number;
+    chroma: number;
+    lightness: number;
+}>;
+
+/** Behind the card: an image or a color, never both */
+export type Background = ImageRef | BackgroundColor;
+
 /** What an entry is: a known platform, or a free field with an icon name (#52). */
 export type EntryType =
     | Readonly<{ kind: "platform"; platform: PlatformKey }>
@@ -49,7 +63,7 @@ export type Card = Readonly<{
     sub: O.Option<string>;
     avatar: O.Option<ImageRef>;
     shape: O.Option<AvatarShape>;
-    background: O.Option<ImageRef>;
+    background: O.Option<Background>;
     /** How many entries are visible before the rest is collapsed; `0` hides all (#95) */
     maxDetails: O.Option<number>;
     /** Without a theme the card uses the default look */

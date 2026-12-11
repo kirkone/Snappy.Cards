@@ -1,7 +1,7 @@
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import type * as R from "../fp/result";
-import type { Card, Entry, ImageRef, Theme } from "../model/card";
+import type { Background, Card, Entry, ImageRef, Theme } from "../model/card";
 import type { ExpandError } from "../model/compression";
 import { freeIconId } from "../model/free-icons";
 import { type PlatformKey, platformHref, platforms } from "../model/platforms";
@@ -201,6 +201,30 @@ export const themeStyle = (theme: O.Option<Theme>): Readonly<Record<string, numb
               "--b": theme.value.blur,
           }
         : {};
+
+/** The image behind the card, if its background is one and not a color */
+export const backgroundImage = (background: Background): O.Option<ImageRef> =>
+    background.kind === "color" ? O.none : O.some(background);
+
+/**
+ * A background color as the light of the backdrop, in the same scale as the theme.
+ * Without one the stylesheet lets the glass tint the light.
+ */
+export const backgroundStyle = (
+    background: O.Option<Background>,
+): Readonly<Record<string, string>> =>
+    pipe(
+        background,
+        O.match({
+            onNone: () => ({}),
+            onSome: (b) =>
+                b.kind === "color"
+                    ? {
+                          "--background-color": `oklch(${b.lightness / 100} ${b.chroma / 250} ${b.hue})`,
+                      }
+                    : {},
+        }),
+    );
 
 /** The editor next to the card, optionally starting from the given parameters. */
 export const editorLink = (base: string, params: string): string =>

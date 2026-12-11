@@ -38,14 +38,14 @@ https://snappy.cards/#name=Max Mustermann&job=Developer&phone=+49 123 4567890&ma
 
 ## Features
 
-- **Editor** with a live preview: built-in images or your own, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur.
+- **Editor** with a live preview: built-in images or your own, a background color, avatar shapes, contact lines for many platforms and free lines with icons, colors, glass and blur.
 - **Three pages**: the card, its QR code with sharing and a vCard download, and a page about Snappy Cards. Scroll, swipe, use the menu at the bottom or the arrow keys.
 - **Into the address book**: the vCard holds name, job, phone, mail, web, every profile and the avatar.
 - **Install it**: add a card to your home screen or desktop. It opens that card, and edits made in the installed app stay.
 - **Works offline** once a card has been opened.
 - **English and German**, following the language of the browser. What the card says is never translated.
 - **Accessible**: keyboard, screen readers, and contrast that adapts to the color of the glass.
-- **Light**: about 18 kB of JavaScript (gzip) to show a card, the QR code generator loads after it.
+- **Light**: about 19 kB of JavaScript (gzip) to show a card, the QR code generator loads after it.
 
 ![The editor](/doc/images/sample-editor.webp)
 
@@ -95,7 +95,10 @@ The cut keeps the middle of the image. An unknown form is ignored and the avatar
 
 ### background
 
-The picture behind the card, with the same options as `avatar`. Left out, the background is a soft gradient in the color of the glass.
+What lies behind the card: an image, with the same options as `avatar`, or a color.
+
+- **`color:<hue>.<chroma>.<lightness>`**: a light from the top left in this color, darkening towards the far corner, *e.g. `color:200.40.45`*. Three whole numbers on the scale of [`theme`](#theme): hue 0 - 360, chroma and lightness 0 - 100. A color with a missing or out of range value is ignored.
+- **Left out**: the same light in a quiet gray, tinted by the color of the glass.
 
 ### Contact and profiles
 

@@ -37,9 +37,11 @@ export const de: EditorText = {
             "Ein Bild von einer anderen Website zeigt deren Betreiber, wer deine Karte ansieht.",
         choose: (what) => `${what} wählen`,
         input: (what) => `${what} als eingebautes Bild oder URL`,
+        inputWithColor: (what) => `${what} als eingebautes Bild, URL oder Farbe`,
         placeholder: "snappy:0001 oder https://…",
         close: "Schließen",
         none: "Kein Bild",
+        color: "Farbe",
         image: (id) => `Bild ${id}`,
     },
     entries: {

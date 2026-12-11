@@ -14,13 +14,14 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 
 ### New
 
-- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own, contact lines for every platform, free lines with icons, colors, glass and blur, the link to copy, and the QR code as SVG or PNG.
+- **Editor** at [snappy.cards/editor/](https://snappy.cards/editor/) with a live preview: built-in images or your own or a color, contact lines for every platform, free lines with icons, colors, glass and blur, the link to copy, and the QR code as SVG or PNG.
 - **Start page** for a link without a card: what Snappy Cards is, an example, and the way to the editor (#4, #80).
 - **Free lines** `x-<icon>=<text>` with a choice of icons, as text or link (#52).
 - **Display text** for every line: `web=blog.example.com|My blog` (#96).
 - **The same line more than once**, in the order of the link (#51, #81).
 - **Avatar shapes**: `shape=round|square|portrait|landscape|original` (#87).
 - **Theme**: hue, colorfulness, lightness, opacity and blur of the glass, `theme=265.10.30.20.20`; the text color follows the glass on its own.
+- **Background color** instead of an image: `background=color:200.40.45`, a light from the top left in that color. Without a background the light is a quiet gray tinted by the glass, also on dark glass, and the editor shows it as the card does.
 - **`cfgMaxDetails=0`** folds all lines away (#95).
 - **Install** a card on your home screen or desktop; it opens that card, and edits made in the installed app stay. **Offline** once a card has been opened (#20).
 - **English and German**, following the browser.
@@ -40,6 +41,6 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 ### Under the hood
 
 - Vite, Preact and TypeScript; Preact is the only runtime dependency, the QR code generator is included unchanged.
-- About 18 kB of JavaScript (gzip) to show a card, the QR code generator (4 kB) loads after it. Lighthouse: 97 to 100 in every category.
+- About 19 kB of JavaScript (gzip) to show a card, the QR code generator (4 kB) loads after it. Lighthouse: 97 to 100 in every category.
 - A small functional core, fully tested, with a contract of what each link means.
 - Adding a platform takes one entry in `src/model/platforms.ts`.

@@ -14,6 +14,9 @@
 
 export type ImageRef = Readonly<{ snappy: string }> | Readonly<{ url: string }>;
 
+/** An image, or a color as `[hue, chroma, lightness]` */
+export type Background = ImageRef | Readonly<{ color: readonly [number, number, number] }>;
+
 export type Detail =
     | "phone"
     | "mail"
@@ -50,7 +53,7 @@ export type ExpectedCard = Readonly<{
     job?: string;
     sub?: string;
     avatar?: ImageRef;
-    background?: ImageRef;
+    background?: Background;
     /** The form of the avatar */
     shape?: string;
     maxDetails?: number;
@@ -195,6 +198,30 @@ export const urlContractCases: ReadonlyArray<UrlContractCase> = [
         description: "image values that are neither snappy: nor http are ignored",
         search: "",
         hash: "#avatar=picture.jpg&background=ftp%3A%2F%2Fexample.com%2Fbackground.jpg",
+        card: { entries: [] },
+    },
+    {
+        description: "a background color: hue, chroma and lightness after color:",
+        search: "",
+        hash: "#background=color:200.40.35",
+        card: { background: { color: [200, 40, 35] }, entries: [] },
+    },
+    {
+        description: "a background color with an out of range value is ignored",
+        search: "",
+        hash: "#background=color:361.40.35",
+        card: { entries: [] },
+    },
+    {
+        description: "a background color with a missing value is ignored",
+        search: "",
+        hash: "#background=color:200.40",
+        card: { entries: [] },
+    },
+    {
+        description: "a color is no avatar",
+        search: "",
+        hash: "#avatar=color:200.40.35",
         card: { entries: [] },
     },
     {

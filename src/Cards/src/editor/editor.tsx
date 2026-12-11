@@ -4,7 +4,13 @@ import { downloadBlob, loadCard, rememberInstalledCard, svgToPng } from "../app/
 import { Icon } from "../app/icon";
 import { backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
-import { cardFileName, platformName, themeStyle } from "../app/view-model";
+import {
+    backgroundImage,
+    backgroundStyle,
+    cardFileName,
+    platformName,
+    themeStyle,
+} from "../app/view-model";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type EntryType, type Theme } from "../model/card";
@@ -412,7 +418,8 @@ export const Editor = () => {
         history.replaceState(null, "", `${window.location.pathname}#${encodeCard(card)}`);
     }, [card]);
 
-    const background = pipe(card.background, O.flatMap(backgroundOf));
+    const background = pipe(card.background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
+    const look = { ...themeStyle(card.theme), ...backgroundStyle(card.background) };
     const setText = (key: "name" | "job" | "sub") => (value: string) =>
         setDraft((d) => ({ ...d, [key]: value }));
 
@@ -427,7 +434,7 @@ export const Editor = () => {
     ) : null;
 
     return (
-        <div class="editor" style={themeStyle(card.theme)}>
+        <div class="editor" style={look}>
             {/* The card's background lies behind the whole editor */}
             {backdrop}
             <form class="form" onSubmit={(event) => event.preventDefault()}>
@@ -478,6 +485,7 @@ export const Editor = () => {
                     </label>
                     <ImagePicker
                         label={text.images.background}
+                        colors
                         value={draft.background}
                         onChange={(background) => setDraft((d) => ({ ...d, background }))}
                     />
@@ -491,7 +499,7 @@ export const Editor = () => {
                     {text.done}
                 </a>
             </form>
-            <section class="preview" style={themeStyle(card.theme)} aria-label={text.preview}>
+            <section class="preview" style={look} aria-label={text.preview}>
                 {/* Its own copy for small screens, where the form scrolls below it */}
                 {backdrop}
                 <CardPage card={card} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />

@@ -38,9 +38,11 @@ const en = {
         backgroundHint: "An image from another website shows its owner who looks at your card.",
         choose: (what: string) => `Choose the ${what.toLowerCase()}`,
         input: (what: string) => `${what} as built-in image or URL`,
+        inputWithColor: (what: string) => `${what} as built-in image, URL or color`,
         placeholder: "snappy:0001 or https://…",
         close: "Close",
         none: "No image",
+        color: "Color",
         image: (id: string) => `Image ${id}`,
     },
     entries: {

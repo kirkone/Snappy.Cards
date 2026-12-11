@@ -10,6 +10,8 @@ import * as O from "../fp/option";
 import {
     type AvatarShape,
     avatarShapes,
+    type Background,
+    type BackgroundColor,
     type Card,
     type Entry,
     type EntryType,
@@ -27,6 +29,7 @@ type Pair = readonly [key: string, value: string];
 
 const MAX_DETAILS_LIMIT = 128;
 const SNAPPY_PREFIX = "snappy:";
+const COLOR_PREFIX = "color:";
 const LABEL_SEPARATOR = "|";
 const FREE_PREFIX = "x-";
 
@@ -87,19 +90,50 @@ export const parseMaxDetails = (value: string): O.Option<number> =>
         O.filter((n) => n <= MAX_DETAILS_LIMIT),
     );
 
-const THEME_LIMITS = [360, 100, 100, 100, 100] as const;
+/** Whole numbers separated by dots, as many as there are limits, each within its limit */
+const wholeNumbers =
+    (limits: ReadonlyArray<number>) =>
+    (value: string): O.Option<ReadonlyArray<number>> => {
+        const numbers = value
+            .split(".")
+            .map((part) => (/^[0-9]{1,3}$/.test(part) ? Number(part) : Number.NaN));
+        const valid =
+            numbers.length === limits.length &&
+            numbers.every((n, i) => Number.isInteger(n) && n <= (limits[i] ?? 0));
+
+        return valid ? O.some(numbers) : O.none;
+    };
 
 /** `h.c.l.a.b`: five whole numbers within their limits, otherwise no theme at all. */
-export const parseTheme = (value: string): O.Option<Theme> => {
-    const parts = value.split(".");
-    const numbers = parts.map((part) => (/^[0-9]{1,3}$/.test(part) ? Number(part) : Number.NaN));
-    const valid =
-        numbers.length === THEME_LIMITS.length &&
-        numbers.every((n, i) => Number.isInteger(n) && n <= (THEME_LIMITS[i] ?? 0));
-    const [hue = 0, chroma = 0, lightness = 0, alpha = 0, blur = 0] = numbers;
+export const parseTheme = (value: string): O.Option<Theme> =>
+    pipe(
+        wholeNumbers([360, 100, 100, 100, 100])(value),
+        O.map(([hue = 0, chroma = 0, lightness = 0, alpha = 0, blur = 0]) => ({
+            hue,
+            chroma,
+            lightness,
+            alpha,
+            blur,
+        })),
+    );
 
-    return valid ? O.some({ hue, chroma, lightness, alpha, blur }) : O.none;
-};
+/** `color:h.c.l`: three whole numbers within their limits, otherwise no color. */
+export const parseBackgroundColor = (value: string): O.Option<BackgroundColor> =>
+    value.startsWith(COLOR_PREFIX)
+        ? pipe(
+              wholeNumbers([360, 100, 100])(value.slice(COLOR_PREFIX.length)),
+              O.map(([hue = 0, chroma = 0, lightness = 0]) => ({
+                  kind: "color" as const,
+                  hue,
+                  chroma,
+                  lightness,
+              })),
+          )
+        : O.none;
+
+/** A color, a built-in image or the URL of an image */
+export const parseBackground = (value: string): O.Option<Background> =>
+    value.startsWith(COLOR_PREFIX) ? parseBackgroundColor(value) : parseImage(value);
 
 /** One of the known forms, written exactly; anything else leaves the avatar round. */
 export const parseShape = (value: string): O.Option<AvatarShape> =>
@@ -176,7 +210,7 @@ export const decodeCard = (params: string): Card => {
         sub: value(headerParams.sub),
         avatar: pipe(value(headerParams.avatar), O.flatMap(parseImage)),
         shape: pipe(value(headerParams.shape), O.flatMap(parseShape)),
-        background: pipe(value(headerParams.background), O.flatMap(parseImage)),
+        background: pipe(value(headerParams.background), O.flatMap(parseBackground)),
         maxDetails: pipe(value(headerParams.maxDetails), O.flatMap(parseMaxDetails)),
         theme: pipe(value(headerParams.theme), O.flatMap(parseTheme)),
         entries: toEntries(pairs),
@@ -193,6 +227,11 @@ const encodeValue = (value: string): string =>
 
 const imageToParam = (image: ImageRef): string =>
     image.kind === "snappy" ? `${SNAPPY_PREFIX}${image.id}` : image.url;
+
+export const backgroundToParam = (background: Background): string =>
+    background.kind === "color"
+        ? `${COLOR_PREFIX}${[background.hue, background.chroma, background.lightness].join(".")}`
+        : imageToParam(background);
 
 export const entryParam = (type: EntryType): string =>
     type.kind === "platform" ? platforms[type.platform].param : `${FREE_PREFIX}${type.icon}`;
@@ -212,7 +251,7 @@ export const encodeCard = (card: Card): string =>
         ...optionalPair(headerParams.sub)(card.sub),
         ...optionalPair(headerParams.avatar)(pipe(card.avatar, O.map(imageToParam))),
         ...optionalPair(headerParams.shape)(card.shape),
-        ...optionalPair(headerParams.background)(pipe(card.background, O.map(imageToParam))),
+        ...optionalPair(headerParams.background)(pipe(card.background, O.map(backgroundToParam))),
         ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
         ...optionalPair(headerParams.theme)(pipe(card.theme, O.map(themeToParam))),
         ...card.entries.map(
