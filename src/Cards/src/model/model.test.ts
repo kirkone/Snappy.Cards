@@ -128,6 +128,11 @@ describe("packed links", () => {
         );
     });
 
+    test("packs the look: theme, background color and text color", async () => {
+        const params = "theme=60.30.90.55.30&background=color:200.40.45&text=330.60.70";
+        expect(await expandParams(await packParams(params))).toEqual(R.ok(params));
+    });
+
     test("keeps unknown parameters and free lines", async () => {
         expect(await expandParams(await packParams("x-bike=Tour&foo=bar"))).toEqual(
             R.ok("x-bike=Tour&foo=bar"),

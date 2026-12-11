@@ -57,6 +57,8 @@ const KEY_CODES: ReadonlyArray<string> = [
     "twc",
     "st",
     "sc",
+    // 31 on: added later, always at the end
+    "text",
 ];
 
 /** A key that is not in the list follows as text */
