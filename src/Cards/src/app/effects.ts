@@ -11,7 +11,7 @@ import { photoFromDataUrl, type ShareMode, vCardFileName } from "./view-model";
 // fetching the avatar and saving a file.
 
 export const loadCard = async (
-    location: Pick<Location, "search" | "hash">,
+    location: Pick<Location, "hash">,
 ): Promise<R.Result<Card, ExpandError>> =>
     R.map(decodeCard)(await expandParams(paramsFromLocation(location)));
 
@@ -133,14 +133,29 @@ export const share = (mode: ShareMode, url: string): Promise<ShareMode> =>
 
 /**
  * Installs the service worker for offline use (#20). It keeps what pages load
- * from then on; nothing is downloaded twice for it.
+ * from then on; nothing is downloaded twice for it. On the first visit the page
+ * loaded its files before the worker ran, so it names them once: the page
+ * itself, without query string, and every file it fetched.
  */
 export const registerServiceWorker = (base: string): void => {
     if (!("serviceWorker" in navigator)) {
         return;
     }
     window.addEventListener("load", () => {
-        navigator.serviceWorker.register(`${base}sw.js`).catch(() => undefined);
+        const firstVisit = navigator.serviceWorker.controller === null;
+        navigator.serviceWorker
+            .register(`${base}sw.js`)
+            .then(() => navigator.serviceWorker.ready)
+            .then((registration) => {
+                if (firstVisit) {
+                    const files = performance.getEntriesByType("resource").map(({ name }) => name);
+                    registration.active?.postMessage({
+                        type: "keep",
+                        urls: [window.location.pathname, ...files],
+                    });
+                }
+            })
+            .catch(() => undefined);
     });
 };
 

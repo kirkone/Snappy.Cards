@@ -55,13 +55,19 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
 
 describe("URL contract: URL to card", () => {
     test.each(urlContractCases)("$description", ({ search, hash, card }) => {
-        expect(toExpectedCard(decodeCard(paramsFromLocation({ search, hash })))).toEqual(card);
+        expect(
+            toExpectedCard(
+                decodeCard(paramsFromLocation(new URL(`https://snappy.cards/${search}${hash}`))),
+            ),
+        ).toEqual(card);
     });
 });
 
 describe("URL contract: a card survives writing and reading the URL", () => {
     test.each(urlContractCases)("$description", ({ search, hash }) => {
-        const card = decodeCard(paramsFromLocation({ search, hash }));
+        const card = decodeCard(
+            paramsFromLocation(new URL(`https://snappy.cards/${search}${hash}`)),
+        );
 
         expect(decodeCard(encodeCard(card))).toEqual(card);
     });
@@ -69,7 +75,7 @@ describe("URL contract: a card survives writing and reading the URL", () => {
 
 describe("URL contract: URL to vCard", () => {
     test.each(vCardContractCases)("$description", ({ hash, vCardLines }) => {
-        expect(toVCard(decodeCard(paramsFromLocation({ search: "", hash })))).toBe(
+        expect(toVCard(decodeCard(paramsFromLocation({ hash })))).toBe(
             `${vCardLines.join("\r\n")}\r\n`,
         );
     });

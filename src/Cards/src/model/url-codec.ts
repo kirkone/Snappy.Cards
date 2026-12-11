@@ -46,14 +46,11 @@ export const headerParams = {
 // ============================================================================
 
 /**
- * Picks the parameter string of a location. Parameters in the query string win;
- * the fragment is only read when the query string is empty.
+ * Picks the parameter string of a location: its fragment. The query string is
+ * never read, because it reaches the server; a card only lives after the `#`.
  */
-export const paramsFromLocation = ({
-    search,
-    hash,
-}: Readonly<{ search: string; hash: string }>): string =>
-    search.length > 1 ? search.slice(1) : hash.replace(/^#/, "");
+export const paramsFromLocation = ({ hash }: Readonly<{ hash: string }>): string =>
+    hash.replace(/^#/, "");
 
 // ============================================================================
 // Decode

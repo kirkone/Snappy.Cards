@@ -175,9 +175,8 @@ describe("packed links", () => {
         expect(link).toMatch(/^https:\/\/example\.com\/cards\/#1\d+$/);
         expect(await packedLink(link)).toBe(link);
         expect(await packedLink("https://example.com/cards/")).toBe("https://example.com/cards/");
-        expect(await packedLink("https://example.com/?name=Ada")).toMatch(
-            /^https:\/\/example\.com\/#1\d+$/,
-        );
+        // A query string is never a card, so there is nothing to pack
+        expect(await packedLink("https://example.com/?name=Ada")).toBe("https://example.com/");
     });
 });
 

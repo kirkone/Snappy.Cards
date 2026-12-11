@@ -2,11 +2,12 @@
 
 ## Snappy Cards, rebuilt (December 2026)
 
-Snappy Cards was rebuilt from the ground up (#99). The card still lives entirely in its link, and plain links made before, with every QR code printed from them, keep working.
+Snappy Cards was rebuilt from the ground up (#99). The card still lives entirely in its link, and the plain `#` links made before, with every QR code printed from them, keep working.
 
 ### Breaking
 
 - **Old compressed share links (`data=…`) no longer open.** They came from the share button of the old app. Plain links, and every printed QR code, were never compressed and still work. Such a link now opens the start page, saying there is no card to read in it; the card has to be made again in the editor. The packed links in the new QR codes (`#1<digits>`) carry a version, so a later change of their format will not break them.
+- **Parameters after `?` are no longer read.** Whatever follows `?` reaches the server, so a card lives after `#` only. Snappy Cards has made `#` links since 2022; a link like `snappy.cards/?name=…` now opens the start page.
 - **Images from Unsplash** were already gone before the rebuild (#84) and stay gone.
 
 Nothing else breaks: every parameter keeps its name (`twt` still works next to `x`), older image ids like `snappy:1023.jpeg` or `snappy:023` still find their image, and unknown parameters are ignored as before.
@@ -33,12 +34,12 @@ Nothing else breaks: every parameter keeps its name (`twt` still works next to `
 - **A link without a card to read** (damaged, from the old share button, or with nothing of a card in it) opens the start page with a notice instead of an empty card.
 - **The QR code page** shares the link or copies it, and offers the vCard. Phone cameras now always open the QR code as a link (#117).
 - **Keyboard**: arrow keys, Page Up/Down, Home and End move between the pages (#75). The current page is marked in the menu (#76).
-- **Accessibility**: screen reader labels, focus, contrast of at least 4.5:1 on any glass.
+- **Accessibility**: screen reader labels, focus, text that switches between light and dark to suit the glass.
 - **The generator script** (`script/generate_card.sh`) is gone; the editor replaces it.
 
 ### Under the hood
 
 - Vite, Preact and TypeScript; Preact is the only runtime dependency, the QR code generator is included unchanged.
 - About 18 kB of JavaScript (gzip) to show a card, the QR code generator (4 kB) loads after it. Lighthouse: 97 to 100 in every category.
-- A small functional core with 244 tests, among them a contract of what each link means.
+- A small functional core, fully tested, with a contract of what each link means.
 - Adding a platform takes one entry in `src/model/platforms.ts`.
