@@ -7,13 +7,27 @@
 // - Files with a hash in their name and the built-in images never change:
 //   from the cache first.
 // - Only files of this site are cached; images on other hosts are left alone.
+// - The app and the built-in images have caches of their own: browsing the
+//   images never pushes the app out. Both are named after this worker's
+//   folder, so another app on the same site, or a second Snappy Cards in
+//   another folder, keeps its caches.
 // - Nothing is downloaded just for the cache. The first visit loads its files
 //   before this worker runs; the page then names them once, and they are kept
 //   from the browser's own cache. So a card is offline from its first visit.
 
-const CACHE = "snappy-cards-v2";
-/** Old hashed files go once the cache holds more than this */
-const MAX_ENTRIES = 120;
+const PREFIX = "snappy-cards-";
+const SCOPE = self.registration.scope;
+const APP = `${PREFIX}v3-app ${SCOPE}`;
+const IMAGES = `${PREFIX}v3-images ${SCOPE}`;
+/** How many files each cache keeps; the oldest go first */
+const LIMITS = { [APP]: 120, [IMAGES]: 200 };
+
+/** A cache of this app in this folder that is not current, or one from before caches had a folder */
+const isOutdated = (key) =>
+    key.startsWith(PREFIX) &&
+    key !== APP &&
+    key !== IMAGES &&
+    (key.endsWith(` ${SCOPE}`) || !key.includes(" "));
 
 self.addEventListener("install", (event) => {
     event.waitUntil(self.skipWaiting());
@@ -23,32 +37,33 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         caches
             .keys()
-            .then((keys) =>
-                Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-            )
+            .then((keys) => Promise.all(keys.filter(isOutdated).map((key) => caches.delete(key))))
             .then(() => self.clients.claim()),
     );
 });
 
-const trim = async (cache) => {
+const trim = async (cache, limit) => {
     const keys = await cache.keys();
     // Keys come in the order they were added: the oldest go first
     await Promise.all(
-        keys.slice(0, Math.max(0, keys.length - MAX_ENTRIES)).map((key) => cache.delete(key)),
+        keys.slice(0, Math.max(0, keys.length - limit)).map((key) => cache.delete(key)),
     );
 };
 
+/** The built-in images, in every size */
+const isImage = (url) => new URL(url, self.location.href).pathname.includes("/images/snappy/");
+
 const put = async (request, response) => {
     if (response.ok && response.type === "basic") {
-        const cache = await caches.open(CACHE);
+        const name = isImage(typeof request === "string" ? request : request.url) ? IMAGES : APP;
+        const cache = await caches.open(name);
         await cache.put(request, response);
-        await trim(cache);
+        await trim(cache, LIMITS[name]);
     }
 };
 
 /** Files with a hash in their name and the built-in images never change */
-const isImmutable = (url) =>
-    url.pathname.includes("/assets/") || url.pathname.includes("/images/snappy/");
+const isImmutable = (url) => url.pathname.includes("/assets/") || isImage(url.href);
 
 // A cached copy fits whatever headers the request has, as the files never vary
 const MATCH = { ignoreVary: true };
@@ -79,7 +94,8 @@ const cacheFirst = async (request) => {
         return cached;
     }
     const response = await fetch(request);
-    await put(request, response.clone());
+    // Kept once per file: `icons.svg#a` and `icons.svg#b` are the same file
+    await put(keyOf(request.url), response.clone());
     return response;
 };
 

@@ -2,6 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import * as O from "../fp/option";
 import type { BackgroundColor } from "../model/card";
 import { backgroundToParam, parseBackgroundColor } from "../model/url-codec";
+import { ColorSliders } from "./color-sliders";
 import { type BackgroundKind, backgroundKind } from "./draft";
 import { ImagePicker } from "./image-picker";
 import { text } from "./text";
@@ -16,46 +17,6 @@ type BackgroundPickerProps = Readonly<{
 const START_COLOR: BackgroundColor = { kind: "color", hue: 265, chroma: 10, lightness: 60 };
 
 const kinds: ReadonlyArray<BackgroundKind> = ["none", "image", "color"];
-
-const colorSliders: ReadonlyArray<readonly ["hue" | "chroma" | "lightness", string, number]> = [
-    ["hue", text.look.sliders.hue, 360],
-    ["chroma", text.look.sliders.chroma, 100],
-    ["lightness", text.look.sliders.lightness, 100],
-];
-
-/** Hue, colorfulness and lightness of a color, with tracks in its own colors */
-const ColorSliders = ({
-    color,
-    onChange,
-}: Readonly<{ color: BackgroundColor; onChange: (value: string) => void }>) => (
-    <div
-        class="color-sliders"
-        style={{ "--h": color.hue, "--c": color.chroma, "--l": color.lightness }}
-    >
-        {colorSliders.map(([key, label, max]) => (
-            <label key={key} class="slider">
-                <span>{label}</span>
-                <input
-                    class={`range range-${key}`}
-                    type="range"
-                    min={0}
-                    max={max}
-                    value={color[key]}
-                    onInput={(event) =>
-                        onChange(
-                            backgroundToParam({
-                                ...color,
-                                [key]: Number(event.currentTarget.value),
-                            }),
-                        )
-                    }
-                />
-                {/* The slider tells screen readers its value itself */}
-                <output aria-hidden="true">{color[key]}</output>
-            </label>
-        ))}
-    </div>
-);
 
 /**
  * The background: none, an image or a color, chosen first, then only what that
@@ -111,7 +72,12 @@ export const BackgroundPicker = ({ value, onChange }: BackgroundPickerProps) => 
                     <small>{text.images.backgroundHint}</small>
                 </>
             ) : null}
-            {O.isSome(color) ? <ColorSliders color={color.value} onChange={onChange} /> : null}
+            {O.isSome(color) ? (
+                <ColorSliders
+                    color={color.value}
+                    onChange={(next) => onChange(backgroundToParam({ kind: "color", ...next }))}
+                />
+            ) : null}
         </div>
     );
 };

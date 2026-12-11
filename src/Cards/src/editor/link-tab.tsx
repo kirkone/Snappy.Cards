@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { downloadBlob, svgToPng } from "../app/effects";
 import { Icon } from "../app/icon";
-import { cardFileName } from "../app/view-model";
+import { cardFileName, type QrFailure, qrFailure } from "../app/view-model";
 import type * as O from "../fp/option";
 import { packedLink } from "../model/compression";
 import { text } from "./text";
@@ -40,28 +40,34 @@ const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | 
 export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }) => {
     const [status, setStatus] = useState<Status>("idle");
     const [qr, setQr] = useState<string>();
+    const [qrError, setQrError] = useState<QrFailure>();
     // A message about an older link would mislead
     useEffect(() => setStatus("idle"), [link]);
 
     // Drawn while the tab is open, and again when the card changes
     useEffect(() => {
         let current = true;
-        void qrCode(link).then(({ svg }) => {
-            if (current) {
-                setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`);
-            }
-        });
+        // The code of the last card must not stand for this one
+        setQr(undefined);
+        setQrError(undefined);
+        qrCode(link).then(
+            ({ svg }) => current && setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`),
+            (error: unknown) => current && setQrError(qrFailure(error)),
+        );
 
         return () => {
             current = false;
         };
     }, [link]);
 
+    // Without HTTPS there is no clipboard at all: that fails too, not only a refusal
     const copy = () =>
-        navigator.clipboard.writeText(link).then(
-            () => setStatus("copied"),
-            () => setStatus("copyFailed"),
-        );
+        Promise.resolve()
+            .then(() => navigator.clipboard.writeText(link))
+            .then(
+                () => setStatus("copied"),
+                () => setStatus("copyFailed"),
+            );
     const download = (format: "svg" | "png") =>
         downloadQr(link, name, format).then(
             () => setStatus("idle"),
@@ -83,7 +89,13 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
             <section class="group" aria-labelledby="qr-heading">
                 <h2 id="qr-heading">{text.link.qrHeading}</h2>
                 <div class="link-qr">{qr ? <img src={qr} alt={text.link.qr} /> : null}</div>
-                <small>{text.link.qrHint}</small>
+                <small>
+                    {qrError === "tooLong"
+                        ? text.link.qrTooLong
+                        : qrError === "failed"
+                          ? text.link.qrFailed
+                          : text.link.qrHint}
+                </small>
                 <div class="link-actions">
                     <button
                         type="button"

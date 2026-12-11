@@ -61,6 +61,13 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
             ),
         ),
     ),
+    ...optional(
+        "textColor",
+        pipe(
+            card.textColor,
+            O.map(({ hue, chroma, lightness }) => [hue, chroma, lightness] as const),
+        ),
+    ),
     entries: card.entries.map(toExpectedEntry),
 });
 

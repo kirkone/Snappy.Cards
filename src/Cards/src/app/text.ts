@@ -38,6 +38,8 @@ const en = {
         copied: "Link copied",
         shareFailed: "Sharing did not work",
         vCardFailed: "The vCard could not be created",
+        tooLong: "This card holds more than a QR code can carry. Its link works all the same.",
+        failed: "The QR code could not be made. The link works all the same.",
     },
     info: {
         text: "Snappy Cards is for sharing your contact information with others. All the data of this card is stored in its link, nowhere else. To make sharing easier, a QR code is generated as well.",

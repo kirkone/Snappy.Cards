@@ -7,7 +7,7 @@
 
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { AvatarShape, Card, EntryType, ImageRef, Theme } from "../model/card";
+import type { AvatarShape, Card, Color, EntryType, ImageRef, Theme } from "../model/card";
 import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
 import {
@@ -39,6 +39,8 @@ export type Draft = Readonly<{
     background: string;
     maxDetails: string;
     theme: Theme;
+    /** None: white or black, as the glass needs */
+    textColor: O.Option<Color>;
     entries: ReadonlyArray<DraftEntry>;
 }>;
 
@@ -70,6 +72,7 @@ export const emptyDraft: Draft = {
     background: "",
     maxDetails: "",
     theme: DEFAULT_THEME,
+    textColor: O.none,
     entries: [],
 };
 
@@ -107,6 +110,7 @@ export const fromCard = (card: Card): Draft => ({
         card.theme,
         O.getOrElse(() => DEFAULT_THEME),
     ),
+    textColor: card.textColor,
     entries: card.entries.map((entry, id) => ({
         id,
         type: entry.type,
@@ -139,6 +143,7 @@ export const toCard = (draft: Draft): Card => ({
     maxDetails: pipe(filled(draft.maxDetails), O.flatMap(parseMaxDetails)),
     // The default look needs no parameter
     theme: sameTheme(draft.theme, DEFAULT_THEME) ? O.none : O.some(draft.theme),
+    textColor: draft.textColor,
     entries: draft.entries.flatMap(({ type, value, label }) =>
         pipe(
             filled(value),

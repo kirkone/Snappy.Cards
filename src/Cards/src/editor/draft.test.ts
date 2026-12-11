@@ -98,7 +98,7 @@ describe("fromCard", () => {
     test("gives back the same card", () => {
         const card = decodeCard(
             "name=Max&job=Dev&sub=hi&avatar=snappy:0001&background=https://example.com/a.jpg" +
-                "&cfgMaxDetails=2&theme=60.30.90.55.30&phone=%2B49%201|Office&x-cake=12 March",
+                "&cfgMaxDetails=2&theme=60.30.90.55.30&text=330.60.70&phone=%2B49%201|Office&x-cake=12 March",
         );
 
         expect(toCard(fromCard(card))).toEqual(card);

@@ -33,6 +33,9 @@ export const de: CardText = {
         copied: "Link kopiert",
         shareFailed: "Teilen hat nicht geklappt",
         vCardFailed: "Die vCard konnte nicht erstellt werden",
+        tooLong:
+            "Diese Karte enthält mehr, als ein QR-Code tragen kann. Ihr Link funktioniert trotzdem.",
+        failed: "Der QR-Code konnte nicht erstellt werden. Der Link funktioniert trotzdem.",
     },
     info: {
         text: "Mit Snappy Cards teilst du deine Kontaktdaten mit anderen. Alle Daten dieser Karte stecken in ihrem Link und nirgends sonst. Damit das Teilen leichter geht, gibt es dazu einen QR-Code.",

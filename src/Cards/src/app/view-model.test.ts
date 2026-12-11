@@ -20,7 +20,9 @@ import {
     isEmptyCard,
     pageForKey,
     photoFromDataUrl,
+    qrFailure,
     shareMode,
+    textStyle,
     themeStyle,
     vCardFileName,
     viewFor,
@@ -37,6 +39,7 @@ const emptyCard: Card = {
     shape: O.none,
     maxDetails: O.none,
     theme: O.none,
+    textColor: O.none,
     entries: [],
 };
 
@@ -296,8 +299,11 @@ describe("background color or image", () => {
         });
     });
 
-    test("an image or no background leaves the light to the glass", () => {
-        expect(backgroundStyle(O.some(image))).toEqual({});
+    test("behind the glass, an image is not known: the glass decides the text", () => {
+        expect(backgroundStyle(O.some(image))).toEqual({ "--behind": "var(--color-primary)" });
+    });
+
+    test("no background leaves the light to the glass", () => {
         expect(backgroundStyle(O.none)).toEqual({});
     });
 
@@ -361,6 +367,24 @@ describe("qrPngSize", () => {
         expect(size).toBeGreaterThanOrEqual(1024);
         expect(size % modules).toBe(0);
         expect(size - modules).toBeLessThan(1024);
+    });
+});
+
+describe("qrFailure", () => {
+    test("a link longer than any QR code can carry is too long", () => {
+        const link = `https://snappy.cards/#name=${"x".repeat(5000)}`;
+        let error: unknown;
+        try {
+            qrCode(link);
+        } catch (thrown) {
+            error = thrown;
+        }
+
+        expect(qrFailure(error)).toBe("tooLong");
+    });
+
+    test("any other error is a plain failure", () => {
+        expect(qrFailure(new TypeError("Failed to fetch"))).toBe("failed");
     });
 });
 
@@ -428,5 +452,17 @@ describe("scannableLink", () => {
         const params = (l: string) => l.slice(l.indexOf("#") + 1);
 
         expect(decodeCard(params(scannableLink(link)))).toEqual(decodeCard(params(link)));
+    });
+});
+
+describe("textStyle", () => {
+    test("a text color of its own, in the scale of the theme", () => {
+        expect(textStyle(O.some({ hue: 330, chroma: 60, lightness: 70 }))).toEqual({
+            "--text-color": "oklch(0.7 0.24 330)",
+        });
+    });
+
+    test("without one the stylesheet picks white or black", () => {
+        expect(textStyle(O.none)).toEqual({});
     });
 });

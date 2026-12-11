@@ -21,6 +21,7 @@ import {
     isApple,
     pageForKey,
     shareMode,
+    textStyle,
     themeStyle,
     viewFor,
     windowTitle,
@@ -34,8 +35,14 @@ const exampleParams =
 /** The backdrop of the start page */
 const welcomeBackground = backgroundOf({ kind: "snappy", id: "1056" });
 
-/** Tracks which page is in view while the user scrolls or swipes. */
-const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null>>>) => {
+/**
+ * Tracks which page is in view while the user scrolls or swipes. The pages are
+ * watched again whenever they appear, e.g. after "See an example" on the start page.
+ */
+const useActivePage = (
+    pages: Readonly<Partial<Record<PageId, HTMLElement | null>>>,
+    shown: boolean,
+) => {
     const [active, setActive] = useState<PageId>("card");
 
     useEffect(() => {
@@ -48,7 +55,8 @@ const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null
                     }
                 }
             },
-            { threshold: 0.6 },
+            // The page across the middle of the screen, however long it is
+            { rootMargin: "-50% 0px" },
         );
         for (const id of pageIds) {
             const element = pages[id];
@@ -58,7 +66,7 @@ const useActivePage = (pages: Readonly<Partial<Record<PageId, HTMLElement | null
         }
 
         return () => observer.disconnect();
-    }, [pages]);
+    }, [pages, shown]);
 
     return active;
 };
@@ -67,12 +75,18 @@ export const App = () => {
     const [card, setCard] = useState<O.Option<R.Result<Card, ExpandError>>>(O.none);
     const [expanded, setExpanded] = useState(false);
     const pages = useRef<Partial<Record<PageId, HTMLElement | null>>>({});
-    const active = useActivePage(pages.current);
+    const params = paramsFromLocation(window.location);
+    const view = viewFor(params, card);
+    // The start page has none of the pages: no menu to follow, no keys to take
+    const shown = view.kind !== "start";
+    const active = useActivePage(pages.current, shown);
 
     /** Brings a page into view and moves the focus there, so Tab goes on from it */
     const goTo = (id: PageId) => {
         const element = pages.current[id];
-        element?.scrollIntoView({ block: "center", inline: "center" });
+        // A page longer than the screen shows from its top
+        const long = (element?.offsetHeight ?? 0) > window.innerHeight;
+        element?.scrollIntoView({ block: long ? "start" : "center", inline: "center" });
         element?.focus({ preventScroll: true });
     };
 
@@ -96,6 +110,7 @@ export const App = () => {
         const onKey = (event: KeyboardEvent) => {
             const target = event.target as HTMLElement | null;
             if (
+                !shown ||
                 event.defaultPrevented ||
                 event.altKey ||
                 event.ctrlKey ||
@@ -130,8 +145,6 @@ export const App = () => {
     }, []);
 
     const base = appRoot;
-    const params = paramsFromLocation(window.location);
-    const view = viewFor(params, card);
     const loaded = view.kind === "card" ? view.card : O.none;
 
     useEffect(() => {
@@ -155,7 +168,7 @@ export const App = () => {
                         alt=""
                     />
                 ) : null}
-                <section class="page welcome-page">
+                <section class="page">
                     <WelcomePage
                         newLink={editorLink(base, "")}
                         exampleLink={`${base}#${exampleParams}`}
@@ -194,6 +207,7 @@ export const App = () => {
             style={{
                 ...themeStyle(O.flatMap((c: Card) => c.theme)(loaded)),
                 ...backgroundStyle(cardBackground),
+                ...textStyle(O.flatMap((c: Card) => c.textColor)(loaded)),
             }}
         >
             {O.isSome(background) ? (

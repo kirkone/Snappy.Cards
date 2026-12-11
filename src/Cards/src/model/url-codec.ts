@@ -13,6 +13,7 @@ import {
     type Background,
     type BackgroundColor,
     type Card,
+    type Color,
     type Entry,
     type EntryType,
     type ImageRef,
@@ -42,6 +43,7 @@ export const headerParams = {
     background: "background",
     maxDetails: "cfgMaxDetails",
     theme: "theme",
+    textColor: "text",
 } as const;
 
 // ============================================================================
@@ -117,17 +119,19 @@ export const parseTheme = (value: string): O.Option<Theme> =>
         })),
     );
 
-/** `color:h.c.l`: three whole numbers within their limits, otherwise no color. */
+/** `h.c.l`: three whole numbers within their limits, otherwise no color. */
+export const parseColor = (value: string): O.Option<Color> =>
+    pipe(
+        wholeNumbers([360, 100, 100])(value),
+        O.map(([hue = 0, chroma = 0, lightness = 0]) => ({ hue, chroma, lightness })),
+    );
+
+/** `color:h.c.l`: a color as background, otherwise no color. */
 export const parseBackgroundColor = (value: string): O.Option<BackgroundColor> =>
     value.startsWith(COLOR_PREFIX)
         ? pipe(
-              wholeNumbers([360, 100, 100])(value.slice(COLOR_PREFIX.length)),
-              O.map(([hue = 0, chroma = 0, lightness = 0]) => ({
-                  kind: "color" as const,
-                  hue,
-                  chroma,
-                  lightness,
-              })),
+              parseColor(value.slice(COLOR_PREFIX.length)),
+              O.map((color) => ({ kind: "color" as const, ...color })),
           )
         : O.none;
 
@@ -213,6 +217,7 @@ export const decodeCard = (params: string): Card => {
         background: pipe(value(headerParams.background), O.flatMap(parseBackground)),
         maxDetails: pipe(value(headerParams.maxDetails), O.flatMap(parseMaxDetails)),
         theme: pipe(value(headerParams.theme), O.flatMap(parseTheme)),
+        textColor: pipe(value(headerParams.textColor), O.flatMap(parseColor)),
         entries: toEntries(pairs),
     };
 };
@@ -228,9 +233,12 @@ const encodeValue = (value: string): string =>
 const imageToParam = (image: ImageRef): string =>
     image.kind === "snappy" ? `${SNAPPY_PREFIX}${image.id}` : image.url;
 
+export const colorToParam = ({ hue, chroma, lightness }: Color): string =>
+    [hue, chroma, lightness].join(".");
+
 export const backgroundToParam = (background: Background): string =>
     background.kind === "color"
-        ? `${COLOR_PREFIX}${[background.hue, background.chroma, background.lightness].join(".")}`
+        ? `${COLOR_PREFIX}${colorToParam(background)}`
         : imageToParam(background);
 
 export const entryParam = (type: EntryType): string =>
@@ -254,6 +262,7 @@ export const encodeCard = (card: Card): string =>
         ...optionalPair(headerParams.background)(pipe(card.background, O.map(backgroundToParam))),
         ...optionalPair(headerParams.maxDetails)(pipe(card.maxDetails, O.map(String))),
         ...optionalPair(headerParams.theme)(pipe(card.theme, O.map(themeToParam))),
+        ...optionalPair(headerParams.textColor)(pipe(card.textColor, O.map(colorToParam))),
         ...card.entries.map(
             ({ type, value, label }) => [entryParam(type), withLabel(value, label)] as const,
         ),

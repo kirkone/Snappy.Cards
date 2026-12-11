@@ -1,11 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
+import * as R from "../fp/result";
 import { packedLink } from "../model/compression";
 import { Icon } from "./icon";
 import type { QrCode } from "./qr";
 import { text } from "./text";
-import type { ShareMode } from "./view-model";
+import { type QrFailure, qrFailure, type ShareMode } from "./view-model";
 
 type QrPageProps = Readonly<{
     url: string;
@@ -44,26 +45,35 @@ const useAction = <A,>(action: () => Promise<A>) => {
 export const shareIcon = (mode: ShareMode, apple: boolean): string =>
     mode === "clipboard" ? "file-copy-line" : apple ? "share-box-line" : "share-fill";
 
-const statusText = (share: Status<ShareMode>, download: Status<void>): string | null =>
+const statusText = (
+    share: Status<ShareMode>,
+    download: Status<void>,
+    qr: O.Option<R.Result<QrCode, QrFailure>>,
+): string | null =>
     share.state === "done" && share.value === "clipboard"
         ? text.qr.copied
         : share.state === "failed"
           ? text.qr.shareFailed
           : download.state === "failed"
             ? text.qr.vCardFailed
-            : null;
+            : O.isSome(qr) && R.isErr(qr.value)
+              ? text.qr[qr.value.error]
+              : null;
 
 /**
  * The QR code of a link, made once the generator has loaded after the card. It
  * holds the card packed, however the card was opened: the smallest code to scan.
  */
-const useQrCode = (url: string): O.Option<QrCode> => {
-    const [qr, setQr] = useState<O.Option<QrCode>>(O.none);
+const useQrCode = (url: string): O.Option<R.Result<QrCode, QrFailure>> => {
+    const [qr, setQr] = useState<O.Option<R.Result<QrCode, QrFailure>>>(O.none);
     useEffect(() => {
         let current = true;
-        void Promise.all([import("./qr"), packedLink(url).catch(() => url)]).then(
-            ([{ qrCode }, link]) => current && setQr(O.some(qrCode(link))),
-        );
+        // The code of the last card must not stand for this one
+        setQr(O.none);
+        void Promise.all([import("./qr"), packedLink(url).catch(() => url)])
+            .then(([{ qrCode }, link]) => R.ok(qrCode(link)))
+            .catch((error: unknown) => R.err(qrFailure(error)))
+            .then((result) => current && setQr(O.some(result)));
 
         return () => {
             current = false;
@@ -74,7 +84,10 @@ const useQrCode = (url: string): O.Option<QrCode> => {
 };
 
 export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) => {
-    const qr = useQrCode(url);
+    const result = useQrCode(url);
+    const qr = O.flatMap((r: R.Result<QrCode, QrFailure>) =>
+        R.isOk(r) ? O.some(r.value) : O.none,
+    )(result);
     // A quiet zone of 2 modules around the code, as scanners need it; an empty square until it is there
     const viewBox = pipe(
         qr,
@@ -82,7 +95,7 @@ export const QrPage = ({ url, mode, apple, onShare, onDownload }: QrPageProps) =
     );
     const [shareStatus, share] = useAction(onShare);
     const [downloadStatus, download] = useAction(onDownload);
-    const status = statusText(shareStatus, downloadStatus);
+    const status = statusText(shareStatus, downloadStatus, result);
 
     return (
         <div class="glass qr-card">
