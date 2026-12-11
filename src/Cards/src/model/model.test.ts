@@ -141,6 +141,18 @@ describe("packed links", () => {
         expect(O.isSome(decodeCard(params).textColor)).toBe(true);
     });
 
+    test("a small link that would unpack into far more than any card is refused", async () => {
+        // 200 000 letters deflate to a few hundred bytes
+        const bomb = await packParams(`name=${"a".repeat(200_000)}`);
+
+        expect(bomb.length).toBeLessThan(2000);
+        expect(await expandParams(bomb)).toEqual(R.err({ type: "InvalidData" }));
+    });
+
+    test("a packed link longer than any QR code holds is refused", async () => {
+        expect(await expandParams(`1${"1".repeat(7090)}`)).toEqual(R.err({ type: "InvalidData" }));
+    });
+
     test("an unknown name stays one name, whatever it holds", async () => {
         const params = "name=Ada&unknown%26mail=attacker%40example.com";
         expect(await roundTrip(params)).toEqual(R.ok(decodeCard(params)));

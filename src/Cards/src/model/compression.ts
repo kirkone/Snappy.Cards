@@ -79,6 +79,19 @@ export type ExpandError =
 // Bytes
 // ============================================================================
 
+/**
+ * The most digits a packed link can have: what the largest QR code holds. A packed
+ * link only lives in a QR code; anything longer was not made by Snappy Cards.
+ */
+const MAX_DIGITS = 7089;
+
+/**
+ * The most bytes a packed card may unpack to. A real one is a few hundred; a link
+ * made to unpack into far more would only freeze the page. This also bounds the
+ * number of entries: each takes at least two bytes.
+ */
+const MAX_UNPACKED = 64 * 1024;
+
 const transform = async (
     bytes: Uint8Array<ArrayBuffer>,
     stream: CompressionStream | DecompressionStream,
@@ -86,6 +99,36 @@ const transform = async (
     new Uint8Array(
         await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer(),
     );
+
+/** Inflates, but stops as soon as the result would grow beyond `limit` bytes */
+const inflate = async (bytes: Uint8Array<ArrayBuffer>, limit: number): Promise<Uint8Array> => {
+    const reader = new Blob([bytes])
+        .stream()
+        .pipeThrough(new DecompressionStream("deflate-raw"))
+        .getReader();
+    const chunks: Array<Uint8Array> = [];
+    let size = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+            break;
+        }
+        size += value.length;
+        if (size > limit) {
+            await reader.cancel();
+            throw new Error("Too large");
+        }
+        chunks.push(value);
+    }
+    const result = new Uint8Array(size);
+    let at = 0;
+    for (const chunk of chunks) {
+        result.set(chunk, at);
+        at += chunk.length;
+    }
+
+    return result;
+};
 
 /** A length in 7-bit groups: one byte below 128 */
 const lengthBytes = (length: number): ReadonlyArray<number> =>
@@ -211,7 +254,7 @@ const unpack = async (data: string): Promise<string> => {
         case RAW:
             return fromBytes(rest);
         case DEFLATED:
-            return fromBytes(await transform(rest, new DecompressionStream("deflate-raw")));
+            return fromBytes(await inflate(rest, MAX_UNPACKED));
         default:
             throw new Error("Unknown storage");
     }
@@ -228,6 +271,9 @@ export const expandParams = async (params: string): Promise<R.Result<string, Exp
     const version = params.slice(0, 1);
     if (version !== FORMAT_VERSION) {
         return R.err({ type: "UnknownVersion", version });
+    }
+    if (params.length - 1 > MAX_DIGITS) {
+        return R.err({ type: "InvalidData" });
     }
 
     return R.fromPromise(
