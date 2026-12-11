@@ -22,7 +22,7 @@ export const de: EditorText = {
         footerHint: "Eine kurze Zeile unten auf der Karte.",
     },
     images: {
-        heading: "Bilder",
+        heading: "Profilbild und Hintergrund",
         avatar: "Profilbild",
         shape: "Form des Profilbilds",
         shapes: {
@@ -40,6 +40,7 @@ export const de: EditorText = {
         placeholder: "snappy:0001 oder https://…",
         close: "Schließen",
         none: "Kein Bild",
+        kinds: { none: "Keiner", image: "Bild", color: "Farbe" },
         image: (id) => `Bild ${id}`,
     },
     entries: {

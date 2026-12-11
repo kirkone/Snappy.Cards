@@ -10,7 +10,14 @@ import * as O from "../fp/option";
 import type { AvatarShape, Card, EntryType, ImageRef, Theme } from "../model/card";
 import { freeIcons } from "../model/free-icons";
 import { platformByParam } from "../model/platforms";
-import { encodeCard, entryParam, parseImage, parseMaxDetails } from "../model/url-codec";
+import {
+    backgroundToParam,
+    encodeCard,
+    entryParam,
+    parseBackground,
+    parseImage,
+    parseMaxDetails,
+} from "../model/url-codec";
 import { text as ui } from "./text";
 
 export type DraftEntry = Readonly<{
@@ -28,11 +35,28 @@ export type Draft = Readonly<{
     /** `snappy:<id>` or a URL, as in the link */
     avatar: string;
     shape: AvatarShape;
+    /** `snappy:<id>`, a URL or `color:h.c.l`, as in the link */
     background: string;
     maxDetails: string;
     theme: Theme;
     entries: ReadonlyArray<DraftEntry>;
 }>;
+
+export type BackgroundKind = "none" | "image" | "color";
+
+/**
+ * What the background field holds. An empty field is "image" while an image is
+ * wanted but not chosen yet, and "none" otherwise.
+ */
+export const backgroundKind = (value: string, imageWanted: boolean): BackgroundKind => {
+    const trimmed = value.trim();
+
+    return trimmed.startsWith("color:")
+        ? "color"
+        : trimmed !== "" || imageWanted
+          ? "image"
+          : "none";
+};
 
 /** The look of a card without `theme`, as set in the stylesheet */
 export const DEFAULT_THEME: Theme = { hue: 265, chroma: 10, lightness: 30, alpha: 20, blur: 20 };
@@ -77,7 +101,7 @@ export const fromCard = (card: Card): Draft => ({
         card.shape,
         O.getOrElse((): AvatarShape => "round"),
     ),
-    background: imageText(card.background),
+    background: pipe(card.background, O.match({ onNone: () => "", onSome: backgroundToParam })),
     maxDetails: pipe(card.maxDetails, O.match({ onNone: () => "", onSome: String })),
     theme: pipe(
         card.theme,
@@ -111,7 +135,7 @@ export const toCard = (draft: Draft): Card => ({
     avatar: pipe(filled(draft.avatar), O.flatMap(parseImage)),
     // Round is what a card without the parameter shows
     shape: draft.shape === "round" ? O.none : O.some(draft.shape),
-    background: pipe(filled(draft.background), O.flatMap(parseImage)),
+    background: pipe(filled(draft.background), O.flatMap(parseBackground)),
     maxDetails: pipe(filled(draft.maxDetails), O.flatMap(parseMaxDetails)),
     // The default look needs no parameter
     theme: sameTheme(draft.theme, DEFAULT_THEME) ? O.none : O.some(draft.theme),

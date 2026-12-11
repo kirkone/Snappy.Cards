@@ -1,5 +1,6 @@
 import { type Lang, lang } from "../i18n/lang";
 import type { AvatarShape, Theme } from "../model/card";
+import type { BackgroundKind } from "./draft";
 import { de } from "./text.de";
 
 /** The texts of the editor, in English */
@@ -24,7 +25,7 @@ const en = {
         footerHint: "A short line at the bottom of the card.",
     },
     images: {
-        heading: "Images",
+        heading: "Avatar and background",
         avatar: "Avatar",
         shape: "Avatar shape",
         shapes: {
@@ -41,6 +42,10 @@ const en = {
         placeholder: "snappy:0001 or https://…",
         close: "Close",
         none: "No image",
+        kinds: { none: "None", image: "Image", color: "Color" } satisfies Record<
+            BackgroundKind,
+            string
+        >,
         image: (id: string) => `Image ${id}`,
     },
     entries: {

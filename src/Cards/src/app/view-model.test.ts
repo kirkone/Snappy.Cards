@@ -9,7 +9,9 @@ import { decodeCard } from "../model/url-codec";
 import { qrCode, qrPngSize, qrSvg, scannableLink } from "./qr";
 import {
     avatarUrl,
+    backgroundImage,
     backgroundSource,
+    backgroundStyle,
     cardFileName,
     editorLink,
     entryLink,
@@ -281,6 +283,27 @@ describe("themeStyle", () => {
 
     test("leaves the defaults of the stylesheet without a theme", () => {
         expect(themeStyle(O.none)).toEqual({});
+    });
+});
+
+describe("background color or image", () => {
+    const color = { kind: "color", hue: 200, chroma: 50, lightness: 40 } as const;
+    const image = { kind: "snappy", id: "1027" } as const;
+
+    test("a color becomes the light of the backdrop, in the scale of the theme", () => {
+        expect(backgroundStyle(O.some(color))).toEqual({
+            "--background-color": "oklch(0.4 0.2 200)",
+        });
+    });
+
+    test("an image or no background leaves the light to the glass", () => {
+        expect(backgroundStyle(O.some(image))).toEqual({});
+        expect(backgroundStyle(O.none)).toEqual({});
+    });
+
+    test("only an image is shown as image", () => {
+        expect(backgroundImage(image)).toEqual(O.some(image));
+        expect(backgroundImage(color)).toEqual(O.none);
     });
 });
 

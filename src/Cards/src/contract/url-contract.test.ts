@@ -1,10 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
-import type { Card, Entry, ImageRef as ModelImageRef } from "../model/card";
+import type {
+    Card,
+    Entry,
+    Background as ModelBackground,
+    ImageRef as ModelImageRef,
+} from "../model/card";
 import { decodeCard, encodeCard, paramsFromLocation } from "../model/url-codec";
 import { toVCard } from "../model/vcard";
 import {
+    type Background,
     type ExpectedCard,
     type ExpectedEntry,
     type ImageRef,
@@ -16,6 +22,11 @@ import {
 
 const toImageRef = (image: ModelImageRef): ImageRef =>
     image.kind === "snappy" ? { snappy: image.id } : { url: image.url };
+
+const toBackground = (background: ModelBackground): Background =>
+    background.kind === "color"
+        ? { color: [background.hue, background.chroma, background.lightness] }
+        : toImageRef(background);
 
 const optional = <K extends string, A>(key: K, value: O.Option<A>): Partial<Record<K, A>> =>
     pipe(value, O.match({ onNone: () => ({}), onSome: (v) => ({ [key]: v }) as Record<K, A> }));
@@ -38,7 +49,7 @@ const toExpectedCard = (card: Card): ExpectedCard => ({
     ...optional("sub", card.sub),
     ...optional("avatar", pipe(card.avatar, O.map(toImageRef))),
     ...optional("shape", card.shape),
-    ...optional("background", pipe(card.background, O.map(toImageRef))),
+    ...optional("background", pipe(card.background, O.map(toBackground))),
     ...optional("maxDetails", card.maxDetails),
     ...optional(
         "theme",

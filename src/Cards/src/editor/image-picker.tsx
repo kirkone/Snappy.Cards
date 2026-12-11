@@ -11,6 +11,10 @@ type ImagePickerProps = Readonly<{
     /** `snappy:<id>`, a URL or empty, as in the link */
     value: string;
     onChange: (value: string) => void;
+    /** Inside a group that names it already, the picker shows no label of its own */
+    labelled?: boolean;
+    /** Whether the dialog offers "no image"; a group that has its own "none" leaves it out */
+    none?: boolean;
 }>;
 
 /** A thumbnail of the chosen image, if the value is one */
@@ -21,7 +25,13 @@ const preview = (value: string): O.Option<string> =>
  * Picks one of the built-in images or takes the URL of an own image.
  * The images are shown in a dialog and only load when it opens.
  */
-export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
+export const ImagePicker = ({
+    label,
+    value,
+    onChange,
+    labelled = false,
+    none = true,
+}: ImagePickerProps) => {
     const dialog = useRef<HTMLDialogElement>(null);
     const thumbnail = preview(value);
     const choose = (next: string) => {
@@ -31,7 +41,7 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
 
     return (
         <div class="image-picker">
-            <span class="image-label">{label}</span>
+            {labelled ? null : <span class="image-label">{label}</span>}
             <div class="image-row">
                 <button
                     type="button"
@@ -44,6 +54,14 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                     ) : (
                         <Icon id="image-line" />
                     )}
+                    {/* A small badge says what a click does: add an image, or change it */}
+                    <span class="image-badge" aria-hidden="true">
+                        {O.isSome(thumbnail) ? (
+                            <Icon id="quill-pen-line" />
+                        ) : (
+                            <span class="image-plus" />
+                        )}
+                    </span>
                 </button>
                 <input
                     aria-label={text.images.input(label)}
@@ -65,13 +83,15 @@ export const ImagePicker = ({ label, value, onChange }: ImagePickerProps) => {
                     </button>
                 </header>
                 <div class="image-grid">
-                    <button
-                        type="button"
-                        class="image-option image-none"
-                        onClick={() => choose("")}
-                    >
-                        {text.images.none}
-                    </button>
+                    {none ? (
+                        <button
+                            type="button"
+                            class="image-option image-none"
+                            onClick={() => choose("")}
+                        >
+                            {text.images.none}
+                        </button>
+                    ) : null}
                     {snappyImages.map((image) => {
                         const ref = `snappy:${image.id}`;
 
