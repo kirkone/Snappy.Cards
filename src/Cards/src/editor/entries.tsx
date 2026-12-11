@@ -101,15 +101,21 @@ const dropIndex = (list: Element, dragged: Element, y: number): number =>
 type EntryRowProps = Readonly<{
     entry: DraftEntry;
     index: number;
+    count: number;
     change: Change;
+    /** Says something to screen readers, e.g. where a moved entry is now */
+    announce: (message: string) => void;
+    remove: (index: number) => void;
 }>;
 
-const EntryRow = ({ entry, index, change }: EntryRowProps) => {
+const EntryRow = ({ entry, index, count, change, announce, remove }: EntryRowProps) => {
     const input = valueInput(entry.type);
     const name = typeLabel(entry.type);
     const row = useRef<HTMLLIElement>(null);
     const handle = useRef<HTMLButtonElement>(null);
-    const [dragging, setDragging] = useState(false);
+    // A ref for the handlers, so the first move already counts; the state for the look
+    const dragging = useRef(false);
+    const [dragged, setDragged] = useState(false);
     // Moving the row in the list takes the focus away; the handle gets it back
     const keepFocus = useRef(false);
     const update = (patch: Partial<Omit<DraftEntry, "id">>) =>
@@ -122,6 +128,11 @@ const EntryRow = ({ entry, index, change }: EntryRowProps) => {
         }
     }, [index]);
 
+    const drag = (on: boolean) => {
+        dragging.current = on;
+        setDragged(on);
+    };
+
     const dragTo = (y: number) => {
         const item = row.current;
         const list = item?.parentElement;
@@ -131,8 +142,17 @@ const EntryRow = ({ entry, index, change }: EntryRowProps) => {
         }
     };
 
+    const moveBy = (by: -1 | 1) => {
+        const to = index + by;
+        if (to >= 0 && to < count) {
+            keepFocus.current = true;
+            change((d) => moveEntry(d, entry.id, by));
+            announce(text.entries.moved(name, to + 1, count));
+        }
+    };
+
     return (
-        <li ref={row} class={`entry-tile ${dragging ? "dragging" : ""}`}>
+        <li ref={row} class={`entry-tile ${dragged ? "dragging" : ""}`}>
             <span class="entry-icon">
                 <Icon id={typeIcon(entry.type)} />
             </span>
@@ -157,22 +177,26 @@ const EntryRow = ({ entry, index, change }: EntryRowProps) => {
                     aria-label={text.entries.move(name)}
                     aria-describedby={MOVE_HINT_ID}
                     onPointerDown={(event) => {
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                        setDragging(true);
+                        // The main button only: a right click opens the menu, as always
+                        if (event.button === 0) {
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            drag(true);
+                        }
                     }}
                     onPointerMove={(event) => {
-                        if (dragging) {
+                        if (dragging.current) {
                             dragTo(event.clientY);
                         }
                     }}
-                    onPointerUp={() => setDragging(false)}
-                    onPointerCancel={() => setDragging(false)}
+                    onPointerUp={() => drag(false)}
+                    onPointerCancel={() => drag(false)}
                     onKeyDown={(event) => {
-                        const by = { ArrowUp: -1, ArrowDown: 1 }[event.key] as -1 | 1 | undefined;
+                        const by = ({ ArrowUp: -1, ArrowDown: 1 } as const)[
+                            event.key as "ArrowUp" | "ArrowDown"
+                        ];
                         if (by) {
                             event.preventDefault();
-                            keepFocus.current = true;
-                            change((d) => moveEntry(d, entry.id, by));
+                            moveBy(by);
                         }
                     }}
                 >
@@ -181,7 +205,11 @@ const EntryRow = ({ entry, index, change }: EntryRowProps) => {
                 <button
                     type="button"
                     aria-label={text.entries.remove(name)}
-                    onClick={() => change((d) => removeEntry(d, entry.id))}
+                    onClick={() => {
+                        change((d) => removeEntry(d, entry.id));
+                        announce(text.entries.removed(name));
+                        remove(index);
+                    }}
                 >
                     <EditorIcon id="close-line" />
                 </button>
@@ -205,37 +233,70 @@ const EntryRow = ({ entry, index, change }: EntryRowProps) => {
     );
 };
 
-export const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => (
-    <section class="group" aria-labelledby="entries-heading">
-        <h2 id="entries-heading">{text.entries.heading}</h2>
-        <p id={MOVE_HINT_ID} hidden>
-            {text.entries.moveHint}
-        </p>
-        <ol class="entry-tiles">
-            {entries.map((entry, index) => (
-                <EntryRow key={entry.id} entry={entry} index={index} change={change} />
-            ))}
-        </ol>
-        <select
-            class="add-entry"
-            aria-label={text.entries.add}
-            value=""
-            onChange={(event) => {
-                const select = event.currentTarget;
-                pipe(
-                    typeFromValue(select.value),
-                    O.match({
-                        onNone: () => undefined,
-                        onSome: (type) => change((d) => addEntry(d, type)),
-                    }),
-                );
-                select.value = "";
-            }}
-        >
-            <option value="" disabled>
-                + {text.entries.add}
-            </option>
-            <TypeOptions />
-        </select>
-    </section>
-);
+export const Entries = ({ entries, change }: { entries: Draft["entries"]; change: Change }) => {
+    const list = useRef<HTMLOListElement>(null);
+    const add = useRef<HTMLSelectElement>(null);
+    const [message, setMessage] = useState("");
+    // Where an entry was removed: its button is gone, so the focus moves on
+    const removedAt = useRef<number | undefined>(undefined);
+
+    useEffect(() => {
+        const at = removedAt.current;
+        if (at === undefined) {
+            return;
+        }
+        removedAt.current = undefined;
+        const handles = list.current?.querySelectorAll<HTMLButtonElement>(".entry-handle");
+        // The entry that took its place, else the one before, else "Add an entry"
+        (handles?.[at] ?? handles?.[at - 1] ?? add.current)?.focus();
+    }, [entries.length]);
+
+    return (
+        <section class="group" aria-labelledby="entries-heading">
+            <h2 id="entries-heading">{text.entries.heading}</h2>
+            <p id={MOVE_HINT_ID} hidden>
+                {text.entries.moveHint}
+            </p>
+            <p class="sr-only" role="status">
+                {message}
+            </p>
+            <ol ref={list} class="entry-tiles">
+                {entries.map((entry, index) => (
+                    <EntryRow
+                        key={entry.id}
+                        entry={entry}
+                        index={index}
+                        count={entries.length}
+                        change={change}
+                        announce={setMessage}
+                        remove={(at) => {
+                            removedAt.current = at;
+                        }}
+                    />
+                ))}
+            </ol>
+            <select
+                ref={add}
+                class="add-entry"
+                aria-label={text.entries.add}
+                value=""
+                onChange={(event) => {
+                    const select = event.currentTarget;
+                    pipe(
+                        typeFromValue(select.value),
+                        O.match({
+                            onNone: () => undefined,
+                            onSome: (type) => change((d) => addEntry(d, type)),
+                        }),
+                    );
+                    select.value = "";
+                }}
+            >
+                <option value="" disabled>
+                    + {text.entries.add}
+                </option>
+                <TypeOptions />
+            </select>
+        </section>
+    );
+};

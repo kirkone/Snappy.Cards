@@ -5,7 +5,7 @@ export const tabs = ["content", "images", "look", "link"] as const;
 export type Tab = (typeof tabs)[number];
 
 /** Arrow keys, Home and End move between the tabs, as in every tab list */
-const nextTab = (current: Tab, key: string): Tab | undefined => {
+export const nextTab = (current: Tab, key: string): Tab | undefined => {
     const index = tabs.indexOf(current);
     const to: Record<string, number> = {
         ArrowLeft: index - 1,

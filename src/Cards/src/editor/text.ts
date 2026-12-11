@@ -23,8 +23,9 @@ const en = {
     link: {
         heading: "Your link",
         copy: "Copy link",
-        copied: "Copied",
-        copyFailed: "Copy failed",
+        copied: "Link copied",
+        copyFailed: "Copying failed. Select the link and copy it by hand.",
+        downloadFailed: "The download failed. Try again, or try the other format.",
         qrHeading: "QR code",
         qr: "QR code of your card",
         qrHint: "As a file for print, cards or slides. The card itself shows it too.",
@@ -72,6 +73,9 @@ const en = {
         displayOptional: "Display text, optional",
         move: (name: string) => `Move ${name}`,
         moveHint: "Drag, or use the arrow keys up and down.",
+        moved: (name: string, place: number, count: number) =>
+            `${name}: place ${place} of ${count}`,
+        removed: (name: string) => `${name} removed`,
         remove: (name: string) => `Remove ${name}`,
         add: "Add an entry",
     },

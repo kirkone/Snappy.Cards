@@ -15,6 +15,8 @@
     --panel-field: light-dark(oklch(0.95 0.005 265), oklch(0.25 0.008 265));
     --panel-field-hover: light-dark(oklch(0.92 0.006 265), oklch(0.29 0.009 265));
     --panel-line: light-dark(oklch(0.89 0.005 265), oklch(0.31 0.008 265));
+    /* The line that marks a field: at least 3:1 against the surface (WCAG 1.4.11) */
+    --panel-field-line: light-dark(oklch(0.6 0.01 265), oklch(0.53 0.01 265));
     --panel-text: light-dark(oklch(0.22 0.01 265), oklch(0.96 0.003 265));
     --panel-muted: light-dark(oklch(0.47 0.01 265), oklch(0.74 0.008 265));
     --panel-accent: light-dark(oklch(0.5 0.17 265), oklch(0.8 0.11 265));
@@ -115,6 +117,16 @@
 .editor .icon-button {
     width: 3.6rem;
     padding: 0;
+}
+
+/* Read aloud, not seen */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* On a phone the icon of the way to the card stands for itself */
@@ -249,7 +261,7 @@
         color: inherit;
         background: transparent;
         border: none;
-        border-bottom: 1px solid var(--panel-line);
+        border-bottom: 1px solid var(--panel-field-line);
         border-radius: 0;
         transition:
             border-color 0.2s,
@@ -802,6 +814,14 @@
     flex-wrap: wrap;
     gap: 0.4rem 2.4rem;
     color: var(--panel-accent);
+}
+
+.link-status {
+    font-size: 1.4rem;
+
+    &:empty {
+        display: none;
+    }
 }
 
 /* ============================================================================

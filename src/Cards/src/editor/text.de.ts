@@ -20,8 +20,10 @@ export const de: EditorText = {
     link: {
         heading: "Dein Link",
         copy: "Link kopieren",
-        copied: "Kopiert",
-        copyFailed: "Kopieren fehlgeschlagen",
+        copied: "Link kopiert",
+        copyFailed: "Kopieren fehlgeschlagen. Markiere den Link und kopiere ihn von Hand.",
+        downloadFailed:
+            "Der Download ist fehlgeschlagen. Versuch es noch einmal oder mit dem anderen Format.",
         qrHeading: "QR-Code",
         qr: "QR-Code deiner Karte",
         qrHint: "Als Datei für Druck, Visitenkarten oder Folien. Die Karte selbst zeigt ihn auch.",
@@ -67,6 +69,8 @@ export const de: EditorText = {
         displayOptional: "Anzeigetext, optional",
         move: (name) => `${name} verschieben`,
         moveHint: "Ziehen, oder mit den Pfeiltasten hoch und runter.",
+        moved: (name, place, count) => `${name}: Platz ${place} von ${count}`,
+        removed: (name) => `${name} entfernt`,
         remove: (name) => `${name} entfernen`,
         add: "Eintrag hinzufügen",
     },

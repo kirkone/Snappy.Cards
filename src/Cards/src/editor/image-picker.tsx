@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useId, useRef, useState } from "preact/hooks";
 import { Icon } from "../app/icon";
 import { avatarOf, snappyImages, thumbnailOf } from "../app/images";
 import { pipe } from "../fp/function";
@@ -34,6 +34,7 @@ export const ImagePicker = ({
     none = true,
 }: ImagePickerProps) => {
     const dialog = useRef<HTMLDialogElement>(null);
+    const headingId = useId();
     // The grid of images is only built while the dialog is open
     const [open, setOpen] = useState(false);
     const thumbnail = preview(value);
@@ -80,11 +81,11 @@ export const ImagePicker = ({
             <dialog
                 ref={dialog}
                 class="image-dialog"
-                aria-label={text.images.choose(label)}
+                aria-labelledby={headingId}
                 onClose={() => setOpen(false)}
             >
                 <header>
-                    <h2>{text.images.choose(label)}</h2>
+                    <h2 id={headingId}>{text.images.choose(label)}</h2>
                     <button
                         type="button"
                         class="image-close"

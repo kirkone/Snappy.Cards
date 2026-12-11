@@ -11,7 +11,8 @@ import { text } from "./text";
  * copy, and the QR code to see and to download as a file for print.
  */
 
-type CopyState = "idle" | "copied" | "failed";
+/** What the last copy or download did; the status line says it */
+type Status = "idle" | "copied" | "copyFailed" | "downloadFailed";
 
 /** Smallest PNG in pixels: sharp enough for print at a few centimeters */
 const QR_PNG_MINIMUM = 1024;
@@ -37,9 +38,10 @@ const downloadQr = async (link: string, name: O.Option<string>, format: "svg" | 
 };
 
 export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }) => {
-    const [copy, setCopy] = useState<CopyState>("idle");
+    const [status, setStatus] = useState<Status>("idle");
     const [qr, setQr] = useState<string>();
-    useEffect(() => setCopy("idle"), [link]);
+    // A message about an older link would mislead
+    useEffect(() => setStatus("idle"), [link]);
 
     // Drawn while the tab is open, and again when the card changes
     useEffect(() => {
@@ -55,27 +57,26 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
         };
     }, [link]);
 
+    const copy = () =>
+        navigator.clipboard.writeText(link).then(
+            () => setStatus("copied"),
+            () => setStatus("copyFailed"),
+        );
+    const download = (format: "svg" | "png") =>
+        downloadQr(link, name, format).then(
+            () => setStatus("idle"),
+            () => setStatus("downloadFailed"),
+        );
+
     return (
         <>
             <section class="group" aria-labelledby="link-heading">
                 <h2 id="link-heading">{text.link.heading}</h2>
                 <output class="link">{link}</output>
                 <div class="link-actions">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            navigator.clipboard.writeText(link).then(
-                                () => setCopy("copied"),
-                                () => setCopy("failed"),
-                            )
-                        }
-                    >
+                    <button type="button" onClick={() => void copy()}>
                         <Icon id="file-copy-line" />
-                        {copy === "copied"
-                            ? text.link.copied
-                            : copy === "failed"
-                              ? text.link.copyFailed
-                              : text.link.copy}
+                        {text.link.copy}
                     </button>
                 </div>
             </section>
@@ -87,7 +88,7 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
                     <button
                         type="button"
                         aria-label={text.link.svg}
-                        onClick={() => void downloadQr(link, name, "svg")}
+                        onClick={() => void download("svg")}
                     >
                         <Icon id="download-2-line" />
                         SVG
@@ -95,13 +96,17 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
                     <button
                         type="button"
                         aria-label={text.link.png}
-                        onClick={() => void downloadQr(link, name, "png")}
+                        onClick={() => void download("png")}
                     >
                         <Icon id="download-2-line" />
                         PNG
                     </button>
                 </div>
             </section>
+            {/* Seen and read aloud: what copying or a download did */}
+            <p class="link-status" role="status">
+                {status === "idle" ? "" : text.link[status]}
+            </p>
         </>
     );
 };
