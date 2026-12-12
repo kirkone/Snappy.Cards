@@ -7,6 +7,9 @@ on:
 
 jobs:
   delete_folder:
+    # A preview needs the storage token: pull requests from Dependabot and from
+    # forks do not get it, so they have no preview to delete
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Delete Folder in Azure Blob Storage
