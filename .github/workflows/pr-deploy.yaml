@@ -3,8 +3,6 @@ on:
   pull_request:
     branches:
       - main
-      # Rewrite (#99) is collected here until it replaces main
-      - 99-rewrite
 
 jobs:
   build:
@@ -38,6 +36,9 @@ jobs:
     name: Deploy
     # Add a dependency to the build job
     needs: build
+    # A preview needs the storage token: pull requests from Dependabot and from
+    # forks do not get it, so they are built and tested, but not deployed
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
 
     steps:
