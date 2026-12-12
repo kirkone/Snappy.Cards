@@ -1,0 +1,667 @@
+/*
+ * Snappy Cards
+ *
+ * The whole look comes from five numbers (`theme=h.c.l.a.b` in the URL): hue,
+ * chroma and lightness of the glass color in OKLCH, its opacity and the blur.
+ * Everything else, text color included, is derived from them.
+ */
+
+/* Typed, so a broken value falls back to the default instead of breaking the look */
+@property --h {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 265;
+}
+
+@property --c {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 10;
+}
+
+@property --l {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 30;
+}
+
+@property --a {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 20;
+}
+
+@property --b {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 20;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body,
+#app {
+    height: 100%;
+    overflow: clip;
+    overscroll-behavior: none;
+}
+
+html {
+    font-size: 10px;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-weight: 300;
+    font-size: 1.6rem;
+    background: #000;
+}
+
+a {
+    color: inherit;
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.icon {
+    width: 1em;
+    height: 1em;
+    fill: currentcolor;
+    flex: none;
+}
+
+.ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ============================================================================
+ * Colors
+ * ========================================================================= */
+
+.app,
+.stage {
+    /* Chroma 100 is 0.4, about the most a screen can show */
+    --color-primary: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+    --color-shadow: oklch(from var(--color-primary) calc(l * 0.5) calc(c * 0.2) h);
+    --color-card: oklch(from var(--color-primary) l c h / calc(var(--a) / 100));
+    --color-border: oklch(from var(--color-primary) l c h / calc(var(--a) / 133));
+    /*
+     * White on a dark surface, black on a light one. The surface is the glass over
+     * what is behind it, as much of each as the glass covers. Behind it is the
+     * backdrop, which is known without an image: about the middle of its light.
+     * An image is not known, so there the glass alone decides. Where that is
+     * wrong, the card sets a color of its own (`text=h.c.l`).
+     * Not contrast-color(): this works in older browsers too. Fully opaque: over a
+     * bright background softer text falls below a contrast of 4.5:1.
+     */
+    --behind: oklch(from var(--light) calc(l * 0.6) c h);
+    --surface: color-mix(in oklab, var(--color-primary) calc(var(--a) * 1%), var(--behind));
+    --color-text: var(--text-color, oklch(from var(--surface) clamp(0, (0.6 - l) * 1000, 1) 0 0));
+    --blur: calc(var(--b) * 1px);
+    /*
+     * Without a background image: light from the top left, so it fits the shadow
+     * of the card, darkening to a fifth towards the far corner. A background color
+     * is that light. Without one its brightness is fixed, so dark glass gets a glow
+     * too; the glass only gives it its hue and a little of its color.
+     */
+    --light: var(--background-color, oklch(from var(--color-primary) 0.6 min(c, 0.05) h));
+    --backdrop: radial-gradient(
+        circle at top -30% left -10%,
+        var(--light),
+        oklch(from var(--light) calc(l * 0.2) calc(c * 0.5) h)
+    );
+    --shadow:
+        0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.1),
+        5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.1),
+        14.6px 16.9px 24.3px -1.4px oklch(from var(--color-shadow) l c h / 0.1),
+        32.9px 38.2px 54.8px -2.1px oklch(from var(--color-shadow) l c h / 0.09),
+        67.2px 77.9px 111.9px -2.7px oklch(from var(--color-shadow) l c h / 0.09);
+    --shadow-inset:
+        inset 0.6px 0.7px 1px oklch(from var(--color-shadow) l c h / 0.2),
+        inset 5.9px 6.8px 9.8px -0.7px oklch(from var(--color-shadow) l c h / 0.15);
+}
+
+/* ============================================================================
+ * Layout: the pages side by side, each one snaps into view
+ * ========================================================================= */
+
+/* A visible focus ring in the color of the text, for keyboard users */
+:where(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+:root {
+    /* Clear of the home indicator on phones without a button */
+    --menu-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+/*
+ * The pages lie one below the other on every device: mouse wheel, trackpad, touch
+ * and keys all scroll down natively, and no guess about the device can go wrong.
+ */
+.app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    color: var(--color-text);
+    background: var(--backdrop);
+}
+
+/* The background image stays in place while the pages scroll over it */
+.backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.page {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    /* At least the screen; a long card makes its page longer instead of spilling over */
+    min-height: 100%;
+    /* Room at the bottom for the menu, the same at the top keeps the content centered */
+    padding: 8rem 2rem;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+
+    /* It takes the focus when the menu or a key brings it in; its content shows the ring */
+    &:focus {
+        outline: none;
+    }
+}
+
+/* A small arrow above the menu on the first page: there is more below, a tap brings it */
+.scroll-hint {
+    position: fixed;
+    bottom: calc(var(--menu-bottom) + 5.6rem);
+    left: 50%;
+    z-index: 1;
+    translate: -50% 0;
+    display: flex;
+    padding: 0.5rem;
+    font-size: 2.4rem;
+    color: var(--color-text);
+    opacity: 0.75;
+    transition:
+        opacity 0.3s,
+        visibility 0.3s;
+    animation: nudge 2.4s ease-in-out 1s 3;
+
+    &:hover {
+        opacity: 1;
+    }
+
+    /* Off the card: out of sight, out of the tab order and away from screen readers */
+    &.away {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@keyframes nudge {
+    0%,
+    60%,
+    100% {
+        translate: -50% 0;
+    }
+
+    30% {
+        translate: -50% 0.6rem;
+    }
+}
+
+.glass {
+    position: relative;
+    width: min(100%, 48rem);
+    padding: 2rem;
+    overflow: hidden;
+    background-color: var(--color-card);
+    backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--color-border);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+}
+
+/* A strip along the bottom of a glass surface */
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    margin: 2rem -2rem -2rem;
+    padding: 0.5rem 2rem;
+    background-color: var(--color-card);
+    line-height: 2;
+    text-align: center;
+}
+
+/* ============================================================================
+ * Menu: floats at the bottom in the middle, where thumbs reach it
+ * ========================================================================= */
+
+.menu {
+    position: fixed;
+    bottom: var(--menu-bottom);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    color: var(--color-text);
+    background-color: var(--color-card);
+    backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--color-border);
+    border-radius: 2rem;
+    box-shadow: var(--shadow);
+
+    button {
+        position: relative;
+        display: flex;
+        padding: 0.8rem 1.2rem 1.1rem;
+        font-size: 2rem;
+        /* Quiet, but still 3:1 against the glass */
+        opacity: 0.75;
+        transition: opacity 0.25s;
+
+        &:hover {
+            opacity: 1;
+        }
+
+        /* The current page: full strength and a short line below it (#76) */
+        &[aria-current="true"] {
+            opacity: 1;
+            anchor-name: --current-page;
+
+            &::after {
+                content: "";
+                position: absolute;
+                bottom: 0.3rem;
+                left: 50%;
+                translate: -50% 0;
+                width: 1.6rem;
+                height: 0.3rem;
+                background-color: currentColor;
+                border-radius: 0.3rem;
+            }
+        }
+    }
+}
+
+/* Where anchors work, one line slides from page to page instead */
+@supports (top: anchor(top)) {
+    .menu {
+        &::before {
+            content: "";
+            position: absolute;
+            position-anchor: --current-page;
+            top: calc(anchor(bottom) - 0.6rem);
+            left: calc(anchor(center) - 0.8rem);
+            width: 1.6rem;
+            height: 0.3rem;
+            background-color: currentColor;
+            border-radius: 0.3rem;
+            transition: left 0.3s ease-out;
+        }
+
+        button[aria-current="true"]::after {
+            content: none;
+        }
+    }
+}
+
+/* ============================================================================
+ * Card
+ * ========================================================================= */
+
+.card {
+    container-type: inline-size;
+}
+
+.card-body {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    /* Narrow cards, also in the editor preview: avatar on top */
+    @container (width < 36rem) {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+.avatar {
+    --avatar-radius: 50%;
+
+    position: relative;
+    flex: none;
+    align-self: center;
+    width: 12rem;
+    height: 12rem;
+    margin: 1rem;
+
+    /* A soft glow of the same picture behind it */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--avatar) center / cover;
+        border-radius: var(--avatar-radius);
+        filter: blur(5px);
+        opacity: 0.75;
+    }
+
+    img {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: var(--avatar-radius);
+    }
+}
+
+/* The other forms of the avatar (#87): cut to the middle, with soft corners */
+.avatar:not(.avatar-round) {
+    --avatar-radius: 1.6rem;
+}
+
+.avatar-portrait {
+    width: 10.5rem;
+    height: 14rem;
+}
+
+.avatar-landscape {
+    width: 16rem;
+    height: 12rem;
+}
+
+/* Its own proportions, within limits so a panorama cannot burst the card */
+.avatar-original {
+    width: auto;
+    height: auto;
+
+    img {
+        width: auto;
+        height: auto;
+        max-width: 18rem;
+        max-height: 14rem;
+    }
+}
+
+.details {
+    flex: 1;
+    min-width: 0;
+    padding: 1rem;
+    font-style: normal;
+}
+
+.name {
+    font-size: 2.5rem;
+    font-weight: 600;
+    line-height: 1;
+    padding-bottom: 0.5rem;
+}
+
+.job {
+    font-size: 2rem;
+    line-height: 2;
+    padding-bottom: 0.5rem;
+}
+
+.entries {
+    list-style: none;
+}
+
+.entry {
+    a,
+    .text {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        max-width: 100%;
+        line-height: 2;
+        text-decoration: none;
+    }
+
+    .icon {
+        font-size: 2rem;
+    }
+
+    a:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+    }
+
+    &.appear {
+        animation: appear 0.25s ease both;
+        animation-delay: calc(var(--index) * 0.05s);
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+}
+
+.expand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 1rem;
+    line-height: 2;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+}
+
+.sub {
+    font-size: 2rem;
+}
+
+/* ============================================================================
+ * QR code
+ * ========================================================================= */
+
+.qr-card {
+    width: min(100%, 40rem);
+}
+
+.qr {
+    /* Always dark on white: many scanners cannot read inverted codes */
+    background-color: #fff;
+    color: #000;
+    border-radius: 0.5rem;
+    box-shadow: var(--shadow-inset);
+
+    svg {
+        display: block;
+        width: 100%;
+        fill: currentcolor;
+    }
+}
+
+.footer.actions :is(button, a) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+
+    .icon {
+        font-size: 1.8rem;
+    }
+
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+    }
+}
+
+.status {
+    flex-basis: 100%;
+    font-size: 1.4rem;
+
+    /* Always there, so screen readers hear what appears in it; empty, it takes no space */
+    &:empty {
+        position: absolute;
+    }
+}
+
+/* ============================================================================
+ * Info
+ * ========================================================================= */
+
+.info {
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 600;
+        line-height: 1;
+        padding-bottom: 1rem;
+    }
+
+    p {
+        line-height: 1.5;
+        text-wrap: pretty;
+
+        & + p {
+            margin-top: 1rem;
+        }
+    }
+}
+
+/* ============================================================================
+ * Welcome: the start page without a card
+ * ========================================================================= */
+
+/* Taller than the screen on small devices, so it grows and scrolls */
+.welcome {
+    width: min(100%, 64rem);
+
+    h1 {
+        font-size: 3.2rem;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+
+    .lead {
+        margin-top: 0.8rem;
+        font-size: 1.8rem;
+        font-weight: 300;
+        line-height: 1.4;
+        text-wrap: pretty;
+    }
+
+    .note {
+        margin-top: 2rem;
+        font-size: 1.4rem;
+        font-weight: 300;
+    }
+
+    /* Why a link shows the start page instead of a card */
+    .notice {
+        display: flex;
+        gap: 1rem;
+        align-items: start;
+        margin-bottom: 2.4rem;
+        padding: 1.2rem 1.6rem;
+        border-radius: 1.2rem;
+        background: color-mix(in oklab, currentColor 12%, transparent);
+        font-size: 1.6rem;
+        line-height: 1.4;
+        text-wrap: pretty;
+
+        svg {
+            flex: none;
+            width: 2.2rem;
+            height: 2.2rem;
+        }
+    }
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+    gap: 1.6rem 2.4rem;
+    margin-top: 2.4rem;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 3.6rem 1fr;
+        grid-template-rows: auto auto;
+        column-gap: 1.2rem;
+        align-items: start;
+    }
+
+    strong {
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    li > span:last-child {
+        grid-column: 2;
+        font-size: 1.4rem;
+        font-weight: 300;
+        line-height: 1.45;
+        text-wrap: pretty;
+    }
+}
+
+.feature-icon {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    aspect-ratio: 1;
+    font-size: 1.8rem;
+    background-color: var(--color-card);
+    border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app {
+        scroll-behavior: auto;
+    }
+
+    .entry.appear,
+    .scroll-hint {
+        animation: none;
+        transition: none;
+    }
+
+    .menu button,
+    .menu::before {
+        transition: none;
+    }
+}

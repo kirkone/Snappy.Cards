@@ -1,0 +1,45 @@
+{
+    "$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true,
+        "root": "../.."
+    },
+    "files": {
+        "includes": ["**", "!**/*.svg", "!icon", "!src/vendor"]
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineEnding": "auto",
+        "lineWidth": 100
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double"
+        }
+    },
+    "linter": {
+        "rules": {
+            "preset": "recommended",
+            "style": {
+                "noParameterAssign": "error",
+                "useConst": "error",
+                "useImportType": "error",
+                "useExportType": "error",
+                "noNonNullAssertion": "error"
+            },
+            "suspicious": {
+                "noExplicitAny": "error"
+            }
+        }
+    },
+    "assist": {
+        "actions": {
+            "source": {
+                "organizeImports": "on"
+            }
+        }
+    }
+}
