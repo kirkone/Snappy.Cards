@@ -52,7 +52,8 @@ export type ImageSource = "none" | "library" | "url" | "color";
  * Where the image of an avatar or background field comes from. An empty field
  * has none, unless the library or an own URL was just chosen: those start empty.
  * A color is never empty, so an empty field is not one, whatever was chosen
- * (e.g. after undoing the choice of a color).
+ * (e.g. after undoing the choice of a color). An own URL, once chosen, takes any
+ * text: what is typed or pasted there stays in the field to be edited.
  */
 /**
  * The source a picker shows for a source of a value. A value the picker cannot show
@@ -76,11 +77,13 @@ export const imageSource = (value: string, chosen: O.Option<ImageSource>): Image
               ),
               O.getOrElse((): ImageSource => "none"),
           )
-        : trimmed.startsWith("color:")
-          ? "color"
-          : trimmed.startsWith("snappy:")
-            ? "library"
-            : "url";
+        : O.isSome(chosen) && chosen.value === "url"
+          ? "url"
+          : trimmed.startsWith("color:")
+            ? "color"
+            : trimmed.startsWith("snappy:")
+              ? "library"
+              : "url";
 };
 
 /** The look of a card without `theme`, as set in the stylesheet */

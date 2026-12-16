@@ -51,13 +51,9 @@ export const ImagePicker = ({
     const [open, setOpen] = useState(false);
     // An empty field has no source of its own: the one just chosen
     const [chosen, setChosen] = useState<O.Option<ImageSource>>(O.none);
-    // Whatever is being typed into the URL field is a URL until the field is left
-    const [typing, setTyping] = useState(false);
     const last = useRef({ library: "", url: "", color: START_COLOR });
     const color = parseBackgroundColor(value.trim());
-    const source = typing
-        ? "url"
-        : shownSource(imageSource(value, chosen), sources, O.isSome(color));
+    const source = shownSource(imageSource(value, chosen), sources, O.isSome(color));
 
     if (source !== "none" && value.trim() !== "") {
         last.current[source] = value;
@@ -100,8 +96,6 @@ export const ImagePicker = ({
                         inputMode="url"
                         value={value}
                         placeholder="https://…"
-                        onFocus={() => setTyping(true)}
-                        onBlur={() => setTyping(false)}
                         onInput={(event) => {
                             setChosen(O.some("url"));
                             onChange(event.currentTarget.value);
@@ -110,7 +104,7 @@ export const ImagePicker = ({
                     <small>{text.images.urlHint}</small>
                 </label>
             ) : null}
-            {O.isSome(color) ? (
+            {source === "color" && O.isSome(color) ? (
                 <ColorSliders
                     color={color.value}
                     onChange={(next) => onChange(backgroundToParam({ kind: "color", ...next }))}

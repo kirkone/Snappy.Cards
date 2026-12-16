@@ -52,7 +52,13 @@ describe("imageSource", () => {
     });
 
     test("a filled field says itself where its image comes from", () => {
-        expect(imageSource("snappy:1027", O.some("url"))).toBe("library");
+        expect(imageSource("https://example.com/a.jpg", O.some("library"))).toBe("url");
+        expect(imageSource("color:200.40.35", O.some("library"))).toBe("color");
+    });
+
+    test("an own URL, once chosen, keeps whatever is in it", () => {
+        expect(imageSource("snappy:1027", O.some("url"))).toBe("url");
+        expect(imageSource("color:200.40.35", O.some("url"))).toBe("url");
     });
 });
 
