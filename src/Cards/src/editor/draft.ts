@@ -55,15 +55,15 @@ export type ImageSource = "none" | "library" | "url" | "color";
  * (e.g. after undoing the choice of a color). An own URL, once chosen, takes any
  * text: what is typed or pasted there stays in the field to be edited.
  */
+/** A source chosen in a picker, with the value the picker wrote along with it */
+export type Choice = Readonly<{ source: ImageSource; value: string }>;
+
 /**
- * The source chosen in a picker holds only for the value the picker wrote itself.
- * A value from elsewhere (undo, redo) says itself where it comes from.
+ * A choice holds only for the value written with it. A value from elsewhere
+ * (undo, redo) says itself where it comes from.
  */
-export const heldChoice = (
-    chosen: O.Option<ImageSource>,
-    value: string,
-    written: O.Option<string>,
-): O.Option<ImageSource> => (O.isSome(written) && written.value === value ? chosen : O.none);
+export const heldChoice = (choice: O.Option<Choice>, value: string): O.Option<ImageSource> =>
+    O.isSome(choice) && choice.value.value === value ? O.some(choice.value.source) : O.none;
 
 /**
  * The source a picker shows for a source of a value. A value the picker cannot show

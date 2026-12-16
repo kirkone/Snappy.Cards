@@ -64,15 +64,15 @@ describe("imageSource", () => {
 });
 
 describe("heldChoice", () => {
-    test("the choice holds for the value the picker wrote", () => {
-        expect(heldChoice(O.some("url"), "color:200.40.35", O.some("color:200.40.35"))).toEqual(
+    test("the choice holds for the value written with it", () => {
+        expect(heldChoice(O.some({ source: "url", value: "snappy:12" }), "snappy:12")).toEqual(
             O.some("url"),
         );
     });
 
     test("a value from elsewhere, like an undo, drops the choice", () => {
-        expect(heldChoice(O.some("url"), "color:200.40.35", O.some(""))).toEqual(O.none);
-        expect(heldChoice(O.some("library"), "", O.none)).toEqual(O.none);
+        expect(heldChoice(O.some({ source: "url", value: "" }), "color:200.40.35")).toEqual(O.none);
+        expect(heldChoice(O.none, "")).toEqual(O.none);
     });
 });
 
