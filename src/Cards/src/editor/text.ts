@@ -1,7 +1,19 @@
 import { type Lang, lang } from "../i18n/lang";
 import type { AvatarShape, Theme } from "../model/card";
-import type { BackgroundKind } from "./draft";
+import type { ImageSource } from "./draft";
+import type { Tab } from "./tabs";
 import { de } from "./text.de";
+
+/** The texts around one image of the card: the photo or the background */
+export type ImageTexts = Readonly<{
+    heading: string;
+    /** Names the choice of where the image comes from */
+    source: string;
+    url: string;
+    dialog: string;
+    /** What the card shows without the image */
+    none: string;
+}>;
 
 /** The texts of the editor, in English */
 const en = {
@@ -47,9 +59,29 @@ const en = {
         footer: "Footer",
         footerHint: "A short line at the bottom of the card.",
     },
+    /** One line on top of each tab: what it is for */
+    intro: {
+        content: "Name, job and your contact entries.",
+        images: "Your photo and the background.",
+        look: "Color, glass and text.",
+        link: "Send your card or let others scan it.",
+    } satisfies Record<Tab, string>,
     images: {
-        avatar: "Avatar",
-        shape: "Avatar shape",
+        avatar: {
+            heading: "Photo",
+            source: "Source of the photo",
+            url: "URL of the photo",
+            dialog: "Choose a photo",
+            none: "The card shows no photo.",
+        } satisfies ImageTexts,
+        background: {
+            heading: "Background",
+            source: "Source of the background",
+            url: "URL of the background",
+            dialog: "Choose a background",
+            none: "The card sits on a light in the color of its glass.",
+        } satisfies ImageTexts,
+        shape: "Shape of the photo",
         shapes: {
             round: "Round",
             square: "Square",
@@ -57,17 +89,16 @@ const en = {
             landscape: "Landscape, 4:3",
             original: "As the image is",
         } satisfies Record<AvatarShape, string>,
-        background: "Background",
-        backgroundHint: "An image from another website shows its owner who looks at your card.",
-        choose: (what: string) => `Choose the ${what.toLowerCase()}`,
-        input: (what: string) => `${what} as built-in image or URL`,
-        placeholder: "snappy:0001 or https://…",
+        sources: {
+            library: "Library",
+            url: "Own URL",
+            color: "Color",
+            none: "None",
+        } satisfies Record<ImageSource, string>,
+        urlHint: "An image from another website shows its owner who looks at your card.",
+        choose: "Choose image",
         close: "Close",
-        none: "No image",
-        kinds: { none: "None", image: "Image", color: "Color" } satisfies Record<
-            BackgroundKind,
-            string
-        >,
+        done: "Done",
         image: (id: string) => `Image ${id}`,
     },
     entries: {
@@ -89,6 +120,7 @@ const en = {
         add: "Add an entry",
     },
     look: {
+        color: "Color",
         glass: "Glass",
         sliders: {
             hue: "Hue",
@@ -97,10 +129,10 @@ const en = {
             alpha: "Opacity",
             blur: "Blur",
         } satisfies Record<keyof Theme, string>,
-        reset: "Reset to the default look",
+        reset: "Reset color and glass",
         text: "Text",
-        textKinds: { auto: "Automatic", own: "Own color" },
-        textAutoHint: "White or black, whichever the glass needs.",
+        own: "Own color",
+        textAutoHint: "Off: white or black, whichever the glass needs.",
         textOwnHint: "Check in the preview that it reads well.",
         visible: "Visible entries",
         all: "All entries",

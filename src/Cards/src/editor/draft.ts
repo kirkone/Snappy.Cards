@@ -45,20 +45,23 @@ export type Draft = Readonly<{
     entries: ReadonlyArray<DraftEntry>;
 }>;
 
-export type BackgroundKind = "none" | "image" | "color";
+/** Where an image comes from: a built-in one, an own URL, a plain color (background only) or none */
+export type ImageSource = "none" | "library" | "url" | "color";
 
 /**
- * What the background field holds. An empty field is "image" while an image is
- * wanted but not chosen yet, and "none" otherwise.
+ * Where the image of an avatar or background field comes from. An empty field
+ * has none, unless another source was just chosen and is still empty: then that.
  */
-export const backgroundKind = (value: string, imageWanted: boolean): BackgroundKind => {
+export const imageSource = (value: string, chosen: O.Option<ImageSource>): ImageSource => {
     const trimmed = value.trim();
 
-    return trimmed.startsWith("color:")
-        ? "color"
-        : trimmed !== "" || imageWanted
-          ? "image"
-          : "none";
+    return trimmed === ""
+        ? O.getOrElse((): ImageSource => "none")(chosen)
+        : trimmed.startsWith("color:")
+          ? "color"
+          : trimmed.startsWith("snappy:")
+            ? "library"
+            : "url";
 };
 
 /** The look of a card without `theme`, as set in the stylesheet */

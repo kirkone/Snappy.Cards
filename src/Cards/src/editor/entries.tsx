@@ -36,7 +36,7 @@ const TypeOptions = ({ current }: { current?: EntryType }) => (
             {platformKeys.map((key) => (
                 <option key={key} value={platforms[key].param}>
                     <Icon id={platforms[key].icon} />
-                    {platformName(key)}
+                    <span class="option-name">{platformName(key)}</span>
                 </option>
             ))}
         </optgroup>
@@ -44,14 +44,14 @@ const TypeOptions = ({ current }: { current?: EntryType }) => (
             {Object.keys(freeIcons).map((name) => (
                 <option key={name} value={`x-${name}`}>
                     <Icon id={freeIconId(name)} />
-                    {name}
+                    <span class="option-name">{name}</span>
                 </option>
             ))}
             {/* An icon the editor does not offer, from an older or hand-made link */}
             {current?.kind === "free" && !Object.hasOwn(freeIcons, current.icon) ? (
                 <option value={`x-${current.icon}`}>
                     <Icon id={freeIconId(current.icon)} />
-                    {current.icon}
+                    <span class="option-name">{current.icon}</span>
                 </option>
             ) : null}
         </optgroup>
@@ -152,7 +152,40 @@ const EntryRow = ({ entry, index, count, change, announce, remove }: EntryRowPro
     };
 
     return (
-        <li ref={row} class={`entry-tile ${dragged ? "dragging" : ""}`}>
+        <li ref={row} class={`entry-row ${dragged ? "dragging" : ""}`}>
+            <button
+                ref={handle}
+                type="button"
+                class="entry-handle"
+                aria-label={text.entries.move(name)}
+                aria-describedby={MOVE_HINT_ID}
+                onPointerDown={(event) => {
+                    // The main button only: a right click opens the menu, as always
+                    if (event.button === 0) {
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        drag(true);
+                    }
+                }}
+                onPointerMove={(event) => {
+                    if (dragging.current) {
+                        dragTo(event.clientY);
+                    }
+                }}
+                onPointerUp={() => drag(false)}
+                onPointerCancel={() => drag(false)}
+                onKeyDown={(event) => {
+                    const by = ({ ArrowUp: -1, ArrowDown: 1 } as const)[
+                        event.key as "ArrowUp" | "ArrowDown"
+                    ];
+                    if (by) {
+                        event.preventDefault();
+                        moveBy(by);
+                    }
+                }}
+            >
+                <EditorIcon id="grip" />
+            </button>
+            {/* Browsers without a customizable select show the kind as text, the icon beside it */}
             <span class="entry-icon">
                 <Icon id={typeIcon(entry.type)} />
             </span>
@@ -167,63 +200,36 @@ const EntryRow = ({ entry, index, count, change, announce, remove }: EntryRowPro
                     ),
                 )}
             >
+                {/* The chosen kind as its icon alone, where the browser allows it */}
+                <button type="button">
+                    <selectedcontent />
+                    <EditorIcon id="chevron" />
+                </button>
                 <TypeOptions current={entry.type} />
             </select>
-            <div class="row-actions">
-                <button
-                    ref={handle}
-                    type="button"
-                    class="entry-handle"
-                    aria-label={text.entries.move(name)}
-                    aria-describedby={MOVE_HINT_ID}
-                    onPointerDown={(event) => {
-                        // The main button only: a right click opens the menu, as always
-                        if (event.button === 0) {
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                            drag(true);
-                        }
-                    }}
-                    onPointerMove={(event) => {
-                        if (dragging.current) {
-                            dragTo(event.clientY);
-                        }
-                    }}
-                    onPointerUp={() => drag(false)}
-                    onPointerCancel={() => drag(false)}
-                    onKeyDown={(event) => {
-                        const by = ({ ArrowUp: -1, ArrowDown: 1 } as const)[
-                            event.key as "ArrowUp" | "ArrowDown"
-                        ];
-                        if (by) {
-                            event.preventDefault();
-                            moveBy(by);
-                        }
-                    }}
-                >
-                    <EditorIcon id="draggable-line" />
-                </button>
-                <button
-                    type="button"
-                    aria-label={text.entries.remove(name)}
-                    onClick={() => {
-                        change((d) => removeEntry(d, entry.id));
-                        announce(text.entries.removed(name));
-                        remove(index);
-                    }}
-                >
-                    <EditorIcon id="close-line" />
-                </button>
-            </div>
             <input
-                class="entry-value"
+                class="bare entry-value"
                 aria-label={text.entries.value}
                 inputMode={input.inputMode}
                 placeholder={input.placeholder}
                 value={entry.value}
                 onInput={onInput((value) => update({ value }))}
             />
+            <button
+                type="button"
+                class="entry-remove"
+                aria-label={text.entries.remove(name)}
+                onClick={() => {
+                    change((d) => removeEntry(d, entry.id));
+                    announce(text.entries.removed(name));
+                    remove(index);
+                }}
+            >
+                <EditorIcon id="close" />
+            </button>
+            {/* Shown while the entry is worked on, or when it holds a text */}
             <input
-                class="entry-label"
+                class="bare entry-label"
                 aria-label={text.entries.display}
                 placeholder={text.entries.displayOptional}
                 value={entry.label}
@@ -260,7 +266,7 @@ export const Entries = ({ entries, change }: { entries: Draft["entries"]; change
             <p class="sr-only" role="status">
                 {message}
             </p>
-            <ol ref={list} class="entry-tiles">
+            <ol ref={list} class="entry-list">
                 {entries.map((entry, index) => (
                     <EntryRow
                         key={entry.id}
@@ -277,7 +283,7 @@ export const Entries = ({ entries, change }: { entries: Draft["entries"]; change
             </ol>
             <select
                 ref={add}
-                class="add-entry"
+                class="text-button add-entry"
                 aria-label={text.entries.add}
                 value=""
                 onChange={(event) => {
@@ -292,6 +298,11 @@ export const Entries = ({ entries, change }: { entries: Draft["entries"]; change
                     select.value = "";
                 }}
             >
+                {/* Where the browser allows it, the select looks like a button with a plus */}
+                <button type="button">
+                    <EditorIcon id="plus" />
+                    {text.entries.add}
+                </button>
                 <option value="" disabled>
                     + {text.entries.add}
                 </option>

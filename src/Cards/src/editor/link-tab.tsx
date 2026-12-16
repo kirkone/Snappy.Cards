@@ -1,9 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import { downloadBlob, svgToPng } from "../app/effects";
-import { Icon } from "../app/icon";
 import { cardFileName, type QrFailure, qrFailure } from "../app/view-model";
 import type * as O from "../fp/option";
 import { packedLink } from "../model/compression";
+import { Group } from "./controls";
+import { EditorIcon } from "./editor-icon";
 import { text } from "./text";
 
 /*
@@ -76,18 +77,16 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
 
     return (
         <>
-            <section class="group" aria-labelledby="link-heading">
-                <h2 id="link-heading">{text.link.heading}</h2>
+            <Group heading={text.link.heading}>
                 <output class="link">{link}</output>
-                <div class="link-actions">
-                    <button type="button" onClick={() => void copy()}>
-                        <Icon id="file-copy-line" />
-                        {text.link.copy}
+                <div class="actions">
+                    <button type="button" class="text-button" onClick={() => void copy()}>
+                        {status === "copied" ? <EditorIcon id="check" /> : <EditorIcon id="copy" />}
+                        {status === "copied" ? text.link.copied : text.link.copy}
                     </button>
                 </div>
-            </section>
-            <section class="group" aria-labelledby="qr-heading">
-                <h2 id="qr-heading">{text.link.qrHeading}</h2>
+            </Group>
+            <Group heading={text.link.qrHeading}>
                 <div class="link-qr">{qr ? <img src={qr} alt={text.link.qr} /> : null}</div>
                 <small>
                     {qrError === "tooLong"
@@ -96,27 +95,29 @@ export const LinkTab = ({ link, name }: { link: string; name: O.Option<string> }
                           ? text.link.qrFailed
                           : text.link.qrHint}
                 </small>
-                <div class="link-actions">
+                <div class="actions">
                     <button
                         type="button"
+                        class="text-button"
                         aria-label={text.link.svg}
                         onClick={() => void download("svg")}
                     >
-                        <Icon id="download-2-line" />
+                        <EditorIcon id="download" />
                         SVG
                     </button>
                     <button
                         type="button"
+                        class="text-button"
                         aria-label={text.link.png}
                         onClick={() => void download("png")}
                     >
-                        <Icon id="download-2-line" />
+                        <EditorIcon id="download" />
                         PNG
                     </button>
                 </div>
-            </section>
-            {/* Seen and read aloud: what copying or a download did */}
-            <p class="link-status" role="status">
+            </Group>
+            {/* Read aloud, and seen when something failed: what copying or a download did */}
+            <p class={`link-status ${status === "copied" ? "sr-only" : ""}`} role="status">
                 {status === "idle" ? "" : text.link[status]}
             </p>
         </>

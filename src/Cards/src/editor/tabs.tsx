@@ -1,3 +1,5 @@
+import type { JSX } from "preact";
+import { EditorIcon } from "./editor-icon";
 import { text } from "./text";
 
 /** The parts of the form, one tab each */
@@ -18,6 +20,13 @@ export const nextTab = (current: Tab, key: string): Tab | undefined => {
     return next === undefined ? undefined : tabs[(next + tabs.length) % tabs.length];
 };
 
+const icons: Readonly<Record<Tab, JSX.Element>> = {
+    content: <EditorIcon id="tab-content" />,
+    images: <EditorIcon id="tab-images" />,
+    look: <EditorIcon id="tab-look" />,
+    link: <EditorIcon id="tab-link" />,
+};
+
 export const TabList = ({ active, select }: { active: Tab; select: (tab: Tab) => void }) => (
     <div class="tabs" role="tablist" aria-label={text.tabs.label}>
         {tabs.map((tab) => (
@@ -25,6 +34,7 @@ export const TabList = ({ active, select }: { active: Tab; select: (tab: Tab) =>
                 key={tab}
                 type="button"
                 role="tab"
+                class="tab"
                 id={`tab-${tab}`}
                 aria-controls="tab-panel"
                 aria-selected={tab === active}
@@ -39,7 +49,8 @@ export const TabList = ({ active, select }: { active: Tab; select: (tab: Tab) =>
                     }
                 }}
             >
-                {text.tabs[tab]}
+                {icons[tab]}
+                <span class="tab-label">{text.tabs[tab]}</span>
             </button>
         ))}
     </div>

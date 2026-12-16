@@ -1,111 +1,139 @@
+import type { ComponentChildren } from "preact";
 import { useId, useRef, useState } from "preact/hooks";
-import { Icon } from "../app/icon";
-import { avatarOf, snappyImages, thumbnailOf } from "../app/images";
-import { pipe } from "../fp/function";
+import { snappyImages, thumbnailOf } from "../app/images";
 import * as O from "../fp/option";
-import { parseImage } from "../model/url-codec";
+import type { AvatarShape, BackgroundColor } from "../model/card";
+import { backgroundToParam, parseBackgroundColor } from "../model/url-codec";
+import { ColorSliders } from "./color-sliders";
+import { Choices } from "./controls";
+import { type ImageSource, imageSource } from "./draft";
 import { EditorIcon } from "./editor-icon";
-import { text } from "./text";
+import { type ImageTexts, text } from "./text";
+
+/** A color to start from: the light a card without background shows */
+const START_COLOR = backgroundToParam({
+    kind: "color",
+    hue: 265,
+    chroma: 10,
+    lightness: 60,
+} satisfies BackgroundColor);
 
 type ImagePickerProps = Readonly<{
-    label: string;
-    /** `snappy:<id>`, a URL or empty, as in the link */
+    /** The heading and labels of this image */
+    texts: ImageTexts;
+    /** `snappy:<id>`, a URL, `color:h.c.l` or empty, as in the link */
     value: string;
     onChange: (value: string) => void;
-    /** Inside a group that names it already, the picker shows no label of its own */
-    labelled?: boolean;
-    /** Whether the dialog offers "no image"; a group that has its own "none" leaves it out */
-    none?: boolean;
+    /** Where the image may come from, in this order */
+    sources: ReadonlyArray<ImageSource>;
+    /** The built-in images are shown in this form, as the card will show them */
+    shape?: AvatarShape;
+    /** What the chosen image looks like, below the choice */
+    children?: ComponentChildren;
 }>;
 
-/** A thumbnail of the chosen image, if the value is one */
-const preview = (value: string): O.Option<string> =>
-    pipe(parseImage(value.trim()), O.flatMap(avatarOf));
-
 /**
- * Picks one of the built-in images or takes the URL of an own image.
- * The images are shown in a dialog and only load when it opens.
+ * Where an image comes from, then only what that source needs: the built-in
+ * images in a dialog, the field for a URL, or the sliders of a color. Switching
+ * back and forth keeps the last value of each source.
  */
 export const ImagePicker = ({
-    label,
+    texts,
     value,
     onChange,
-    labelled = false,
-    none = true,
+    sources,
+    shape,
+    children,
 }: ImagePickerProps) => {
     const dialog = useRef<HTMLDialogElement>(null);
-    const headingId = useId();
+    const dialogHeading = useId();
     // The grid of images is only built while the dialog is open
     const [open, setOpen] = useState(false);
-    const thumbnail = preview(value);
+    // An empty field has no source of its own: the one just chosen
+    const [chosen, setChosen] = useState<O.Option<ImageSource>>(O.none);
+    // Whatever is being typed into the URL field is a URL until the field is left
+    const [typing, setTyping] = useState(false);
+    const last = useRef({ library: "", url: "", color: START_COLOR });
+    const source = typing ? "url" : imageSource(value, chosen);
+    const color = parseBackgroundColor(value.trim());
+
+    if (source !== "none" && value.trim() !== "") {
+        last.current[source] = value;
+    }
+
+    const choose = (next: ImageSource) => {
+        const nextValue = next === "none" ? "" : last.current[next];
+
+        setChosen(O.some(next));
+        // Nothing changes for the card, so nothing to undo
+        if (nextValue !== value) {
+            onChange(nextValue);
+        }
+    };
     const show = () => {
         setOpen(true);
         dialog.current?.showModal();
     };
-    const choose = (next: string) => {
-        onChange(next);
-        dialog.current?.close();
-    };
 
     return (
-        <div class="image-picker">
-            {labelled ? null : <span class="image-label">{label}</span>}
-            <div class="image-row">
-                <button
-                    type="button"
-                    class="image-current"
-                    aria-label={text.images.choose(label)}
-                    onClick={show}
-                >
-                    {O.isSome(thumbnail) ? (
-                        <img src={thumbnail.value} alt="" />
-                    ) : (
-                        <Icon id="image-line" />
-                    )}
-                    {/* A small badge says what a click does: add an image, or change it */}
-                    <span class="image-badge" aria-hidden="true">
-                        {O.isSome(thumbnail) ? (
-                            <Icon id="quill-pen-line" />
-                        ) : (
-                            <span class="image-plus" />
-                        )}
-                    </span>
+        <div class="group">
+            <h2>{texts.heading}</h2>
+            <Choices
+                label={texts.source}
+                options={sources.map((s) => [s, text.images.sources[s]] as const)}
+                value={source}
+                onChange={choose}
+            />
+            {source === "library" ? (
+                <button type="button" class="text-button" onClick={show}>
+                    <EditorIcon id="gallery" />
+                    {text.images.choose}
                 </button>
-                <input
-                    aria-label={text.images.input(label)}
-                    value={value}
-                    placeholder={text.images.placeholder}
-                    onInput={(event) => onChange(event.currentTarget.value)}
+            ) : null}
+            {source === "url" ? (
+                <label class="field">
+                    <span class="sr-only">{texts.url}</span>
+                    <input
+                        class="input"
+                        inputMode="url"
+                        value={value}
+                        placeholder="https://…"
+                        onFocus={() => setTyping(true)}
+                        onBlur={() => setTyping(false)}
+                        onInput={(event) => {
+                            setChosen(O.some("url"));
+                            onChange(event.currentTarget.value);
+                        }}
+                    />
+                    <small>{text.images.urlHint}</small>
+                </label>
+            ) : null}
+            {O.isSome(color) ? (
+                <ColorSliders
+                    color={color.value}
+                    onChange={(next) => onChange(backgroundToParam({ kind: "color", ...next }))}
                 />
-            </div>
+            ) : null}
+            {source === "none" ? <small>{texts.none}</small> : children}
             <dialog
                 ref={dialog}
                 class="image-dialog"
-                aria-labelledby={headingId}
+                aria-labelledby={dialogHeading}
                 onClose={() => setOpen(false)}
             >
                 <header>
-                    <h2 id={headingId}>{text.images.choose(label)}</h2>
+                    <h2 id={dialogHeading}>{texts.dialog}</h2>
                     <button
                         type="button"
-                        class="image-close"
+                        class="icon-button"
                         aria-label={text.images.close}
                         onClick={() => dialog.current?.close()}
                     >
-                        <EditorIcon id="close-line" />
+                        <EditorIcon id="close" />
                     </button>
                 </header>
                 {open ? (
-                    <div class="image-grid">
-                        {none ? (
-                            <button
-                                type="button"
-                                class="image-option image-none"
-                                onClick={() => choose("")}
-                            >
-                                {text.images.none}
-                            </button>
-                        ) : null}
+                    <div class={`image-grid ${shape ? `shape-${shape}` : "wide"}`}>
                         {snappyImages.map((image) => {
                             const ref = `snappy:${image.id}`;
 
@@ -116,7 +144,7 @@ export const ImagePicker = ({
                                     class="image-option"
                                     aria-label={text.images.image(image.id)}
                                     aria-pressed={value.trim() === ref}
-                                    onClick={() => choose(ref)}
+                                    onClick={() => onChange(ref)}
                                 >
                                     <img
                                         src={thumbnailOf(image)}
@@ -130,6 +158,15 @@ export const ImagePicker = ({
                         })}
                     </div>
                 ) : null}
+                <footer>
+                    <button
+                        type="button"
+                        class="primary-button"
+                        onClick={() => dialog.current?.close()}
+                    >
+                        {text.images.done}
+                    </button>
+                </footer>
             </dialog>
         </div>
     );

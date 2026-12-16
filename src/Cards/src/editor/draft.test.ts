@@ -5,12 +5,12 @@ import { expandParams, packedLink } from "../model/compression";
 import { decodeCard } from "../model/url-codec";
 import {
     addEntry,
-    backgroundKind,
     cardLink,
     DEFAULT_THEME,
     type Draft,
     emptyDraft,
     fromCard,
+    imageSource,
     linkedCard,
     moveEntry,
     moveEntryTo,
@@ -33,16 +33,21 @@ const withEntries = (...values: ReadonlyArray<string>): Draft =>
         return last ? updateEntry(added, last.id, { value }) : added;
     }, emptyDraft as Draft);
 
-describe("backgroundKind", () => {
-    test("tells a color, an image and none apart", () => {
-        expect(backgroundKind("color:200.40.35", false)).toBe("color");
-        expect(backgroundKind("snappy:1027", false)).toBe("image");
-        expect(backgroundKind("https://example.com/a.jpg", false)).toBe("image");
-        expect(backgroundKind("", false)).toBe("none");
+describe("imageSource", () => {
+    test("tells a color, a built-in image, an own URL and none apart", () => {
+        expect(imageSource("color:200.40.35", O.none)).toBe("color");
+        expect(imageSource("snappy:1027", O.none)).toBe("library");
+        expect(imageSource("https://example.com/a.jpg", O.none)).toBe("url");
+        expect(imageSource("", O.none)).toBe("none");
     });
 
-    test("an empty field is an image while one is wanted", () => {
-        expect(backgroundKind("  ", true)).toBe("image");
+    test("an empty field keeps the source just chosen", () => {
+        expect(imageSource("  ", O.some("url"))).toBe("url");
+        expect(imageSource("", O.some("library"))).toBe("library");
+    });
+
+    test("a filled field says itself where its image comes from", () => {
+        expect(imageSource("snappy:1027", O.some("url"))).toBe("library");
     });
 });
 

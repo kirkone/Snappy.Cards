@@ -1,44 +1,111 @@
 /*
  * Editor: a bar with the actions on top, the form in tabs on the left and the card
- * on its own background as a stage on the right. On a phone the stage sits above
- * the form, so the card stays in sight while it is edited.
+ * on the right. On a phone the card sits above the form, so it stays in sight
+ * while it is edited.
  *
- * Only the stage shows the card's colors. The rest is calm and neutral and follows
- * the light or dark mode of the system: every image, color and theme stays readable
- * beside it, and nothing flickers while a slider moves.
+ * The card's backdrop lies under the whole editor. Bar and form are dark glass on
+ * it: fields are set into the glass, sliders run in grooves, and what is chosen
+ * glows. Dark in light mode too: light text on dark glass stays readable on every
+ * backdrop, and nothing flickers while a slider moves.
  */
 
 .editor {
-    color-scheme: light dark;
+    color-scheme: dark;
 
-    --panel-surface: light-dark(oklch(1 0 0), oklch(0.2 0.007 265));
-    --panel-field: light-dark(oklch(0.95 0.005 265), oklch(0.25 0.008 265));
-    --panel-field-hover: light-dark(oklch(0.92 0.006 265), oklch(0.29 0.009 265));
-    --panel-line: light-dark(oklch(0.89 0.005 265), oklch(0.31 0.008 265));
-    /* The line that marks a field: at least 3:1 against the surface (WCAG 1.4.11) */
-    --panel-field-line: light-dark(oklch(0.6 0.01 265), oklch(0.53 0.01 265));
-    --panel-text: light-dark(oklch(0.22 0.01 265), oklch(0.96 0.003 265));
-    --panel-muted: light-dark(oklch(0.47 0.01 265), oklch(0.74 0.008 265));
-    --panel-accent: light-dark(oklch(0.5 0.17 265), oklch(0.8 0.11 265));
-    --panel-on-accent: light-dark(oklch(1 0 0), oklch(0.2 0.02 265));
-    --panel-shadow: 0 1px 2px oklch(0 0 0 / 0.12), 0 8px 24px oklch(0 0 0 / 0.12);
+    --ink: oklch(0.98 0.004 240);
+    --ink-muted: oklch(1 0 0 / 0.78);
+    --ink-quiet: oklch(1 0 0 / 0.8);
+    --ink-faint: oklch(1 0 0 / 0.6);
+    --accent: oklch(0.88 0.08 220);
+    --line: oklch(1 0 0 / 0.14);
+
+    /* Dark enough that the text keeps its contrast on a white backdrop too */
+    --glass-bar: oklch(0.2 0.02 245 / 0.58);
+    --glass-panel: oklch(0.2 0.02 245 / 0.66);
+    --glass-popup: oklch(0.2 0.025 235 / 0.92);
+    --blur-panel: blur(34px) saturate(150%);
+
+    /* A field, set into the glass: light from the top left */
+    --well:
+        linear-gradient(155deg, oklch(0 0 0 / 0.22), oklch(0 0 0 / 0) 55%, oklch(1 0 0 / 0.06)),
+        oklch(0.17 0.02 240 / 0.32);
+    --well-shadow:
+        inset 1.5px 2px 4px oklch(0 0 0 / 0.4), inset 1px 1px 0 oklch(0 0 0 / 0.3),
+        inset -1px -1px 0 oklch(1 0 0 / 0.22), 1px 1px 0 oklch(1 0 0 / 0.14);
+    /* A groove, deeper than a field: the track of a slider or a switch */
+    --groove-light: linear-gradient(
+        155deg,
+        oklch(0 0 0 / 0.34),
+        oklch(0 0 0 / 0) 55%,
+        oklch(1 0 0 / 0.1)
+    );
+    --groove-shadow:
+        inset 2px 3px 6px oklch(0 0 0 / 0.55), inset 1px 1px 1px oklch(0 0 0 / 0.55),
+        inset -1px -1px 0 oklch(1 0 0 / 0.28), 1px 1px 0 oklch(1 0 0 / 0.22);
+    --groove-empty: oklch(0.17 0.02 240 / 0.6);
+    /* A button that stands out of the glass */
+    --raised:
+        linear-gradient(155deg, oklch(1 0 0 / 0.26), oklch(1 0 0 / 0.1) 55%, oklch(1 0 0 / 0.02)),
+        oklch(1 0 0 / 0.07);
+    --raised-shadow:
+        inset 1px 1px 0 oklch(1 0 0 / 0.4), inset -1px -1px 0 oklch(0 0 0 / 0.28),
+        2px 3px 6px oklch(0 0 0 / 0.35), 1px 1px 0 oklch(0 0 0 / 0.25);
+
+    /* The glow of what is chosen or held */
+    --glow: oklch(0.88 0.08 220 / 0.95);
+    --glow-far: oklch(0.84 0.1 225 / 0.6);
+    --glow-icon: drop-shadow(0 0 1.5px oklch(1 0 0 / 0.7)) drop-shadow(0 0 5px var(--glow))
+        drop-shadow(0 0 12px var(--glow-far));
+    --glow-text: 0 0 2px oklch(1 0 0 / 0.6), 0 0 7px var(--glow), 0 0 15px var(--glow-far);
+    --glow-line: 0 0 6px var(--glow), 0 0 14px var(--glow-far);
+    --glow-knob: 0 0 4px oklch(1 0 0 / 0.8), 0 0 10px var(--glow), 0 0 22px var(--glow-far);
+    --focus-ring: 0 0 0 1.5px oklch(1 0 0 / 0.9), 0 0 14px oklch(0.88 0.08 220 / 0.5);
 
     /* Thin, quiet scrollbars everywhere in the editor */
-    scrollbar-color: var(--panel-line) transparent;
+    scrollbar-color: oklch(1 0 0 / 0.25) transparent;
 
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     /* As wide as the window, whatever is inside */
     grid-template-columns: minmax(0, 1fr);
     height: 100dvh;
-    color: var(--panel-text);
-    background: var(--panel-surface);
-    accent-color: var(--panel-accent);
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--backdrop);
+
+    > .backdrop {
+        z-index: -1;
+    }
 }
 
 /* The width is not inherited, so every scrolling area gets it */
 :where(.editor, .editor *) {
     scrollbar-width: thin;
+}
+
+/* Read aloud, not seen */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A radio button or checkbox under a look of its own: there, but not seen */
+.hidden-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* What is chosen or held glows: its state sets --icon-glow */
+:where(.editor) .icon {
+    filter: var(--icon-glow, none);
+    transition: filter 0.25s;
 }
 
 /* ============================================================================
@@ -49,21 +116,21 @@
     display: flex;
     align-items: center;
     gap: 1.2rem;
-    padding: 1rem 1.6rem;
-    border-bottom: 1px solid var(--panel-line);
+    height: 5.6rem;
+    padding: 0 1.2rem 0 2rem;
+    background: var(--glass-bar);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid oklch(1 0 0 / 0.1);
 
     h1 {
         display: flex;
         flex: 1;
         align-items: center;
-        gap: 1rem;
+        gap: 1.2rem;
         min-width: 0;
-        font-size: 1.8rem;
+        font-size: 1.7rem;
         font-weight: 600;
-
-        .icon {
-            font-size: 2.4rem;
-        }
+        letter-spacing: -0.01em;
 
         /* A long heading shortens on a phone, the buttons stay in view */
         .title {
@@ -79,25 +146,22 @@
     flex: none;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.2rem;
 }
 
-/* Quiet buttons: only the icon and the text, a tint on hover */
-.editor :is(.button, .icon-button) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    height: 3.6rem;
-    padding: 0 1rem;
-    font-weight: 400;
-    text-decoration: none;
-    white-space: nowrap;
-    border-radius: 0.8rem;
-    transition: background-color 0.15s;
+.icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 1.2rem;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
 
-    &:hover:not(:disabled) {
-        background: var(--panel-field-hover);
+    &:hover:where(:not(:disabled)) {
+        background: oklch(1 0 0 / 0.1);
     }
 
     &:disabled {
@@ -106,7 +170,52 @@
     }
 
     &[aria-pressed="true"] {
-        color: var(--panel-accent);
+        --icon-glow: var(--glow-icon);
+
+        color: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+    }
+
+    .icon {
+        font-size: 2.2rem;
+    }
+}
+
+/* A button that stands out: the way to the card */
+.raised-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    height: 4rem;
+    padding: 0 1.8rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+    background: var(--raised);
+    border-radius: 0.6rem;
+    box-shadow: var(--raised-shadow);
+    transition:
+        filter 0.15s,
+        translate 0.1s;
+
+    &:hover {
+        filter: brightness(1.15);
+    }
+
+    &:active {
+        translate: 0.5px 1px;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
     }
 
     .icon {
@@ -114,35 +223,32 @@
     }
 }
 
-.editor .icon-button {
-    width: 3.6rem;
-    padding: 0;
-}
+.view-card {
+    margin-left: 0.8rem;
 
-/* Read aloud, not seen */
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-/* On a phone the icon of the way to the card stands for itself */
-@media (width < 480px) {
-    .toolbar .label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+    /* The word says it; only on a phone the icon stands in for it */
+    .icon {
+        display: none;
     }
+}
 
-    .toolbar .button {
-        width: 3.6rem;
+@media (width < 480px) {
+    .view-card {
+        width: 4.4rem;
         padding: 0;
+
+        .icon {
+            display: block;
+        }
+
+        .label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
     }
 }
 
@@ -152,7 +258,7 @@
 
 .workspace {
     display: grid;
-    grid-template-columns: minmax(34rem, 44rem) minmax(0, 1fr);
+    grid-template-columns: minmax(34rem, 40rem) minmax(0, 1fr);
     min-height: 0;
 
     .preview-only & {
@@ -173,174 +279,45 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-right: 1px solid var(--panel-line);
+    background: var(--glass-panel);
+    backdrop-filter: var(--blur-panel);
+    border-right: 1px solid var(--line);
 
     &[hidden] {
         display: none;
     }
 
+    /* On a phone a sheet below the card */
     @media (width < 800px) {
         border-right: none;
+        border-top: 1px solid oklch(1 0 0 / 0.16);
+        border-radius: 2.8rem 2.8rem 0 0;
+        box-shadow: 0 -14px 40px oklch(0.2 0.03 230 / 0.25);
     }
 }
 
 /* Why the editor starts empty although its link holds something */
 .load-notice {
-    margin: 2rem 2rem 0;
+    margin: 2.4rem 2.4rem 0;
     padding: 1.2rem 1.6rem;
-    border-radius: 1.2rem;
-    background: color-mix(in oklab, currentColor 10%, transparent);
+    border-radius: 0.6rem;
+    background: var(--well);
+    box-shadow: var(--well-shadow);
     font-size: 1.4rem;
     line-height: 1.4;
     text-wrap: pretty;
 }
 
-/* Tabs as words on a line, the chosen one underlined */
-.tabs {
-    display: flex;
-    flex: none;
-    gap: 2.4rem;
-    padding: 0 2rem;
-    border-bottom: 1px solid var(--panel-line);
-
-    [role="tab"] {
-        margin-bottom: -1px;
-        padding: 1.2rem 0 1rem;
-        color: var(--panel-muted);
-        border-bottom: 2px solid transparent;
-        transition:
-            border-color 0.15s,
-            color 0.15s;
-
-        &:hover {
-            color: var(--panel-text);
-        }
-
-        &[aria-selected="true"] {
-            font-weight: 400;
-            color: var(--panel-text);
-            border-bottom-color: var(--panel-accent);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: -2px;
-        }
-    }
-}
-
-.tab-panel {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-}
-
-.form {
-    display: flex;
-    flex-direction: column;
-    gap: 3.2rem;
-    padding: 2.4rem 2rem;
-    /* Room below the last field: an installed app on Android reaches under the bar */
-    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
-}
-
-/* A part of a tab: its fields, maybe with a small heading */
-.group {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-
-    > h2 {
-        font-size: 1.3rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--panel-muted);
-    }
-}
-
-/*
- * Generic form controls, without weight (`:where`), so the rules below can refine
- * them. A field is a line under its text; focus colors and thickens the line.
- */
-.form {
-    :where(input:not([type="checkbox"], [type="range"]), select) {
-        width: 100%;
-        min-width: 0;
-        padding: 0.5rem 0;
-        font: inherit;
-        color: inherit;
-        background: transparent;
-        border: none;
-        border-bottom: 1px solid var(--panel-field-line);
-        border-radius: 0;
-        transition:
-            border-color 0.2s,
-            box-shadow 0.2s;
-
-        &::placeholder {
-            color: var(--panel-muted);
-        }
-
-        &:hover {
-            border-bottom-color: var(--panel-muted);
-        }
-
-        &:focus-visible {
-            outline: none;
-            border-bottom-color: var(--panel-accent);
-            box-shadow: 0 1px 0 var(--panel-accent);
-        }
-    }
-
-    :where(small) {
-        color: var(--panel-muted);
-        font-size: 1.3rem;
-    }
-
-    :where(button) {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-
-        &:hover {
-            text-decoration: underline;
-            text-underline-offset: 0.3em;
-        }
-    }
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-}
-
-/* The title above a field, the same for every kind of field */
-.field > span,
-.image-label {
-    font-size: 1.3rem;
-    color: var(--panel-muted);
-}
-
 /* ============================================================================
- * Stage: the card as it will look, on its own background, edge to edge
+ * Stage: the card as it will look, on the backdrop
  * ========================================================================= */
 
 .stage {
-    position: relative;
-    isolation: isolate;
     display: grid;
     place-items: safe center;
     padding: 3rem 2rem;
     overflow: auto;
     color: var(--color-text);
-    background: var(--backdrop);
-
-    > .backdrop {
-        position: absolute;
-        z-index: -1;
-    }
 
     @media (width < 800px) {
         /* Above the form, so the card stays in sight while it is edited */
@@ -355,222 +332,712 @@
 }
 
 /* ============================================================================
- * Entries: a list set in type, no boxes
+ * Tabs: icon and word, the chosen one glows and is underlined
  * ========================================================================= */
 
-.entry-tiles {
+.tabs {
+    display: flex;
+    flex: none;
+    padding: 1.2rem 1.4rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.tab {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 2.4rem;
-    list-style: none;
-}
-
-/* One entry: its icon, the kind above the value, and the display text below */
-.entry-tile {
-    display: grid;
-    grid-template:
-        "icon kind actions" auto
-        "icon value value" auto
-        "icon label label" auto / 2.4rem 1fr auto;
-    gap: 0.2rem 1.2rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 0;
+    height: 6rem;
+    font-size: 1.4rem;
+    line-height: 1.8rem;
+    font-weight: 500;
+    color: var(--ink-quiet);
     border-radius: 0.8rem;
-}
-
-.entry-icon {
-    grid-area: icon;
-    align-self: end;
-    padding-bottom: 0.7rem;
-    font-size: 2rem;
-    color: var(--panel-muted);
-}
-
-.form .entry-kind {
-    grid-area: kind;
-    justify-self: start;
-    width: auto;
-    /* As wide as the chosen kind, not the longest one; older browsers ignore it */
-    field-sizing: content;
-    padding: 0;
-    font-size: 1.3rem;
-    color: var(--panel-muted);
-    border: none;
-    cursor: pointer;
+    transition: color 0.15s;
 
     &:hover {
-        color: var(--panel-text);
+        color: #fff;
+    }
+
+    &[aria-selected="true"] {
+        --icon-glow: var(--glow-icon);
+        --text-glow: var(--glow-text);
+        --line-opacity: 1;
+
+        color: #fff;
+        font-weight: 600;
     }
 
     &:focus-visible {
-        box-shadow: none;
-        outline: 2px solid var(--panel-accent);
-        outline-offset: 2px;
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+    }
+
+    .icon {
+        font-size: 2.2rem;
     }
 }
 
-.entry-value {
-    grid-area: value;
+/* The word of a tab, underlined with light when it is chosen */
+.tab-label {
+    position: relative;
+    text-shadow: var(--text-glow, none);
+    transition: text-shadow 0.25s;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        top: calc(100% + 0.7rem);
+        height: 2px;
+        border-radius: 1px;
+        background: #fff;
+        box-shadow: var(--glow-line);
+        opacity: var(--line-opacity, 0);
+        transition: opacity 0.25s;
+    }
 }
 
-.form .entry-label {
-    grid-area: label;
-    font-size: 1.3rem;
-    border-bottom-color: transparent;
+.tab-panel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* ============================================================================
+ * Form: the parts of a tab, their fields and buttons
+ * ========================================================================= */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 3.2rem;
+    padding: 2.4rem;
+    /* Room below the last field: an installed app on Android reaches under the bar */
+    padding-bottom: calc(3.2rem + env(safe-area-inset-bottom, 0px));
+
+    small {
+        font-size: 1.3rem;
+        line-height: 1.8rem;
+        color: var(--ink-quiet);
+    }
+}
+
+.intro {
+    /* Closer to the part below it than the parts are to each other */
+    margin-bottom: -0.8rem;
+    font-size: 1.5rem;
+    line-height: 2.2rem;
+}
+
+/* A part of a tab: its fields, maybe with a small heading */
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+
+    > h2 {
+        font-size: 1.3rem;
+        line-height: 1.8rem;
+        font-weight: 600;
+        color: var(--ink-muted);
+    }
+}
+
+/* The parts of the look share the colors of the glass, but no box of their own */
+.theme {
+    display: contents;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    > span {
+        font-size: 1.3rem;
+        line-height: 1.8rem;
+        font-weight: 500;
+        color: var(--ink-muted);
+    }
+}
+
+/* A hint of a text field shows while it is filled in */
+.field:not(:focus-within) > .focus-hint {
+    display: none;
+}
+
+/* A field, set into the glass; focus rings it with light */
+.input {
+    width: 100%;
+    min-width: 0;
+    height: 4.4rem;
+    padding: 0 1.4rem;
+    font: inherit;
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--well);
+    border: none;
+    border-radius: 0.6rem;
+    box-shadow: var(--well-shadow);
+    transition: box-shadow 0.2s;
+
+    &::placeholder {
+        color: oklch(1 0 0 / 0.55);
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--well-shadow), var(--focus-ring);
+    }
+}
+
+/* A quiet action: an icon and a word in the accent color */
+.text-button {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.8rem;
+    height: 4.4rem;
+    margin-left: -0.8rem;
+    padding: 0 0.8rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--accent);
+    border-radius: 0.8rem;
+    transition: color 0.15s;
 
     &:hover {
-        border-bottom-color: var(--panel-line);
+        color: #fff;
+    }
+
+    &:active {
+        opacity: 0.7;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+    }
+
+    .icon {
+        font-size: 1.8rem;
     }
 }
 
-/* Move and remove stay quiet until the entry is touched, but always usable */
-.row-actions {
-    grid-area: actions;
+.actions {
     display: flex;
-    gap: 0.2rem;
-    /* Quiet, but still 3:1 against the panel */
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    flex-wrap: wrap;
+    column-gap: 1.2rem;
+}
 
-    .entry-tile:is(:hover, :focus-within) & {
-        opacity: 1;
+/* ============================================================================
+ * Choices: a few words on a line, the chosen one glows and is underlined
+ * ========================================================================= */
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 2.8rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 4.4rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--ink-quiet);
+    cursor: pointer;
+    transition:
+        color 0.15s,
+        text-shadow 0.25s;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 1px;
+        background: #fff;
+        box-shadow: var(--glow-line);
+        opacity: 0;
+        transition: opacity 0.25s;
     }
 
-    button {
-        padding: 0.2rem;
-        font-size: 1.8rem;
+    &:hover {
+        color: #fff;
+    }
+
+    &:has(:checked) {
+        color: #fff;
+        font-weight: 600;
+        text-shadow: var(--glow-text);
+
+        &::after {
+            opacity: 1;
+        }
+    }
+
+    &:has(:focus-visible) {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+        border-radius: 0.4rem;
+    }
+}
+
+/* ============================================================================
+ * Sliders: a knob in a groove; the groove shows what the slider does
+ * ========================================================================= */
+
+.sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.slider {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1rem;
+    font-size: 1.5rem;
+    line-height: 2rem;
+
+    output {
+        color: oklch(1 0 0 / 0.8);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.slider-name {
+    font-weight: 500;
+}
+
+/*
+ * The groove shows the colors with the current values (--h, --c and --l of the
+ * glass or of the color the sliders set); the knob is that color. How far the
+ * slider is set is --p, from 0 to 1.
+ */
+/* What the kinds of slider below set for themselves, without fighting over specificity */
+:where(.range) {
+    --track: var(--groove-empty);
+    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+}
+
+.range {
+    /* The middle of the knob, which travels its own width less than the groove */
+    --fill: calc(var(--p) * 100% + (0.5 - var(--p)) * 1.6rem);
+
+    appearance: none;
+    display: block;
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 4.4rem;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+        height: 2.2rem;
+        background: var(--groove-light), var(--track);
+        border-radius: 0.4rem;
+        box-shadow: var(--groove-shadow);
+    }
+
+    &::-moz-range-track {
+        height: 2.2rem;
+        background: var(--groove-light), var(--track);
+        border-radius: 0.4rem;
+        box-shadow: var(--groove-shadow);
+    }
+
+    &::-webkit-slider-thumb {
+        appearance: none;
+        box-sizing: border-box;
+        width: 1.6rem;
+        height: 3.4rem;
+        /* Centers the knob on the groove, which Chromium and Safari do not do */
+        margin-top: -0.6rem;
+        background: var(--knob);
+        border: 2px solid #fff;
+        border-radius: 0.4rem;
+        box-shadow: var(--glow-knob);
+    }
+
+    &::-moz-range-thumb {
+        box-sizing: border-box;
+        width: 1.6rem;
+        height: 3.4rem;
+        background: var(--knob);
+        border: 2px solid #fff;
+        border-radius: 0.4rem;
+        box-shadow: var(--glow-knob);
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::-webkit-slider-thumb {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        &::-moz-range-thumb {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+    }
+}
+
+.range-hue {
+    --knob: oklch(0.7 0.15 var(--h));
+    --track: linear-gradient(to right in oklch longer hue, oklch(0.7 0.15 0), oklch(0.7 0.15 360));
+}
+
+/* From gray to full color in one hue. Mixed in oklab: gray has no hue of its own, and mixed
+ * in oklch Chrome wanders through the hue circle from there */
+.range-chroma {
+    --track: linear-gradient(to right in oklab, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
+}
+
+.range-lightness {
+    --track: linear-gradient(
+        to right in oklab,
+        oklch(0 calc(var(--c) / 250) var(--h)),
+        oklch(1 calc(var(--c) / 250) var(--h))
+    );
+}
+
+/* How much: the groove fills up to the knob, in a light tint of the glass */
+.range-amount {
+    --track: linear-gradient(
+        to right,
+        oklch(0.78 0.12 var(--h)) var(--fill),
+        var(--groove-empty) var(--fill)
+    );
+}
+
+/* ============================================================================
+ * Switch: a knob in a short groove, the groove lights up when on
+ * ========================================================================= */
+
+.switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem;
+    min-height: 4.4rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.switch-input {
+    --groove: var(--groove-empty);
+
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 5.2rem;
+    height: 2.2rem;
+    margin: 0 0.4rem;
+    background: var(--groove-light), var(--groove);
+    border-radius: 0.4rem;
+    box-shadow: var(--groove-shadow);
+    cursor: pointer;
+    transition: background-color 0.22s;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: -0.4rem;
+        left: -0.2rem;
+        box-sizing: border-box;
+        width: 1.6rem;
+        height: 3rem;
+        background: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
+        border: 2px solid #fff;
+        border-radius: 0.4rem;
+        box-shadow: var(--glow-knob);
+        transition: translate 0.22s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+
+    &:checked {
+        --groove: oklch(0.78 0.12 var(--h));
+
+        &::before {
+            translate: 3.8rem 0;
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 0.6rem;
+    }
+}
+
+/* ============================================================================
+ * Entries: each one a field of its own, with its kind as an icon
+ * ========================================================================= */
+
+.entry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    list-style: none;
+}
+
+/* The handle, the kind, the value and remove on a line; the display text below */
+.entry-row {
+    display: grid;
+    grid-template:
+        "handle icon kind value remove" 4.4rem
+        ". . . label label" auto / 3rem auto auto minmax(0, 1fr) 4rem;
+    align-items: center;
+    background: var(--well);
+    border-radius: 0.6rem;
+    box-shadow: var(--well-shadow);
+    transition: box-shadow 0.2s;
+
+    &:has(> .bare:focus-visible) {
+        box-shadow: var(--well-shadow), var(--focus-ring);
+    }
+
+    > :is(button, select):focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+    }
+
+    &.dragging {
+        position: relative;
+        z-index: 1;
+        box-shadow:
+            var(--well-shadow),
+            0 0 0 2px #fff,
+            var(--glow-knob);
+    }
+}
+
+/* A field without a look of its own, inside a field that has one */
+.bare {
+    min-width: 0;
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    outline: none;
+
+    &::placeholder {
+        color: oklch(1 0 0 / 0.55);
     }
 }
 
 /* The handle moves the entry: drag it, or use the arrow keys */
 .entry-handle {
+    grid-area: handle;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--ink-faint);
+    border-radius: 0.6rem;
     cursor: grab;
     touch-action: none;
-}
+    transition: color 0.15s;
 
-.entry-tile.dragging {
-    position: relative;
-    z-index: 1;
-    background: var(--panel-surface);
-    outline: 2px solid var(--panel-accent);
-    outline-offset: 0.6rem;
+    &:hover {
+        color: #fff;
+    }
 
-    .entry-handle {
+    &:active {
         cursor: grabbing;
+    }
+
+    .icon {
+        font-size: 1.8rem;
     }
 }
 
-.form .add-entry {
-    appearance: none;
-    color: var(--panel-accent);
-    text-align: left;
+.entry-icon {
+    grid-area: icon;
+    padding-left: 0.4rem;
+    font-size: 2.2rem;
+}
+
+.entry-kind {
+    grid-area: kind;
+    height: 100%;
+    padding: 0 0.8rem;
+    font: inherit;
+    font-size: 1.4rem;
+    color: #fff;
+    background: transparent;
+    border: none;
+    border-radius: 0.6rem;
+    cursor: pointer;
+}
+
+.entry-value {
+    grid-area: value;
+    height: 100%;
+    padding: 0 0.6rem;
+    font-size: 1.6rem;
+}
+
+.entry-remove {
+    grid-area: remove;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--ink-faint);
+    border-radius: 0.6rem;
+    transition: color 0.15s;
+
+    &:hover {
+        color: #fff;
+    }
+
+    .icon {
+        font-size: 1.6rem;
+    }
+}
+
+.entry-label {
+    grid-area: label;
+    height: 3.8rem;
+    margin-right: 1.2rem;
+    padding: 0 0.6rem;
+    font-size: 1.5rem;
+    border-top: 1px solid oklch(1 0 0 / 0.1);
+
+    /* Empty, it shows only while its entry is worked on */
+    .entry-row:not(:focus-within) > &:placeholder-shown {
+        display: none;
+    }
+}
+
+/* A text button that is a select: without the look of a field */
+.add-entry {
+    font-family: inherit;
     background: transparent;
     border: none;
     cursor: pointer;
 }
 
 /* ============================================================================
- * Images: the image picker, its dialog, and the choice of background
+ * Images: the photo in its shape, the shapes, and the background
  * ========================================================================= */
 
-/* The chosen image, its value, and a dialog with all built-in images */
-.image-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-}
-
-.image-row {
+.avatar-row {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 2rem;
 }
 
-.image-current {
-    position: relative;
+/* A fixed frame, so the row keeps its place while the shape changes */
+.avatar-frame {
+    display: grid;
+    place-items: center;
     flex: none;
-    justify-content: center;
-    width: 4.8rem;
-    height: 4.8rem;
-    font-size: 2.4rem;
-    color: var(--panel-muted);
-    cursor: pointer;
-    background: var(--panel-field);
-    border: 1px solid var(--panel-line);
-    border-radius: 50%;
-    transition: background-color 0.15s ease;
+    width: 9.6rem;
+    height: 9.6rem;
+}
+
+/* The proportions of the card's avatar, a little smaller */
+.avatar-preview {
+    width: 9.6rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: linear-gradient(135deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.05));
+    border-radius: 1.2rem;
+    box-shadow:
+        0 0 0 1px oklch(1 0 0 / 0.4),
+        3px 5px 12px oklch(0 0 0 / 0.3);
+    transition:
+        width 0.25s,
+        border-radius 0.25s;
 
     img {
-        width: 100%;
-        height: 100%;
+        display: block;
+        width: var(--image-size, 100%);
+        height: var(--image-size, 100%);
+        max-width: 9.6rem;
+        max-height: 9.6rem;
         object-fit: cover;
+    }
+
+    &.shape-round {
         border-radius: 50%;
     }
 
-    &:hover {
-        color: var(--panel-text);
-        background: var(--panel-field-hover);
+    &.shape-portrait {
+        width: 7.2rem;
+        aspect-ratio: 3 / 4;
     }
 
-    &:focus-visible {
-        outline: 2px solid var(--panel-accent);
-        outline-offset: 2px;
+    &.shape-landscape {
+        aspect-ratio: 4 / 3;
+    }
+
+    /* Its own proportions, within the frame */
+    &.shape-original:has(img) {
+        --image-size: auto;
+
+        width: auto;
+        aspect-ratio: auto;
     }
 }
 
-/* Add or change: sits on the edge of the circle, bottom right */
-.image-badge {
-    position: absolute;
-    right: -0.3rem;
-    bottom: -0.3rem;
+.shapes {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.shape {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 1.8rem;
-    height: 1.8rem;
-    font-size: 1.1rem;
-    color: var(--panel-on-accent);
-    background: var(--panel-accent);
-    border: 2px solid var(--panel-surface);
-    border-radius: 50%;
-    transition: transform 0.15s ease;
+    width: 4.4rem;
+    height: 4.4rem;
+    color: oklch(1 0 0 / 0.68);
+    border-radius: 0.8rem;
+    cursor: pointer;
+    transition: color 0.15s;
 
-    .image-current:hover & {
-        transform: scale(1.12);
+    &:hover {
+        color: #fff;
+    }
+
+    &:has(:checked) {
+        --icon-glow: var(--glow-icon);
+
+        color: #fff;
+    }
+
+    &:has(:focus-visible) {
+        outline: 2px solid #fff;
+        outline-offset: -2px;
+    }
+
+    .icon {
+        font-size: 2.2rem;
     }
 }
 
-/* A plus drawn from two bars, so no icon is needed for it */
-.image-plus {
-    width: 0.9rem;
-    height: 0.9rem;
-    background:
-        linear-gradient(currentcolor, currentcolor) center / 100% 2px no-repeat,
-        linear-gradient(currentcolor, currentcolor) center / 2px 100% no-repeat;
-}
-
-.image-dialog {
-    width: min(90vw, 80rem);
-    max-height: 85dvh;
-}
-
-.image-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-    gap: 1rem;
-    padding: 0 2rem 2rem;
-
-    .image-option {
-        aspect-ratio: 1;
-        overflow: hidden;
-        border: 2px solid transparent;
-        border-radius: 1rem;
-
-        &[aria-pressed="true"] {
-            border-color: var(--panel-accent);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--panel-accent);
-        }
-    }
+/* The background as the card will have it, set into the glass */
+.background-preview {
+    position: relative;
+    height: 13.2rem;
+    overflow: hidden;
+    background: var(--preview, var(--backdrop));
+    border-radius: 0.6rem;
 
     img {
         display: block;
@@ -578,215 +1045,148 @@
         height: 100%;
         object-fit: cover;
     }
-}
 
-.image-none {
-    justify-content: center;
-    background: var(--panel-field);
-}
-
-/* Background: the kind first, then only what that kind needs */
-.background-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 0.8rem;
-}
-
-/* Three choices as words on a line, the chosen one underlined; real radio buttons underneath */
-.segmented {
-    display: flex;
-    gap: 2rem;
-    border-bottom: 1px solid var(--panel-line);
-
-    > label {
-        position: relative;
-        margin-bottom: -1px;
-        padding: 0.5rem 0;
-        color: var(--panel-muted);
-        border-bottom: 2px solid transparent;
-        cursor: pointer;
-        transition:
-            border-color 0.2s,
-            color 0.2s;
-
-        &:hover {
-            color: var(--panel-text);
-        }
-
-        &:has(:checked) {
-            color: var(--panel-text);
-            border-bottom-color: var(--panel-accent);
-        }
-
-        &:has(:focus-visible) {
-            outline: 2px solid currentColor;
-            outline-offset: 2px;
-        }
-    }
-
-    input {
+    &::after {
+        content: "";
         position: absolute;
-        opacity: 0;
-        pointer-events: none;
+        inset: 0;
+        background: var(--groove-light);
+        border-radius: inherit;
+        box-shadow: var(--groove-shadow);
     }
-}
-
-.color-sliders {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
 }
 
 /* ============================================================================
- * Dialog: the frame of every dialog in the editor
+ * Dialog: the frame of every dialog in the editor, and the built-in images
  * ========================================================================= */
 
 .editor dialog {
     margin: auto;
-    padding: 0;
-    color: var(--panel-text);
-    background: var(--panel-surface);
-    border: 1px solid var(--panel-line);
+    padding: 2.4rem;
+    color: var(--ink);
+    background: var(--glass-popup);
+    backdrop-filter: var(--blur-panel);
+    border: 1px solid oklch(1 0 0 / 0.2);
     border-radius: 2rem;
-    box-shadow: var(--panel-shadow);
+    box-shadow:
+        0 30px 80px oklch(0 0 0 / 0.45),
+        inset 0 1px 0 oklch(1 0 0 / 0.18);
 
     &::backdrop {
-        background: oklch(0 0 0 / 0.45);
+        background: oklch(0.15 0.02 240 / 0.5);
+        backdrop-filter: blur(6px);
     }
 
     > header {
-        position: sticky;
-        top: 0;
-        z-index: 1;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 1.5rem 2rem;
-        background: var(--panel-surface);
+        margin: 0 -0.8rem 1.6rem 0;
 
         h2 {
             font-size: 2rem;
+            line-height: 2.8rem;
             font-weight: 600;
         }
     }
+
+    > footer {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1.6rem;
+    }
 }
 
-.image-close {
-    font-size: 2.4rem;
+.image-dialog {
+    width: min(92vw, 64rem);
+    max-height: 85dvh;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
 }
 
-/* ============================================================================
- * Look: the sliders of the glass
- * ========================================================================= */
-
-.slider {
+/* Room around each image, so the ring of the chosen one is not cut off */
+.image-grid {
     display: grid;
-    grid-template-columns: 11rem 1fr 3.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr));
+    /* The rows keep the height of their images while the grid scrolls */
+    grid-auto-rows: max-content;
     align-items: center;
-    gap: 1rem;
+    gap: 1.6rem;
+    min-height: 0;
+    padding: 0.6rem;
+    overflow: auto;
 
-    output {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
+    .image-option {
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 1rem;
+        box-shadow: 0 0 0 1px oklch(1 0 0 / 0.35);
+        transition: box-shadow 0.2s;
+
+        &[aria-pressed="true"] {
+            box-shadow:
+                0 0 0 2px #fff,
+                0 0 14px var(--glow);
+        }
+
+        &:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 3px;
+        }
+    }
+
+    /* Photos in the shape the card gives them */
+    &.shape-round .image-option {
+        border-radius: 50%;
+    }
+
+    &.shape-portrait .image-option {
+        aspect-ratio: 3 / 4;
+    }
+
+    &.shape-landscape .image-option {
+        aspect-ratio: 4 / 3;
+    }
+
+    /* Backgrounds wide, as they lie behind the card */
+    &.wide {
+        grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+
+        .image-option {
+            aspect-ratio: 3 / 2;
+        }
     }
 }
 
-/*
- * The track shows what the slider does, with the current values (set as --h,
- * --c, --l and --a on the Look tab); the knob is the color of the glass.
- */
-.range {
-    --track: var(--panel-field);
-    --knob: oklch(calc(var(--l) / 100) calc(var(--c) / 250) var(--h));
-
-    appearance: none;
+.image-option img {
+    display: block;
     width: 100%;
-    height: 2.4rem;
-    background: transparent;
-    cursor: pointer;
+    height: 100%;
+    object-fit: cover;
+}
 
-    &::-webkit-slider-runnable-track {
-        height: 0.8rem;
-        background: var(--track);
-        border: 1px solid var(--panel-line);
-        border-radius: 1rem;
-    }
+/* The one clear end of a dialog: light on the dark glass */
+.primary-button {
+    height: 4.4rem;
+    padding: 0 2.4rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: oklch(0.2 0.02 245);
+    background: var(--ink);
+    border-radius: 0.6rem;
+    transition: filter 0.15s;
 
-    &::-moz-range-track {
-        height: 0.8rem;
-        background: var(--track);
-        border: 1px solid var(--panel-line);
-        border-radius: 1rem;
-    }
-
-    &::-webkit-slider-thumb {
-        appearance: none;
-        width: 2rem;
-        height: 2rem;
-        /* Centers the knob on the track, which Chromium and Safari do not do */
-        margin-top: calc(-0.6rem - 1px);
-        background: var(--knob);
-        border: 2px solid oklch(1 0 0 / 0.9);
-        border-radius: 50%;
-        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
-    }
-
-    &::-moz-range-thumb {
-        width: 2rem;
-        height: 2rem;
-        background: var(--knob);
-        border: 2px solid oklch(1 0 0 / 0.9);
-        border-radius: 50%;
-        box-shadow: 0 1px 4px oklch(0 0 0 / 0.5);
+    &:hover {
+        filter: brightness(0.92);
     }
 
     &:focus-visible {
-        outline: none;
-
-        &::-webkit-slider-thumb {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: 2px;
-        }
-
-        &::-moz-range-thumb {
-            outline: 2px solid var(--panel-accent);
-            outline-offset: 2px;
-        }
+        outline: 2px solid #fff;
+        outline-offset: 2px;
     }
-}
-
-.range-hue {
-    --track: linear-gradient(
-        to right in oklch,
-        oklch(0.7 0.15 0),
-        oklch(0.7 0.15 60),
-        oklch(0.7 0.15 120),
-        oklch(0.7 0.15 180),
-        oklch(0.7 0.15 240),
-        oklch(0.7 0.15 300),
-        oklch(0.7 0.15 360)
-    );
-}
-
-.range-chroma {
-    --track: linear-gradient(to right in oklch, oklch(0.7 0 var(--h)), oklch(0.7 0.4 var(--h)));
-}
-
-.range-lightness {
-    --track: linear-gradient(
-        to right in oklch,
-        oklch(0 calc(var(--c) / 250) var(--h)),
-        oklch(1 calc(var(--c) / 250) var(--h))
-    );
-}
-
-.range-alpha {
-    --track: linear-gradient(to right, transparent, var(--knob));
-}
-
-.link-button {
-    align-self: flex-start;
-    color: var(--panel-accent);
 }
 
 /* ============================================================================
@@ -794,13 +1194,17 @@
  * ========================================================================= */
 
 .link {
-    padding-bottom: 0.8rem;
+    display: block;
+    padding: 1.2rem 1.4rem;
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
     font-size: 1.3rem;
-    line-height: 1.6;
+    font-weight: 500;
+    line-height: 2rem;
     overflow-wrap: anywhere;
-    color: var(--panel-muted);
-    border-bottom: 1px solid var(--panel-line);
+    color: oklch(1 0 0 / 0.9);
+    background: var(--well);
+    border-radius: 0.6rem;
+    box-shadow: var(--well-shadow);
     user-select: all;
 }
 
@@ -811,20 +1215,16 @@
     aspect-ratio: 1;
     padding: 1rem;
     background: #fff;
-    border-radius: 0.8rem;
+    border-radius: 1rem;
+    box-shadow:
+        0 0 0 1px oklch(1 0 0 / 0.4),
+        3px 5px 12px oklch(0 0 0 / 0.3);
 
     img {
         display: block;
         width: 100%;
         height: 100%;
     }
-}
-
-.link-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 2.4rem;
-    color: var(--panel-accent);
 }
 
 .link-status {
@@ -836,31 +1236,91 @@
 }
 
 /* ============================================================================
- * Selects: the open list in the editor's colors, where the browser allows it
+ * Selects: the open list on dark glass, options with their icons, where the
+ * browser allows it. Browsers without it keep the system list.
  * ========================================================================= */
 
-/*
- * Customizable select: the open list on the editor's surface, options with their
- * icons. Browsers without it keep the system list.
- */
+/* Selects show what is chosen with the arrow from the sprite, where the browser allows it */
+:where(.form select) > button {
+    display: none;
+}
+
 @supports (appearance: base-select) {
     .form select,
     .form ::picker(select) {
         appearance: base-select;
     }
 
-    .form select {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
+    .entry-icon {
+        display: none;
+    }
 
+    .entry-kind,
+    .add-entry {
         &::picker-icon {
-            color: var(--panel-muted);
-            transition: rotate 0.2s;
+            display: none;
         }
 
-        &:open::picker-icon {
-            rotate: 180deg;
+        > button {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            height: 100%;
+        }
+    }
+
+    .entry-kind {
+        selectedcontent {
+            display: flex;
+
+            .icon {
+                font-size: 2.2rem;
+            }
+
+            .option-name {
+                display: none;
+            }
+        }
+
+        > button > .icon {
+            font-size: 1.2rem;
+            opacity: 0.6;
+        }
+    }
+
+    .add-entry > button > .icon {
+        font-size: 2.2rem;
+    }
+
+    /* "Add an entry" is the button, not a choice */
+    .add-entry option[value=""] {
+        display: none;
+    }
+
+    /* A select that is a field (only a select has a button in it): the arrow at its end,
+     * turned while it is open */
+    .input {
+        &::picker-icon {
+            display: none;
+        }
+
+        > button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        &:open {
+            --chevron-turn: 180deg;
+        }
+
+        > button > .icon {
+            margin-left: auto;
+            font-size: 1.6rem;
+            color: var(--ink-muted);
+            rotate: var(--chevron-turn, 0deg);
+            transition: rotate 0.2s;
         }
     }
 
@@ -869,13 +1329,17 @@
         max-height: min(40rem, 60dvh);
         /* A pseudo-element, so the rule for the editor does not reach it */
         scrollbar-width: thin;
-        margin-block: 0.4rem;
-        padding: 0.6rem;
-        color: var(--panel-text);
-        background-color: var(--panel-surface);
-        border: 1px solid var(--panel-line);
-        border-radius: 1.4rem;
-        box-shadow: var(--panel-shadow);
+        margin-block: 0.6rem;
+        padding: 0.4rem;
+        color: var(--ink);
+        background-color: var(--glass-popup);
+        backdrop-filter: blur(24px) saturate(150%);
+        border: none;
+        border-radius: 0.8rem;
+        box-shadow:
+            inset 1px 1px 0 oklch(1 0 0 / 0.22),
+            inset -1px -1px 0 oklch(0 0 0 / 0.3),
+            0 12px 28px oklch(0 0 0 / 0.45);
         transition:
             opacity 0.15s,
             translate 0.15s,
@@ -895,27 +1359,13 @@
         }
     }
 
-    /* "Add an entry" stays a plain text without an arrow */
-    .form .add-entry {
-        justify-content: start;
-
-        &::picker-icon {
-            display: none;
-        }
-
-        /* The placeholder is the button text, not a choice */
-        option[value=""] {
-            display: none;
-        }
-    }
-
     .form optgroup {
         padding-top: 0.4rem;
         font-size: 1.2rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--panel-muted);
+        color: var(--ink-muted);
         background: transparent;
     }
 
@@ -923,35 +1373,89 @@
         display: flex;
         align-items: center;
         gap: 1rem;
-        padding: 0.6rem 1rem;
-        font-size: 1.5rem;
-        font-weight: 300;
+        min-height: 4.4rem;
+        padding: 0 1.2rem;
+        font-size: 1.6rem;
+        font-weight: 500;
         letter-spacing: normal;
         text-transform: none;
-        color: var(--panel-text);
+        color: oklch(1 0 0 / 0.82);
         background: transparent;
-        border-radius: 0.8rem;
+        border-radius: 0.5rem;
 
         .icon {
             font-size: 1.8rem;
-            opacity: 0.8;
+            opacity: 0.85;
         }
 
         &:hover,
         &:focus-visible {
             outline: none;
-            background: var(--panel-field-hover);
+            background: oklch(1 0 0 / 0.1);
         }
 
         &:checked {
-            color: var(--panel-accent);
-            font-weight: 400;
+            color: #fff;
+            font-weight: 600;
+            background: oklch(1 0 0 / 0.14);
         }
 
         &::checkmark {
             order: 1;
             margin-left: auto;
-            color: var(--panel-accent);
+            color: #fff;
+            filter: drop-shadow(0 0 4px var(--glow));
+        }
+    }
+}
+
+/* ============================================================================
+ * Forced colors (Windows high contrast) and less motion
+ * ========================================================================= */
+
+/* Glows, wells and grooves are shadows and backgrounds, which forced colors take away:
+ * what must stay seen gets an outline or a system color instead */
+@media (forced-colors: active) {
+    /* The grooves show colors to pick from, so they keep their own */
+    .range {
+        forced-color-adjust: none;
+    }
+
+    .switch-input {
+        border: 1px solid CanvasText;
+
+        &:checked::before {
+            forced-color-adjust: none;
+            background: Highlight;
+        }
+    }
+
+    .choice:has(:checked)::after,
+    .tab-label::after {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
+
+    .input:focus-visible,
+    .entry-row:has(> .bare:focus-visible) {
+        outline: 2px solid Highlight;
+    }
+
+    .image-option[aria-pressed="true"] {
+        outline: 3px solid Highlight;
+    }
+}
+
+/* Fades stay; what moves stands still */
+@media (prefers-reduced-motion: reduce) {
+    .switch-input::before,
+    .input > button > .icon {
+        transition: none;
+    }
+
+    @supports (appearance: base-select) {
+        .form ::picker(select) {
+            translate: none;
         }
     }
 }
