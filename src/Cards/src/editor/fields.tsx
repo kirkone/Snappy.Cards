@@ -34,11 +34,12 @@ export const TextField = ({
     <label class="field">
         <span>{label}</span>
         <input
+            class="input"
             inputMode={inputMode}
             value={value}
             placeholder={placeholder}
             onInput={onInput(onChange)}
         />
-        {hint ? <small>{hint}</small> : null}
+        {hint ? <small class="focus-hint">{hint}</small> : null}
     </label>
 );

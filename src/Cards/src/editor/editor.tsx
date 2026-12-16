@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import type { JSX } from "preact";
+import { useEffect, useId, useMemo, useState } from "preact/hooks";
 import { CardPage } from "../app/card-page";
 import { loadCard, rememberInstalledCard } from "../app/effects";
 import { Icon } from "../app/icon";
-import { backgroundOf } from "../app/images";
+import { avatarOf, backgroundOf } from "../app/images";
 import { appRoot } from "../app/root";
 import {
     backgroundImage,
     backgroundStyle,
+    cssColor,
     textStyle,
     themeStyle,
     type Unreadable,
@@ -14,8 +16,8 @@ import {
 import { pipe } from "../fp/function";
 import * as O from "../fp/option";
 import { type AvatarShape, avatarShapes, type Theme } from "../model/card";
-import { encodeCard, parseShape } from "../model/url-codec";
-import { BackgroundPicker } from "./background-picker";
+import { encodeCard, parseBackground, parseImage } from "../model/url-codec";
+import { Group, Slider } from "./controls";
 import {
     cardLink,
     DEFAULT_THEME,
@@ -38,6 +40,9 @@ import { TextColorPicker } from "./text-color-picker";
 /** Where the cards live: the folder above the editor */
 const CARD_BASE = appRoot;
 
+/** What a tab is for, in one line above its form */
+const Intro = ({ children }: { children: string }) => <p class="intro">{children}</p>;
+
 // ============================================================================
 // Content: name, job, footer and the entries
 // ============================================================================
@@ -48,6 +53,7 @@ const ContentTab = ({ draft, change }: { draft: Draft; change: Change }) => {
 
     return (
         <>
+            <Intro>{text.intro.content}</Intro>
             <div class="group">
                 <TextField label={text.about.name} value={draft.name} onChange={setText("name")} />
                 <TextField label={text.about.job} value={draft.job} onChange={setText("job")} />
@@ -64,117 +70,172 @@ const ContentTab = ({ draft, change }: { draft: Draft; change: Change }) => {
 };
 
 // ============================================================================
-// Images: avatar, its shape and the background
+// Images: the photo, its shape and the background
 // ============================================================================
 
-/** The forms of the avatar, as the editor names them (#87) */
-const shapeOptions: ReadonlyArray<readonly [AvatarShape, string]> = avatarShapes.map(
-    (shape) => [shape, text.images.shapes[shape]] as const,
-);
+/** The forms of the avatar, each as a picture of itself (#87) */
+const shapeIcons: Readonly<Record<AvatarShape, JSX.Element>> = {
+    round: <EditorIcon id="shape-round" />,
+    square: <EditorIcon id="shape-square" />,
+    portrait: <EditorIcon id="shape-portrait" />,
+    landscape: <EditorIcon id="shape-landscape" />,
+    original: <EditorIcon id="shape-original" />,
+};
+
+/** The photo in its form, as the card will show it, and the forms to choose from */
+const AvatarShapes = ({ draft, change }: { draft: Draft; change: Change }) => {
+    const name = useId();
+    const photo = pipe(parseImage(draft.avatar.trim()), O.flatMap(avatarOf));
+
+    return (
+        <div class="avatar-row">
+            <div class="avatar-frame" aria-hidden="true">
+                <div class={`avatar-preview shape-${draft.shape}`}>
+                    {O.isSome(photo) ? <img src={photo.value} alt="" /> : null}
+                </div>
+            </div>
+            <div class="shapes" role="radiogroup" aria-label={text.images.shape}>
+                {avatarShapes.map((shape) => (
+                    <label key={shape} class="shape" title={text.images.shapes[shape]}>
+                        <input
+                            class="hidden-input"
+                            type="radio"
+                            name={name}
+                            value={shape}
+                            aria-label={text.images.shapes[shape]}
+                            checked={draft.shape === shape}
+                            onChange={() => change((d) => ({ ...d, shape }))}
+                        />
+                        {shapeIcons[shape]}
+                    </label>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+/** The background as the card will have it: its image, or its color */
+const BackgroundPreview = ({ value }: { value: string }) => {
+    const background = parseBackground(value.trim());
+    const image = pipe(background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
+    const color = pipe(
+        background,
+        O.flatMap((b) => (b.kind === "color" ? O.some(cssColor(b)) : O.none)),
+    );
+
+    return (
+        <div
+            class="background-preview"
+            aria-hidden="true"
+            style={O.isSome(color) ? { "--preview": color.value } : {}}
+        >
+            {O.isSome(image) ? <img src={image.value.src} alt="" /> : null}
+        </div>
+    );
+};
 
 const ImagesTab = ({ draft, change }: { draft: Draft; change: Change }) => (
-    <div class="group">
+    <>
+        <Intro>{text.intro.images}</Intro>
         <ImagePicker
-            label={text.images.avatar}
+            texts={text.images.avatar}
             value={draft.avatar}
             onChange={(avatar) => change((d) => ({ ...d, avatar }))}
-        />
-        <label class="field">
-            <span>{text.images.shape}</span>
-            <select
-                value={draft.shape}
-                onChange={onInput((value) =>
-                    pipe(
-                        parseShape(value),
-                        O.match({
-                            onNone: () => undefined,
-                            onSome: (shape) => change((d) => ({ ...d, shape })),
-                        }),
-                    ),
-                )}
-            >
-                {shapeOptions.map(([shape, label]) => (
-                    <option key={shape} value={shape}>
-                        {label}
-                    </option>
-                ))}
-            </select>
-        </label>
-        <BackgroundPicker
+            sources={["library", "url", "none"]}
+            shape={draft.shape}
+        >
+            <AvatarShapes draft={draft} change={change} />
+        </ImagePicker>
+        <ImagePicker
+            texts={text.images.background}
             value={draft.background}
             onChange={(background) => change((d) => ({ ...d, background }))}
-        />
-    </div>
-);
-
-// ============================================================================
-// Look: the glass and how many entries show
-// ============================================================================
-
-const themeSliders: ReadonlyArray<readonly [keyof Theme, string, number]> = [
-    ["hue", text.look.sliders.hue, 360],
-    ["chroma", text.look.sliders.chroma, 100],
-    ["lightness", text.look.sliders.lightness, 100],
-    ["alpha", text.look.sliders.alpha, 100],
-    ["blur", text.look.sliders.blur, 100],
-];
-
-const LookTab = ({ draft, change }: { draft: Draft; change: Change }) => (
-    <>
-        {/* The tracks of the sliders show the current colors */}
-        <section
-            class="group"
-            aria-labelledby="glass-heading"
-            style={themeStyle(O.some(draft.theme))}
+            sources={["library", "url", "color", "none"]}
         >
-            <h2 id="glass-heading">{text.look.glass}</h2>
-            {themeSliders.map(([key, label, max]) => (
-                <label key={key} class="slider">
-                    <span>{label}</span>
-                    <input
-                        class={`range range-${key}`}
-                        type="range"
-                        min={0}
-                        max={max}
-                        value={draft.theme[key]}
-                        onInput={onInput((value) =>
-                            change((d) => ({ ...d, theme: { ...d.theme, [key]: Number(value) } })),
-                        )}
-                    />
-                    {/* The slider tells screen readers its value itself */}
-                    <output aria-hidden="true">{draft.theme[key]}</output>
-                </label>
-            ))}
-            <button
-                type="button"
-                class="link-button"
-                onClick={() => change((d) => ({ ...d, theme: DEFAULT_THEME }))}
-            >
-                {text.look.reset}
-            </button>
-        </section>
-        <TextColorPicker
-            value={draft.textColor}
-            onChange={(textColor) => change((d) => ({ ...d, textColor }))}
-        />
-        <div class="group">
-            <label class="field">
-                <span>{text.look.visible}</span>
-                <select
-                    value={draft.maxDetails.trim()}
-                    onChange={onInput((maxDetails) => change((d) => ({ ...d, maxDetails })))}
-                >
-                    {visibleOptions(draft.entries.length, draft.maxDetails).map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
-                <small>{text.look.visibleHint}</small>
-            </label>
-        </div>
+            <BackgroundPreview value={draft.background} />
+        </ImagePicker>
     </>
 );
+
+// ============================================================================
+// Look: the color and the glass, the text and how many entries show
+// ============================================================================
+
+type ThemeSlider = readonly [keyof Theme, string, number, string];
+
+const colorSliders: ReadonlyArray<ThemeSlider> = [
+    ["hue", text.look.sliders.hue, 360, "range-hue"],
+    ["chroma", text.look.sliders.chroma, 100, "range-chroma"],
+    ["lightness", text.look.sliders.lightness, 100, "range-lightness"],
+];
+
+const glassSliders: ReadonlyArray<ThemeSlider> = [
+    ["alpha", text.look.sliders.alpha, 100, "range-amount"],
+    ["blur", text.look.sliders.blur, 100, "range-amount"],
+];
+
+const LookTab = ({ draft, change }: { draft: Draft; change: Change }) => {
+    const sliders = (list: ReadonlyArray<ThemeSlider>) =>
+        list.map(([key, label, max, track]) => (
+            <Slider
+                key={key}
+                label={label}
+                value={draft.theme[key]}
+                max={max}
+                track={track}
+                onChange={(value) => change((d) => ({ ...d, theme: { ...d.theme, [key]: value } }))}
+            />
+        ));
+
+    return (
+        <>
+            <Intro>{text.intro.look}</Intro>
+            {/* The grooves show the colors as they are now */}
+            <div class="theme" style={themeStyle(O.some(draft.theme))}>
+                <Group heading={text.look.color}>
+                    <div class="sliders">{sliders(colorSliders)}</div>
+                </Group>
+                <Group heading={text.look.glass}>
+                    <div class="sliders">{sliders(glassSliders)}</div>
+                    <button
+                        type="button"
+                        class="text-button"
+                        onClick={() => change((d) => ({ ...d, theme: DEFAULT_THEME }))}
+                    >
+                        <EditorIcon id="reset" />
+                        {text.look.reset}
+                    </button>
+                </Group>
+            </div>
+            <TextColorPicker
+                value={draft.textColor}
+                onChange={(textColor) => change((d) => ({ ...d, textColor }))}
+            />
+            <div class="group">
+                <label class="field">
+                    <span>{text.look.visible}</span>
+                    <select
+                        class="input"
+                        value={draft.maxDetails.trim()}
+                        onChange={onInput((maxDetails) => change((d) => ({ ...d, maxDetails })))}
+                    >
+                        {/* The chosen choice and the arrow from the sprite, where the browser allows it */}
+                        <button type="button">
+                            <selectedcontent />
+                            <EditorIcon id="chevron" />
+                        </button>
+                        {visibleOptions(draft.entries.length, draft.maxDetails).map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                    <small>{text.look.visibleHint}</small>
+                </label>
+            </div>
+        </>
+    );
+};
 
 // ============================================================================
 // Editor
@@ -222,6 +283,7 @@ export const Editor = () => {
     }, [card, keepsLink]);
 
     const background = pipe(card.background, O.flatMap(backgroundImage), O.flatMap(backgroundOf));
+    // The card's backdrop lies under the whole editor; only the stage takes its text color
     const look = {
         ...themeStyle(card.theme),
         ...backgroundStyle(card.background),
@@ -231,11 +293,25 @@ export const Editor = () => {
         content: <ContentTab draft={draft} change={change} />,
         images: <ImagesTab draft={draft} change={change} />,
         look: <LookTab draft={draft} change={change} />,
-        link: <LinkTab link={link} name={card.name} />,
+        link: (
+            <>
+                <Intro>{text.intro.link}</Intro>
+                <LinkTab link={link} name={card.name} />
+            </>
+        ),
     }[tab];
 
     return (
-        <div class={`editor ${previewOnly ? "preview-only" : ""}`}>
+        <div class={`editor ${previewOnly ? "preview-only" : ""}`} style={look}>
+            {O.isSome(background) ? (
+                <img
+                    class="backdrop"
+                    src={background.value.src}
+                    srcset={O.toUndefined(background.value.srcset)}
+                    sizes="100vmax"
+                    alt=""
+                />
+            ) : null}
             <header class="top-bar">
                 <h1>
                     <EditorIcon id="snappy-line" />
@@ -250,7 +326,7 @@ export const Editor = () => {
                         disabled={!H.canUndo(steps)}
                         onClick={() => setSteps(H.undo)}
                     >
-                        <EditorIcon id="arrow-go-back-line" />
+                        <EditorIcon id="undo" />
                     </button>
                     <button
                         type="button"
@@ -260,7 +336,7 @@ export const Editor = () => {
                         disabled={!H.canRedo(steps)}
                         onClick={() => setSteps(H.redo)}
                     >
-                        <EditorIcon id="arrow-go-forward-line" />
+                        <EditorIcon id="redo" />
                     </button>
                     <button
                         type="button"
@@ -270,10 +346,14 @@ export const Editor = () => {
                         aria-pressed={previewOnly}
                         onClick={() => setPreviewOnly((p) => !p)}
                     >
-                        <EditorIcon id="layout-left-line" />
+                        <EditorIcon id="sidebar" />
                     </button>
                     {/* Leaves the editor for the finished card, in the same window */}
-                    <a class="button" href={link} onClick={() => rememberInstalledCard(link)}>
+                    <a
+                        class="raised-button view-card"
+                        href={link}
+                        onClick={() => rememberInstalledCard(link)}
+                    >
                         <Icon id="id-card-line" />
                         <span class="label">{text.done}</span>
                     </a>
@@ -298,17 +378,8 @@ export const Editor = () => {
                         </form>
                     </div>
                 </section>
-                {/* The card as it will look: its theme on its own background */}
-                <section class="stage" style={look} aria-label={text.preview}>
-                    {O.isSome(background) ? (
-                        <img
-                            class="backdrop"
-                            src={background.value.src}
-                            srcset={O.toUndefined(background.value.srcset)}
-                            sizes="100vmax"
-                            alt=""
-                        />
-                    ) : null}
+                {/* The card as it will look: its glass and text on its own backdrop */}
+                <section class="stage" aria-label={text.preview}>
                     <CardPage
                         card={card}
                         heading="h2"

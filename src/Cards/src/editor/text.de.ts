@@ -44,9 +44,28 @@ export const de: EditorText = {
         footer: "Fußzeile",
         footerHint: "Eine kurze Zeile unten auf der Karte.",
     },
+    intro: {
+        content: "Name, Beruf und deine Kontakteinträge.",
+        images: "Dein Foto und der Hintergrund.",
+        look: "Farbe, Glas und Text.",
+        link: "Verschick deine Karte oder lass sie scannen.",
+    },
     images: {
-        avatar: "Profilbild",
-        shape: "Form des Profilbilds",
+        avatar: {
+            heading: "Foto",
+            source: "Quelle des Fotos",
+            url: "URL des Fotos",
+            dialog: "Foto wählen",
+            none: "Die Karte zeigt kein Foto.",
+        },
+        background: {
+            heading: "Hintergrund",
+            source: "Quelle des Hintergrunds",
+            url: "URL des Hintergrunds",
+            dialog: "Hintergrund wählen",
+            none: "Die Karte liegt auf einem Licht in der Farbe ihres Glases.",
+        },
+        shape: "Form des Fotos",
         shapes: {
             round: "Rund",
             square: "Quadratisch",
@@ -54,15 +73,12 @@ export const de: EditorText = {
             landscape: "Querformat, 4:3",
             original: "Wie das Bild ist",
         },
-        background: "Hintergrund",
-        backgroundHint:
+        sources: { library: "Sammlung", url: "Eigene URL", color: "Farbe", none: "Ohne" },
+        urlHint:
             "Ein Bild von einer anderen Website zeigt deren Betreiber, wer deine Karte ansieht.",
-        choose: (what) => `${what} wählen`,
-        input: (what) => `${what} als eingebautes Bild oder URL`,
-        placeholder: "snappy:0001 oder https://…",
+        choose: "Bild wählen",
         close: "Schließen",
-        none: "Kein Bild",
-        kinds: { none: "Keiner", image: "Bild", color: "Farbe" },
+        done: "Fertig",
         image: (id) => `Bild ${id}`,
     },
     entries: {
@@ -83,6 +99,7 @@ export const de: EditorText = {
         add: "Eintrag hinzufügen",
     },
     look: {
+        color: "Farbe",
         glass: "Glas",
         sliders: {
             hue: "Farbton",
@@ -91,10 +108,10 @@ export const de: EditorText = {
             alpha: "Deckkraft",
             blur: "Unschärfe",
         },
-        reset: "Auf das Standard-Aussehen zurücksetzen",
+        reset: "Farbe und Glas zurücksetzen",
         text: "Text",
-        textKinds: { auto: "Automatisch", own: "Eigene Farbe" },
-        textAutoHint: "Weiß oder Schwarz, je nachdem, was das Glas braucht.",
+        own: "Eigene Farbe",
+        textAutoHint: "Aus: Weiß oder Schwarz, je nachdem, was das Glas braucht.",
         textOwnHint: "Prüf in der Vorschau, ob sie sich gut lesen lässt.",
         visible: "Sichtbare Einträge",
         all: "Alle Einträge",

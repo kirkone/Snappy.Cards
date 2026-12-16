@@ -45,20 +45,45 @@ export type Draft = Readonly<{
     entries: ReadonlyArray<DraftEntry>;
 }>;
 
-export type BackgroundKind = "none" | "image" | "color";
+/** Where an image comes from: a built-in one, an own URL, a plain color (background only) or none */
+export type ImageSource = "none" | "library" | "url" | "color";
 
 /**
- * What the background field holds. An empty field is "image" while an image is
- * wanted but not chosen yet, and "none" otherwise.
+ * Where the image of an avatar or background field comes from. An empty field
+ * has none, unless the library or an own URL was just chosen: those start empty.
+ * A color is never empty, so an empty field is not one, whatever was chosen
+ * (e.g. after undoing the choice of a color). An own URL, once chosen, takes any
+ * text: what is typed or pasted there stays in the field to be edited.
  */
-export const backgroundKind = (value: string, imageWanted: boolean): BackgroundKind => {
+/**
+ * The source a picker shows for a source of a value. A value the picker cannot show
+ * as what it is, like a color it does not offer or one that does not read, stays
+ * editable as text in the URL field.
+ */
+export const shownSource = (
+    source: ImageSource,
+    offered: ReadonlyArray<ImageSource>,
+    readable: boolean,
+): ImageSource => (offered.includes(source) && (source !== "color" || readable) ? source : "url");
+
+export const imageSource = (value: string, chosen: O.Option<ImageSource>): ImageSource => {
     const trimmed = value.trim();
 
-    return trimmed.startsWith("color:")
-        ? "color"
-        : trimmed !== "" || imageWanted
-          ? "image"
-          : "none";
+    return trimmed === ""
+        ? pipe(
+              chosen,
+              O.flatMap((source) =>
+                  source === "library" || source === "url" ? O.some(source) : O.none,
+              ),
+              O.getOrElse((): ImageSource => "none"),
+          )
+        : O.isSome(chosen) && chosen.value === "url"
+          ? "url"
+          : trimmed.startsWith("color:")
+            ? "color"
+            : trimmed.startsWith("snappy:")
+              ? "library"
+              : "url";
 };
 
 /** The look of a card without `theme`, as set in the stylesheet */
