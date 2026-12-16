@@ -318,6 +318,8 @@
     padding: 3rem 2rem;
     overflow: auto;
     color: var(--color-text);
+    /* The card's own weight, as on the page that shows it; the editor's is heavier */
+    font-weight: 300;
 
     @media (width < 800px) {
         /* Above the form, so the card stays in sight while it is edited */
@@ -873,6 +875,8 @@
 
 .entry-kind {
     grid-area: kind;
+    /* A native select is as wide as its longest option: it must leave room for the value */
+    max-width: 12rem;
     height: 100%;
     padding: 0 0.8rem;
     font: inherit;
@@ -1434,6 +1438,12 @@
     .tab-label::after {
         forced-color-adjust: none;
         background: Highlight;
+    }
+
+    /* Wells are a background and a shadow: an outline shows where a field is */
+    .input,
+    .entry-row {
+        outline: 1px solid CanvasText;
     }
 
     .input:focus-visible,

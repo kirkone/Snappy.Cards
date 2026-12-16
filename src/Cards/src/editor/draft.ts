@@ -50,13 +50,21 @@ export type ImageSource = "none" | "library" | "url" | "color";
 
 /**
  * Where the image of an avatar or background field comes from. An empty field
- * has none, unless another source was just chosen and is still empty: then that.
+ * has none, unless the library or an own URL was just chosen: those start empty.
+ * A color is never empty, so an empty field is not one, whatever was chosen
+ * (e.g. after undoing the choice of a color).
  */
 export const imageSource = (value: string, chosen: O.Option<ImageSource>): ImageSource => {
     const trimmed = value.trim();
 
     return trimmed === ""
-        ? O.getOrElse((): ImageSource => "none")(chosen)
+        ? pipe(
+              chosen,
+              O.flatMap((source) =>
+                  source === "library" || source === "url" ? O.some(source) : O.none,
+              ),
+              O.getOrElse((): ImageSource => "none"),
+          )
         : trimmed.startsWith("color:")
           ? "color"
           : trimmed.startsWith("snappy:")

@@ -46,6 +46,10 @@ describe("imageSource", () => {
         expect(imageSource("", O.some("library"))).toBe("library");
     });
 
+    test("an empty field is no color, even right after a color was chosen", () => {
+        expect(imageSource("", O.some("color"))).toBe("none");
+    });
+
     test("a filled field says itself where its image comes from", () => {
         expect(imageSource("snappy:1027", O.some("url"))).toBe("library");
     });
