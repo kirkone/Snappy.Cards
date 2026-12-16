@@ -56,6 +56,16 @@ export type ImageSource = "none" | "library" | "url" | "color";
  * text: what is typed or pasted there stays in the field to be edited.
  */
 /**
+ * The source chosen in a picker holds only for the value the picker wrote itself.
+ * A value from elsewhere (undo, redo) says itself where it comes from.
+ */
+export const heldChoice = (
+    chosen: O.Option<ImageSource>,
+    value: string,
+    written: O.Option<string>,
+): O.Option<ImageSource> => (O.isSome(written) && written.value === value ? chosen : O.none);
+
+/**
  * The source a picker shows for a source of a value. A value the picker cannot show
  * as what it is, like a color it does not offer or one that does not read, stays
  * editable as text in the URL field.

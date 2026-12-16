@@ -6,7 +6,7 @@ import type { AvatarShape, BackgroundColor } from "../model/card";
 import { backgroundToParam, parseBackgroundColor } from "../model/url-codec";
 import { ColorSliders } from "./color-sliders";
 import { Choices } from "./controls";
-import { type ImageSource, imageSource, shownSource } from "./draft";
+import { heldChoice, type ImageSource, imageSource, shownSource } from "./draft";
 import { EditorIcon } from "./editor-icon";
 import { type ImageTexts, text } from "./text";
 
@@ -51,9 +51,19 @@ export const ImagePicker = ({
     const [open, setOpen] = useState(false);
     // An empty field has no source of its own: the one just chosen
     const [chosen, setChosen] = useState<O.Option<ImageSource>>(O.none);
+    // The value this picker wrote last; the choice only holds for that one
+    const written = useRef<O.Option<string>>(O.none);
     const last = useRef({ library: "", url: "", color: START_COLOR });
     const color = parseBackgroundColor(value.trim());
-    const source = shownSource(imageSource(value, chosen), sources, O.isSome(color));
+    const source = shownSource(
+        imageSource(value, heldChoice(chosen, value, written.current)),
+        sources,
+        O.isSome(color),
+    );
+    const write = (next: string) => {
+        written.current = O.some(next);
+        onChange(next);
+    };
 
     if (source !== "none" && value.trim() !== "") {
         last.current[source] = value;
@@ -64,8 +74,10 @@ export const ImagePicker = ({
 
         setChosen(O.some(next));
         // Nothing changes for the card, so nothing to undo
-        if (nextValue !== value) {
-            onChange(nextValue);
+        if (nextValue === value) {
+            written.current = O.some(value);
+        } else {
+            write(nextValue);
         }
     };
     const show = () => {
@@ -98,7 +110,7 @@ export const ImagePicker = ({
                         placeholder="https://…"
                         onInput={(event) => {
                             setChosen(O.some("url"));
-                            onChange(event.currentTarget.value);
+                            write(event.currentTarget.value);
                         }}
                     />
                     <small>{text.images.urlHint}</small>
@@ -107,7 +119,7 @@ export const ImagePicker = ({
             {source === "color" && O.isSome(color) ? (
                 <ColorSliders
                     color={color.value}
-                    onChange={(next) => onChange(backgroundToParam({ kind: "color", ...next }))}
+                    onChange={(next) => write(backgroundToParam({ kind: "color", ...next }))}
                 />
             ) : null}
             {source === "none" ? <small>{texts.none}</small> : children}
@@ -140,7 +152,7 @@ export const ImagePicker = ({
                                     class="image-option"
                                     aria-label={text.images.image(image.id)}
                                     aria-pressed={value.trim() === ref}
-                                    onClick={() => onChange(ref)}
+                                    onClick={() => write(ref)}
                                 >
                                     <img
                                         src={thumbnailOf(image)}
