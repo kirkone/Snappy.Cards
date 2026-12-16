@@ -6,7 +6,7 @@ import type { AvatarShape, BackgroundColor } from "../model/card";
 import { backgroundToParam, parseBackgroundColor } from "../model/url-codec";
 import { ColorSliders } from "./color-sliders";
 import { Choices } from "./controls";
-import { type ImageSource, imageSource, shownSource } from "./draft";
+import { type Choice, heldChoice, type ImageSource, imageSource, shownSource } from "./draft";
 import { EditorIcon } from "./editor-icon";
 import { type ImageTexts, text } from "./text";
 
@@ -49,24 +49,30 @@ export const ImagePicker = ({
     const dialogHeading = useId();
     // The grid of images is only built while the dialog is open
     const [open, setOpen] = useState(false);
-    // An empty field has no source of its own: the one just chosen
-    const [chosen, setChosen] = useState<O.Option<ImageSource>>(O.none);
+    // The source last chosen or written to, with its value: it holds only for that value
+    const [choice, setChoice] = useState<O.Option<Choice>>(O.none);
     const last = useRef({ library: "", url: "", color: START_COLOR });
     const color = parseBackgroundColor(value.trim());
-    const source = shownSource(imageSource(value, chosen), sources, O.isSome(color));
+    const source = shownSource(
+        imageSource(value, heldChoice(choice, value)),
+        sources,
+        O.isSome(color),
+    );
+    // Every write says which source it comes from, so no older choice comes back with it
+    const write = (from: ImageSource, next: string) => {
+        setChoice(O.some({ source: from, value: next }));
+        if (next !== value) {
+            onChange(next);
+        }
+    };
 
     if (source !== "none" && value.trim() !== "") {
         last.current[source] = value;
     }
 
     const choose = (next: ImageSource) => {
-        const nextValue = next === "none" ? "" : last.current[next];
-
-        setChosen(O.some(next));
-        // Nothing changes for the card, so nothing to undo
-        if (nextValue !== value) {
-            onChange(nextValue);
-        }
+        // Nothing changes for the card when the value stays, so nothing to undo
+        write(next, next === "none" ? "" : last.current[next]);
     };
     const show = () => {
         setOpen(true);
@@ -97,8 +103,7 @@ export const ImagePicker = ({
                         value={value}
                         placeholder="https://…"
                         onInput={(event) => {
-                            setChosen(O.some("url"));
-                            onChange(event.currentTarget.value);
+                            write("url", event.currentTarget.value);
                         }}
                     />
                     <small>{text.images.urlHint}</small>
@@ -107,7 +112,9 @@ export const ImagePicker = ({
             {source === "color" && O.isSome(color) ? (
                 <ColorSliders
                     color={color.value}
-                    onChange={(next) => onChange(backgroundToParam({ kind: "color", ...next }))}
+                    onChange={(next) =>
+                        write("color", backgroundToParam({ kind: "color", ...next }))
+                    }
                 />
             ) : null}
             {source === "none" ? <small>{texts.none}</small> : children}
@@ -140,7 +147,7 @@ export const ImagePicker = ({
                                     class="image-option"
                                     aria-label={text.images.image(image.id)}
                                     aria-pressed={value.trim() === ref}
-                                    onClick={() => onChange(ref)}
+                                    onClick={() => write("library", ref)}
                                 >
                                     <img
                                         src={thumbnailOf(image)}

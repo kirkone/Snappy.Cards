@@ -10,6 +10,7 @@ import {
     type Draft,
     emptyDraft,
     fromCard,
+    heldChoice,
     imageSource,
     linkedCard,
     moveEntry,
@@ -59,6 +60,19 @@ describe("imageSource", () => {
     test("an own URL, once chosen, keeps whatever is in it", () => {
         expect(imageSource("snappy:1027", O.some("url"))).toBe("url");
         expect(imageSource("color:200.40.35", O.some("url"))).toBe("url");
+    });
+});
+
+describe("heldChoice", () => {
+    test("the choice holds for the value written with it", () => {
+        expect(heldChoice(O.some({ source: "url", value: "snappy:12" }), "snappy:12")).toEqual(
+            O.some("url"),
+        );
+    });
+
+    test("a value from elsewhere, like an undo, drops the choice", () => {
+        expect(heldChoice(O.some({ source: "url", value: "" }), "color:200.40.35")).toEqual(O.none);
+        expect(heldChoice(O.none, "")).toEqual(O.none);
     });
 });
 
