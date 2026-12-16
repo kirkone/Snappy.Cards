@@ -19,9 +19,9 @@
     --accent: oklch(0.88 0.08 220);
     --line: oklch(1 0 0 / 0.14);
 
-    /* Dark enough that the text keeps its contrast on a white backdrop too */
-    --glass-bar: oklch(0.2 0.02 245 / 0.58);
-    --glass-panel: oklch(0.2 0.02 245 / 0.66);
+    /* Dark enough that the text keeps 4.5:1 on a white backdrop too */
+    --glass-bar: oklch(0.2 0.02 245 / 0.66);
+    --glass-panel: oklch(0.2 0.02 245 / 0.72);
     --glass-popup: oklch(0.2 0.025 235 / 0.92);
     --blur-panel: blur(34px) saturate(150%);
 
@@ -489,7 +489,7 @@
     transition: box-shadow 0.2s;
 
     &::placeholder {
-        color: oklch(1 0 0 / 0.55);
+        color: oklch(1 0 0 / 0.65);
     }
 
     &:focus-visible {
@@ -838,7 +838,7 @@
     outline: none;
 
     &::placeholder {
-        color: oklch(1 0 0 / 0.55);
+        color: oklch(1 0 0 / 0.65);
     }
 }
 

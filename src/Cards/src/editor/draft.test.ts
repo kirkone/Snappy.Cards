@@ -15,6 +15,7 @@ import {
     moveEntry,
     moveEntryTo,
     removeEntry,
+    shownSource,
     toCard,
     typeFromValue,
     typeValue,
@@ -52,6 +53,20 @@ describe("imageSource", () => {
 
     test("a filled field says itself where its image comes from", () => {
         expect(imageSource("snappy:1027", O.some("url"))).toBe("library");
+    });
+});
+
+describe("shownSource", () => {
+    const all = ["library", "url", "color", "none"] as const;
+
+    test("shows a source the picker offers", () => {
+        expect(shownSource("color", all, true)).toBe("color");
+        expect(shownSource("library", all, true)).toBe("library");
+    });
+
+    test("a color that does not read, or is not offered, stays editable as text", () => {
+        expect(shownSource("color", all, false)).toBe("url");
+        expect(shownSource("color", ["library", "url", "none"], true)).toBe("url");
     });
 });
 

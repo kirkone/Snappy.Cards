@@ -6,7 +6,7 @@ import type { AvatarShape, BackgroundColor } from "../model/card";
 import { backgroundToParam, parseBackgroundColor } from "../model/url-codec";
 import { ColorSliders } from "./color-sliders";
 import { Choices } from "./controls";
-import { type ImageSource, imageSource } from "./draft";
+import { type ImageSource, imageSource, shownSource } from "./draft";
 import { EditorIcon } from "./editor-icon";
 import { type ImageTexts, text } from "./text";
 
@@ -54,8 +54,10 @@ export const ImagePicker = ({
     // Whatever is being typed into the URL field is a URL until the field is left
     const [typing, setTyping] = useState(false);
     const last = useRef({ library: "", url: "", color: START_COLOR });
-    const source = typing ? "url" : imageSource(value, chosen);
     const color = parseBackgroundColor(value.trim());
+    const source = typing
+        ? "url"
+        : shownSource(imageSource(value, chosen), sources, O.isSome(color));
 
     if (source !== "none" && value.trim() !== "") {
         last.current[source] = value;

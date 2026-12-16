@@ -54,6 +54,17 @@ export type ImageSource = "none" | "library" | "url" | "color";
  * A color is never empty, so an empty field is not one, whatever was chosen
  * (e.g. after undoing the choice of a color).
  */
+/**
+ * The source a picker shows for a source of a value. A value the picker cannot show
+ * as what it is, like a color it does not offer or one that does not read, stays
+ * editable as text in the URL field.
+ */
+export const shownSource = (
+    source: ImageSource,
+    offered: ReadonlyArray<ImageSource>,
+    readable: boolean,
+): ImageSource => (offered.includes(source) && (source !== "color" || readable) ? source : "url");
+
 export const imageSource = (value: string, chosen: O.Option<ImageSource>): ImageSource => {
     const trimmed = value.trim();
 
